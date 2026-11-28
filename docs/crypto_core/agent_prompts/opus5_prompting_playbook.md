@@ -116,6 +116,7 @@ SEMANTIC_BOUNDARY: <one coherent contract, closed as the largest safe semantic c
 STATE_PIN: main @ <sha>; clean worktree; <n> open PRs; branch <name> absent; §24.5 approval source if applicable
 MODEL_RUNTIME_PROOF: MODEL_REQUESTED Claude Opus 5.5 | MODEL_ID_REQUIRED claude-opus-5-5 |
   MODEL_EFFORT_REQUESTED <literal host label> | MODEL_FALLBACK PROHIBITED | THINKING ENABLED | PATH_A only |
+  ROUTE_ADMISSION <§24.7 COMMON_AUDITOR_ROUTE_ADMISSION result: state, origin, resolved auditor; N/A before adoption> |
   report the compact §24.12 runtime block before mutation; MODEL_ACTUAL or THINKING_ACTUAL UNKNOWN ->
   STOP_WITH_PROOF; MODEL_EFFORT_ACTUAL may be UNKNOWN
 ALLOWED_FILES: <exact files>

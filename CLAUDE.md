@@ -72,7 +72,11 @@ Controller intake: the ChatGPT controller supplies the serious prompt (`SERIOUS_
 24.6): task intent, semantic boundary, state pin, runtime proof, allowed files, invariants, blocker inventory,
 validation matrix, GitHub authorization, forbidden actions, stop conditions and handoff. Consume it; do not
 repeat broad GitHub discovery the controller already proved. Claude still proves the LOCAL facts required for
-safe work: git state, clean tree, branch, and test results.
+safe work: git state, clean tree, branch, and test results. After canonical adoption a candidate stage's
+`MODEL_RUNTIME_PROOF` must carry the controller's section 24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` result (verified route
+state, record origin and resolved `ACTIVE_SOL_AUDITOR`); a missing, unresolved, superseded or contradicted basis returns
+to the controller before mutation. That is a stage-readiness precondition shared by every candidate stage, not the
+Codex executor's gate G, and it authorizes nothing by itself.
 
 ## Key hard rules
 

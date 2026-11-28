@@ -16,7 +16,9 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
 1. Intake the controller's serious prompt (`SERIOUS_PROMPT_COMPILER`, §24.6: task intent, semantic boundary,
    state pin, runtime proof, allowed files, invariants, blocker inventory, validation matrix, GitHub
    authorization, forbidden, stop conditions, handoff). Do NOT repeat broad GitHub discovery the controller
-   already proved.
+   already proved. After canonical adoption, `MODEL_RUNTIME_PROOF` carries the §24.7
+   `COMMON_AUDITOR_ROUTE_ADMISSION` result; a missing, unresolved, superseded or contradicted basis returns to the
+   controller before mutation (a shared stage precondition, not the Codex gate G).
 2. Runtime proof before mutation: the compact §24.12 runtime block, admitted on `PATH_A` only (`PATH_B` never
    admits a writer). Fail closed: `MODEL_ACTUAL` must be positively
    `claude-opus-5-5` and thinking positively `ENABLED` on execution evidence; `UNKNOWN`, a mismatch, disabled

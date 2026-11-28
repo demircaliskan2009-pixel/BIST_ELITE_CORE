@@ -65,8 +65,9 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
 - **Audit routing and last-resort fallback:** route every independent audit to the `ACTIVE_SOL_AUDITOR` (sections
   24.3 and 24.4) with the compact `SOL_AUDIT_PREFLIGHT_PACKET`, resolving which id that is only under section 24.7
   `SOL_ROUTE_STATE_RESOLUTION` (never from memory, a missing record or model availability) and carrying the
-  resolved state and its record origin in `MODEL_RUNTIME_PROOF`; an unresolved state holds the audit after one
-  bounded recovery attempt and is no fallback reason. For a non-protected candidate only, when GPT-6.1 Sol is
+  resolved state and its record origin in `MODEL_RUNTIME_PROOF`; apply section 24.7 `COMMON_AUDITOR_ROUTE_ADMISSION`
+  to every new candidate stage, writer stages included, so an unresolved state holds them all after one bounded
+  recovery attempt and is no fallback reason. For a non-protected candidate only, when GPT-6.1 Sol is
   unavailable, quota-blocked or stopped by runtime proof — reason recorded — the controller audits as the last
   resort: the controller, including through ChatGPT Work, neither implemented nor repaired the candidate; fresh
   pinned-head READ_ONLY; complete blocker collection with evidence; zero mutation; never a protected audit.
@@ -75,16 +76,17 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   audited under section 24 and the adapters of its base — the final legacy GPT-6 Astra audit — not its own text
   (section 24.14 `GPT61_SOL_AUDIT_TRANSITION`); the change that introduces
   `CRYPTO_CORE_FINAL_CONTROL_PLANE_STABILIZATION_V1` is accepted by the incumbent GPT-6.1 Sol at `Ultra` under its
-  base as modified only by the external human transition decision (`FINAL_CONTROL_PLANE_STABILIZATION_TRANSITION`).
+  base as modified only by the external human decisions that `FINAL_CONTROL_PLANE_STABILIZATION_TRANSITION` names.
 - **Audit admission:** for a `PATH_B` audit, record the human selection attestation and an explicit admission
   decision naming the residual assurance limitation (section 24.12). Classify every failing required check
   (`CANDIDATE_SEMANTIC_DEFECT`, `CI_GATE_BLOCKER`, `INFRASTRUCTURE_FAILURE`, `UNCONFIRMED_OR_UNCLASSIFIED`) and admit a
   first `REPAIR_ONLY` audit only on the ten section 24.4 eligibility conditions; otherwise wait for terminal green CI.
 - **Successor activation:** follow the steps of section 24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION` exactly; issue the
-  activation decision only on complete adjudicated qualification evidence, publish its record in the accepted
-  handoff chain and the Project Instructions, dispatch no Sol audit until a fresh context has verified the effective
-  route, carry `SOL_ROUTE_STATE` in every accepted handoff, and report the upgrade incomplete when qualification
-  fails or stops.
+  activation decision only on complete adjudicated qualification evidence and at a proven
+  `QUIESCENT_ACTIVATION_BOUNDARY` (no open candidate PR and no active candidate execution on your execution-ownership
+  record), publish its record in the accepted handoff chain and the Project Instructions, dispatch no candidate stage
+  until a fresh context has verified the effective route, carry `SOL_ROUTE_STATE` in every accepted handoff, and
+  report the upgrade incomplete when qualification fails or stops.
 - **Prompt safety (`CONTROLLER_PROMPT_SAFETY_AND_SCOPE_V1`, section 24.6):** compile legitimate, explicitly scoped
   tasks with stable authority references; never request hidden reasoning, credentials or unrelated session data;
   on a platform restriction, collect only safely reportable state, mark the work `INCOMPLETE` and never rephrase,
@@ -95,7 +97,9 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
 - **Executor routing.** Put the attributable §24.3 A–G decisions in `MODEL_RUNTIME_PROOF` for this stage. For gate A,
   a current attributable firsthand human statement that Claude is quota-blocked or unavailable suffices; reuse it
   while current and refresh it only on a passed reset, changed applicability or contradiction.
-  For F, explain why the named writer can finish this scope and validation. Leave executing-session confirmation
+  For F, explain why the named writer can finish this scope and validation. For G, record the verified route state,
+  its origin and the resolved `ACTIVE_SOL_AUDITOR` from §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION`; G fails while the route
+  is unresolved, whatever A–F or a waiver show. Leave executing-session confirmation
   to the writer before mutation. A proven effort conflict proceeds only under §24.12 `EFFORT_MISMATCH_WAIVER`: record
   the human waiver's binding and your sufficiency judgement with F before mutation; it never fills D or E. Preserve
   the stage boundary, slot and interrupted-stage rules of §24.3.
@@ -198,7 +202,8 @@ Use one instance of this template. Put stage-specific inputs in their existing f
 TASK_INTENT: <one routed stage>
 SEMANTIC_BOUNDARY: <contract, supported paths and completion condition>
 STATE_PIN: <repository, base, head/tree, PR state and source of the snapshot>
-MODEL_RUNTIME_PROOF: <route, host selection, required id/thinking, execution proof per §24.12>
+MODEL_RUNTIME_PROOF: <route, §24.7 route admission for a candidate stage, host selection, required id/thinking,
+  execution proof per §24.12>
 ALLOWED_FILES: <exact scope or READ_ONLY>
 INVARIANTS: <task-specific invariants and standing rails by reference>
 BLOCKER_INVENTORY: <inherited identities and exact evidence, or NONE>

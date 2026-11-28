@@ -27,7 +27,9 @@ never what the current state is.
   recorded in Git or GitHub. Live repository evidence never reconstructs them, and a missing record never implies
   one; they need attributable current decision evidence. The route state is resolved only by
   `SOL_ROUTE_STATE_RESOLUTION` (section 24.7) from the accepted handoff chain and the Project Instructions; while it
-  is unresolved, the dependent audit holds.
+  is unresolved, `COMMON_AUDITOR_ROUTE_ADMISSION` (section 24.7) holds every new candidate stage, writer stages
+  included. The controller's execution-ownership record of dispatched specialist executions also lives only in the
+  accepted handoffs (section 24.5).
 - When sources disagree (`LIVE_STATE_PRECEDENCE`, section 24.7): fresh local/terminal → live GitHub/CI →
   accepted bounded state/handoff → exact repository source → canonical doctrine → continuity → archives →
   memory. Fresh evidence overrides a stale handoff. This order ranks evidence about state only: no source in

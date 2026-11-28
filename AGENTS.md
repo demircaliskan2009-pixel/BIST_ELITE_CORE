@@ -52,7 +52,8 @@ genuinely cannot reconstruct material operational state.
   Opus 5.5 is quota-blocked or unavailable for that stage (Claude's own message, or a current attributable firsthand
   human statement, section 24.3 gate A), and only when every section 24.3 activation gate holds:
   an adopted non-Sol id, fresh host-capability evidence, positive runtime identity and thinking proof, a whole-stage
-  executor and a preserved independent GPT-6.1 Sol audit. It changes executor only at a stage boundary, takes the
+  executor and a preserved independent audit by a resolved `ACTIVE_SOL_AUDITOR` (gate G cannot pass while the
+  auditor route is unresolved). It changes executor only at a stage boundary, takes the
   replaced Claude stage's budget slot, never audits, never runs on a Sol-family model and never switches
   automatically. GPT-6.2 Astra is a different model id from the superseded GPT-6 Astra.
 - **GPT-6.1 Sol** (`gpt-6.1-sol`, ChatGPT Work/Codex host) — the incumbent `ACTIVE_SOL_AUDITOR` (section 24.3). The
@@ -60,7 +61,9 @@ genuinely cannot reconstruct material operational state.
   evidence and never from a missing record: GPT-6.1 Sol for a verified pre-activation state; the named prospective
   successor GPT-6.2 Sol (`gpt-6.2-sol`) only for a verified post-activation state after the complete section 24.14
   `GPT62_SOL_SUCCESSOR_ACTIVATION`, GPT-6.1 Sol then historical, not a fallback; and no route while the state is
-  unknown. GPT-6.2 Sol is never an executor. The active Sol auditor is the PRIMARY independent auditor
+  unknown. After canonical adoption every new candidate stage — implementation, repair, audit or re-audit, on any
+  lane — first passes the one section 24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` precondition, which holds them all while
+  the route is unresolved. GPT-6.2 Sol is never an executor. The active Sol auditor is the PRIMARY independent auditor
   (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`; requested effort `Ultra`, mandatory for protected audits; speed
   `STANDARD`): fresh-context, exact-head, READ_ONLY, runtime-proven, exhaustive and materiality-aware, run under
   `SOL_AUDIT_USAGE_EFFICIENCY_V1`; for protected work the same audit is the sole protected T4

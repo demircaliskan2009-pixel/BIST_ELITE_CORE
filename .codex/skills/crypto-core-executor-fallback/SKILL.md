@@ -39,7 +39,11 @@ loading without proof.
 Use the controller's `MODEL_RUNTIME_PROOF` record for this stage and state pin (§24.3 A–G). Check its source
 and time, Claude's current unavailability (Claude's own message or a current attributable firsthand human statement
 suffices under gate A; no duplicate screenshot is required), the explicit route and the controller's prospective
-whole-stage judgement. An executor handoff cannot supply a missing controller decision.
+whole-stage judgement. Gate G must carry the stage's §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` result: the verified route
+state, its record origin and the resolved `ACTIVE_SOL_AUDITOR` id, checked against every implementing or repairing id.
+While the auditor route is unresolved, G fails and nothing mutates: independence from every possible Sol id never
+fills it, and neither A–F evidence nor a waiver compensates. An executor handoff cannot supply a missing controller
+decision.
 
 Before creating a branch or editing, report the host surface and selection under §24.12 and the compact runtime
 block. This writer is admitted only on `PATH_A`: raw execution evidence that the session runs the adopted id with

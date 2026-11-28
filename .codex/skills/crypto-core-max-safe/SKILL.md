@@ -20,9 +20,10 @@ engineering — paper-first, deterministic, fail-closed, audit-first — never g
   id is the one the controller resolves under section 24.7 `SOL_ROUTE_STATE_RESOLUTION`: **GPT-6.1 Sol**
   (`gpt-6.1-sol`) for `PRE_ACTIVATION_VERIFIED`; **GPT-6.2 Sol** (`gpt-6.2-sol`) for `POST_ACTIVATION_VERIFIED`
   after the complete `GPT62_SOL_SUCCESSOR_ACTIVATION` (section 24.14), GPT-6.1 Sol then historical, never a fallback;
-  no route for `ACTIVATION_STATE_UNKNOWN`. Take `MODEL_ID_REQUIRED` and the resolved state with its record origin
-  from the controller's prompt, never from a missing record, memory or model availability; a prompt without that
-  basis, a basis you can see is superseded or contradicted, or a session id other than the resolved one returns to
+  no route for `ACTIVATION_STATE_UNKNOWN`, which holds every new candidate stage under section 24.7
+  `COMMON_AUDITOR_ROUTE_ADMISSION` and is never a fallback reason. Take `MODEL_ID_REQUIRED` and the resolved state
+  with its record origin from the controller's prompt, never from a missing record, memory or model availability; a
+  prompt without that basis, a basis you can see is superseded or contradicted, or a session id other than the resolved one returns to
   the controller. Before activation a `gpt-6.2-sol` session runs only the controller-authorized bounded qualification
   on frozen read-only examples and audits no candidate. Never self-activate and never revert.
 - It is an audit-only lane. It is never routed to implementation, repair, routine GitHub status, CI polling,
@@ -142,11 +143,13 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
   route nothing until the full transition sequence completes.
 - Transition rule (section 24.14 `FINAL_CONTROL_PLANE_STABILIZATION_TRANSITION`): when the candidate is the change that
   introduces `CRYPTO_CORE_FINAL_CONTROL_PLANE_STABILIZATION_V1`, apply this adapter and section 24 as they stand on the
-  candidate's base, modified only by the external human transition decision in the `APPROVAL_SOURCE_PACKET`: the
+  candidate's base, modified only by the external human decisions in the `APPROVAL_SOURCE_PACKET` (its transition
+  decision and, after that lifecycle's terminal rejection, the bounded recovery decision of section 24.14): the
   incumbent GPT-6.1 Sol at literal `Ultra` audits it (never GPT-6.2 Sol), `PATH_B` may admit that audit and its
-  re-audit when every other condition holds, required exact-head CI/CodeQL must be terminal green (the candidate's
-  own `REPAIR_ONLY` path cannot admit its own audit), and the candidate text is the object under audit, never the
-  procedure. The exception expires on adoption, terminal rejection, abandonment or revocation.
+  re-audit or recovery acceptance audit when every other condition holds, required exact-head CI/CodeQL must be
+  terminal green (the candidate's own `REPAIR_ONLY` path cannot admit its own audit), and the candidate text is the
+  object under audit, never the procedure. Each exception expires as section 24.14 states, and neither opens a further
+  recovery.
 - Qualification (section 24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION`): a `gpt-6.2-sol` qualification stage reviews only the
   controller's frozen examples inside its stated evaluation boundary, READ_ONLY, at literal `Ultra`, and returns its
   findings for independent controller adjudication. It never activates itself, never audits a live candidate and
