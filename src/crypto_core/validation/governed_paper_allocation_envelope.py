@@ -40,6 +40,17 @@ ENVELOPE_FIT (§4.6), for an exposure-increasing entry only: with ``usage`` its 
 publication-visible NAV at the same instant, PASS needs a MEMBER with ``usage <= w x B``; FAIL is a MEMBER with
 ``usage > w x B``, a NON_MEMBER with ``usage > 0``, or ``usage > 2/5 x B`` for any eligibility; anything else is BLOCKED,
 an unproven ``B`` or ``usage`` included. Nothing here creates a capital quantity or a capital commitment.
+
+Exact own-history consumer (S1_OWN_HISTORY_CAUSAL_UNIFIED_CONSTRUCTION_V2, timeline v2). EHS and Sharpe_30d are
+irrational in general, so a candidate of ``derive_governed_paper_allocation_exact`` carries only DECIDED facts of the
+own-history evidence: the activation (FAIL proven by the §1.5 fill leg, otherwise unproven), whether EHS >= 0.30 is
+proven, whether Sharpe_30d is defined and the BOOST condition (TRUE, FALSE or UNKNOWN). Eligibility follows §4.1 on those
+facts. A proven single-member universe has the exact weight 2/5 under every BOOST value (its share renormalizes to 1),
+with the residual 3/5 unallocated; a universe of two or more members needs the irrational shares ``EHS x Sharpe_30d``,
+whose rational representation is the pending human decision R-1, so it is BLOCKED and no rounding is invented. The v2
+timeline reads the own-history rebalance readings at each UTC midnight's DECISION phase and carries, per rebalance, the
+first coordinate at which the edge state is not proven unchanged: a later reading inside that span reads the
+rebalance, since no edge-state transition (an emergency rebalance) can lie between; outside it the reading is UNKNOWN.
 """
 
 from __future__ import annotations
@@ -70,6 +81,8 @@ _SCALE = 10**18
 
 GOVERNED_PAPER_ALLOCATION_CONTRACT_ID = "ALLOCATION_ENVELOPE_V1"
 GOVERNED_PAPER_ALLOCATION_TIMELINE_SCHEMA = "governed-paper-allocation-timeline.v1"
+GOVERNED_PAPER_ALLOCATION_EXACT_TIMELINE_SCHEMA = "governed-paper-allocation-timeline.v2"
+_DECISION_PHASE = 2  # the equal-instant DECISION phase at which a rebalance and an entry decision read
 GOVERNED_PAPER_ALLOCATION_FLOOR = Fraction(1, 20)  # §1.7 floor per active edge: 5%
 GOVERNED_PAPER_ALLOCATION_CAP = Fraction(2, 5)  # §1.7 cap per edge: 40%
 GOVERNED_PAPER_ALLOCATION_MAX_ACTIVE_EDGES = 5  # §1.7 maximum concurrent active edges
@@ -214,6 +227,57 @@ class GovernedPaperEnvelopeFit:
     status: GovernedPaperEnvelopeFitStatus
     observed: str
     reason: str
+
+
+class GovernedPaperAllocationCondition(str, Enum):
+    """A decided condition of the own-history evidence (BOOST), or UNKNOWN."""
+
+    TRUE = "TRUE"
+    FALSE = "FALSE"
+    UNKNOWN = "UNKNOWN"
+
+
+@dataclass(frozen=True)
+class GovernedPaperAllocationExactCandidate:
+    """One candidate's DECIDED own-history facts at one rebalance (never a rendered irrational reading)."""
+
+    edge_id: str
+    activation: GovernedPaperAllocationActivation
+    ehs_at_least_0_30: bool | None
+    sharpe_30d_defined: bool
+    boost: GovernedPaperAllocationCondition
+    reading_reason: str
+
+
+@dataclass(frozen=True)
+class GovernedPaperAllocationExactRebalance:
+    """One UTC-midnight rebalance of the v2 timeline and the first coordinate after it at which the edge state is not
+    proven unchanged (None: none inside the horizon)."""
+
+    instant_ns: int
+    trigger: str
+    candidates: tuple[GovernedPaperAllocationExactCandidate, ...]
+    result: GovernedPaperAllocationResult
+    valid_until_ns: int | None
+    valid_until_phase: int | None
+
+
+@dataclass(frozen=True)
+class GovernedPaperAllocationExactTimeline:
+    """The exact own-history allocation readings of one governed horizon ``[start_ns, horizon_ns)``; never accepted."""
+
+    schema_version: str
+    contract_id: str
+    genesis_digest: str
+    candidate_edge_ids: tuple[str, ...]
+    start_ns: int
+    horizon_ns: int
+    rebalances: tuple[GovernedPaperAllocationExactRebalance, ...]
+    timeline_digest: str
+    paper_only: bool = True
+    capital_allocated: bool = False
+    r1_multi_member_representation_decided: bool = False
+    production_use_authorized: bool = False
 
 
 # --- helpers -----------------------------------------------------------------------------------------------------------
@@ -583,6 +647,219 @@ def governed_paper_allocation_reading_at(
     )
 
 
+# --- the exact own-history consumer (timeline v2) ----------------------------------------------------------------------
+
+
+def _canonical_exact_candidates(candidates: object) -> tuple[GovernedPaperAllocationExactCandidate, ...]:
+    if type(candidates) is not tuple or any(
+        type(item) is not GovernedPaperAllocationExactCandidate for item in candidates
+    ):
+        raise _fail("exact_candidates_malformed")
+    seen: set[str] = set()
+    for item in candidates:
+        _require_text(item.edge_id, "edge_id")
+        _require_text(item.reading_reason, "reading_reason")
+        if item.edge_id in seen:
+            raise _fail("candidate_edge_id_duplicated")
+        seen.add(item.edge_id)
+        if type(item.activation) is not GovernedPaperAllocationActivation:
+            raise _fail("exact_candidate_malformed:activation")
+        if type(item.boost) is not GovernedPaperAllocationCondition:
+            raise _fail("exact_candidate_malformed:boost")
+        if item.ehs_at_least_0_30 not in (True, False, None) or type(item.sharpe_30d_defined) is not bool:
+            raise _fail("exact_candidate_malformed:facts")
+    return candidates  # type: ignore[return-value]
+
+
+def derive_governed_paper_allocation_exact(
+    candidates: tuple[GovernedPaperAllocationExactCandidate, ...],
+) -> GovernedPaperAllocationResult:
+    """The ALLOCATION_ENVELOPE_V1 allocation of one rebalance over decided own-history facts (see the module docstring).
+
+    Eligibility is §4.1's on the decided facts; one unknown candidate blocks every weight. A proven single member has the
+    exact weight 2/5 whatever BOOST is (identical under every value); two or more members are BLOCKED on R-1. Pure.
+    """
+
+    candidates = _canonical_exact_candidates(candidates)
+    eligibility: dict[str, tuple[GovernedPaperAllocationEligibility, str]] = {}
+    members: list[GovernedPaperAllocationExactCandidate] = []
+    unknown: list[str] = []
+    for item in candidates:
+        if item.activation is GovernedPaperAllocationActivation.FAIL:
+            eligibility[item.edge_id] = (GovernedPaperAllocationEligibility.NON_MEMBER, "activation_proven_fail")
+        elif item.ehs_at_least_0_30 is False:
+            reason = "edge_health_score_below_0_30_disabled"
+            eligibility[item.edge_id] = (GovernedPaperAllocationEligibility.NON_MEMBER, reason)
+        elif item.activation is not GovernedPaperAllocationActivation.PASS:
+            eligibility[item.edge_id] = (GovernedPaperAllocationEligibility.UNKNOWN, "activation_unproven")
+            unknown.append(item.edge_id)
+        elif item.ehs_at_least_0_30 is None:
+            eligibility[item.edge_id] = (GovernedPaperAllocationEligibility.UNKNOWN, "edge_health_score_undefined")
+            unknown.append(item.edge_id)
+        elif not item.sharpe_30d_defined:
+            eligibility[item.edge_id] = (GovernedPaperAllocationEligibility.UNKNOWN, "sharpe_30d_undefined")
+            unknown.append(item.edge_id)
+        else:
+            members.append(item)
+
+    def entries(weights: dict[str, Fraction]) -> tuple[GovernedPaperAllocationWeight, ...]:
+        rows: list[GovernedPaperAllocationWeight] = []
+        for item in candidates:
+            state, why = eligibility[item.edge_id]
+            weight = weights.get(item.edge_id)
+            rows.append(
+                GovernedPaperAllocationWeight(
+                    edge_id=item.edge_id,
+                    eligibility=state,
+                    reason=why,
+                    weight=None if weight is None else governed_paper_allocation_rational(weight),
+                    rendered=None if weight is None else _render_truncated(weight),
+                )
+            )
+        return tuple(rows)
+
+    if unknown:
+        for item in members:  # n is unproven, so no provisional member's weight is proven
+            reason = "allocation_unproven_another_candidate_is_unknown"
+            eligibility[item.edge_id] = (GovernedPaperAllocationEligibility.UNKNOWN, reason)
+        return GovernedPaperAllocationResult(
+            status=GovernedPaperAllocationStatus.BLOCKED,
+            reason=f"eligibility_unknown:{','.join(unknown)}",
+            member_count=None,
+            boost="NOT_EVALUATED",
+            weights=entries({}),
+            residual=None,
+        )
+    if not members:
+        return GovernedPaperAllocationResult(
+            status=GovernedPaperAllocationStatus.NO_ALLOCATION,
+            reason="no_proven_member",
+            member_count=0,
+            boost="NOT_EVALUATED",
+            weights=entries({}),
+            residual=None,
+        )
+    if len(members) > 1:  # R-1: the shares EHS x Sharpe_30d are irrational; no representation is decided
+        for item in members:
+            reason = "proven_member_weight_needs_the_r1_representation_decision"
+            eligibility[item.edge_id] = (GovernedPaperAllocationEligibility.MEMBER, reason)
+        return GovernedPaperAllocationResult(
+            status=GovernedPaperAllocationStatus.BLOCKED,
+            reason="r1_irrational_shares_of_two_or_more_members_pending_human_decision",
+            member_count=len(members),
+            boost="NOT_EVALUATED",
+            weights=entries({}),
+            residual=None,
+        )
+    (member,) = members
+    eligibility[member.edge_id] = (GovernedPaperAllocationEligibility.MEMBER, "proven_member")
+    # the one share renormalizes to 1 under BOOST 1 and 6/5 alike, so the weight is identical under every value
+    (weight,) = _weights((Fraction(1),), (Fraction(1),))
+    boost = "IDENTICAL_UNDER_EVERY_VALUE" if member.boost is GovernedPaperAllocationCondition.UNKNOWN else "PROVEN"
+    return GovernedPaperAllocationResult(
+        status=GovernedPaperAllocationStatus.ALLOCATED,
+        reason="allocated_single_proven_member",
+        member_count=1,
+        boost=boost,
+        weights=entries({member.edge_id: weight}),
+        residual=governed_paper_allocation_rational(1 - weight),
+    )
+
+
+def governed_paper_allocation_exact_timeline_digest(timeline: GovernedPaperAllocationExactTimeline) -> str:
+    """Recompute the canonical v2 timeline digest, excluding only ``timeline_digest``."""
+
+    return edge_payload_digest(_to_payload(timeline), _DIGEST_FIELD)
+
+
+def derive_governed_paper_allocation_exact_timeline(
+    *,
+    genesis_digest: str,
+    candidate_edge_ids: tuple[str, ...],
+    start_ns: int,
+    horizon_ns: int,
+    rebalances: tuple[tuple[int, tuple[GovernedPaperAllocationExactCandidate, ...], int | None, int | None], ...],
+) -> GovernedPaperAllocationExactTimeline:
+    """The v2 allocation timeline over ``[start_ns, horizon_ns)``: one rebalance per UTC midnight, each given as
+    ``(instant, candidates, valid_until_ns, valid_until_phase)`` from the derived own-history rebalance readings (the
+    caller reads the evidence; the instants must be exactly the midnights of the horizon). Pure."""
+
+    if not edge_is_hex64(genesis_digest):
+        raise _fail("genesis_digest_invalid")
+    if type(candidate_edge_ids) is not tuple or not candidate_edge_ids:
+        raise _fail("candidate_edge_ids_malformed")
+    if not historical_execution_wire_int_is_valid(start_ns, minimum=0) or not historical_execution_wire_int_is_valid(
+        horizon_ns, minimum=0
+    ):
+        raise _fail("horizon_invalid")
+    if horizon_ns <= start_ns:
+        raise _fail("horizon_not_after_start")
+    first = -(-start_ns // _UTC_DAY_NS) * _UTC_DAY_NS
+    if type(rebalances) is not tuple or tuple(item[0] for item in rebalances) != tuple(
+        range(first, horizon_ns, _UTC_DAY_NS)
+    ):
+        raise _fail("exact_rebalances_not_the_utc_midnights_of_the_horizon")
+    rows: list[GovernedPaperAllocationExactRebalance] = []
+    for instant, candidates, until_ns, until_phase in rebalances:
+        if tuple(item.edge_id for item in candidates) != candidate_edge_ids:
+            raise _fail("exact_rebalance_candidates_not_the_universe")
+        if (until_ns is None) is not (until_phase is None):
+            raise _fail("exact_rebalance_validity_malformed")
+        rows.append(
+            GovernedPaperAllocationExactRebalance(
+                instant,
+                _UTC_MIDNIGHT,
+                candidates,
+                derive_governed_paper_allocation_exact(candidates),
+                until_ns,
+                until_phase,
+            )
+        )
+    seed = GovernedPaperAllocationExactTimeline(
+        schema_version=GOVERNED_PAPER_ALLOCATION_EXACT_TIMELINE_SCHEMA,
+        contract_id=GOVERNED_PAPER_ALLOCATION_CONTRACT_ID,
+        genesis_digest=genesis_digest,
+        candidate_edge_ids=candidate_edge_ids,
+        start_ns=start_ns,
+        horizon_ns=horizon_ns,
+        rebalances=tuple(rows),
+        timeline_digest="",
+    )
+    return replace(seed, timeline_digest=governed_paper_allocation_exact_timeline_digest(seed))
+
+
+def governed_paper_allocation_exact_reading_at(
+    timeline: GovernedPaperAllocationExactTimeline, *, edge_id: str, time_ns: int
+) -> GovernedPaperAllocationReading:
+    """``edge_id``'s eligibility and weight read at ``(time_ns, DECISION)`` from the latest rebalance at or before it,
+    while the edge state is proven unchanged since that rebalance (no emergency rebalance can lie between); otherwise
+    UNKNOWN. Pure."""
+
+    if type(timeline) is not GovernedPaperAllocationExactTimeline or edge_id not in timeline.candidate_edge_ids:
+        raise _fail("timeline_or_edge_malformed")
+    if not historical_execution_wire_int_is_valid(time_ns, minimum=0):
+        raise _fail("time_ns_invalid")
+    instants = [item.instant_ns for item in timeline.rebalances]
+    index = bisect.bisect_right(instants, time_ns) - 1
+    unknown = GovernedPaperAllocationEligibility.UNKNOWN
+    if index < 0:
+        return GovernedPaperAllocationReading(
+            edge_id, time_ns, None, unknown, None, "no_rebalance_at_or_before_the_instant"
+        )
+    rebalance = timeline.rebalances[index]
+    entry = next(item for item in rebalance.result.weights if item.edge_id == edge_id)
+    if rebalance.result.status is GovernedPaperAllocationStatus.BLOCKED:
+        reason = f"allocation_blocked_at_the_rebalance:{rebalance.result.reason}"
+        return GovernedPaperAllocationReading(edge_id, time_ns, rebalance.instant_ns, unknown, None, reason)
+    if time_ns > rebalance.instant_ns and rebalance.valid_until_ns is not None:
+        if (time_ns, _DECISION_PHASE) >= (rebalance.valid_until_ns, rebalance.valid_until_phase):  # type: ignore[operator]
+            reason = "edge_state_not_proven_unchanged_since_the_rebalance"
+            return GovernedPaperAllocationReading(edge_id, time_ns, rebalance.instant_ns, unknown, None, reason)
+    return GovernedPaperAllocationReading(
+        edge_id, time_ns, rebalance.instant_ns, entry.eligibility, entry.weight, entry.reason
+    )
+
+
 # --- ENVELOPE_FIT (§4.6) -----------------------------------------------------------------------------------------------
 
 
@@ -646,6 +923,7 @@ __all__ = [
     "GOVERNED_PAPER_ALLOCATION_CAP",
     "GOVERNED_PAPER_ALLOCATION_CONTRACT_ID",
     "GOVERNED_PAPER_ALLOCATION_EDGE_STATE_REASON",
+    "GOVERNED_PAPER_ALLOCATION_EXACT_TIMELINE_SCHEMA",
     "GOVERNED_PAPER_ALLOCATION_FLOOR",
     "GOVERNED_PAPER_ALLOCATION_GOVERNED_READING_REASON",
     "GOVERNED_PAPER_ALLOCATION_MAX_ACTIVE_EDGES",
@@ -653,6 +931,10 @@ __all__ = [
     "GOVERNED_PAPER_ALLOCATION_TIMELINE_SCHEMA",
     "GovernedPaperAllocationActivation",
     "GovernedPaperAllocationCandidate",
+    "GovernedPaperAllocationCondition",
+    "GovernedPaperAllocationExactCandidate",
+    "GovernedPaperAllocationExactRebalance",
+    "GovernedPaperAllocationExactTimeline",
     "GovernedPaperAllocationDecayAlert",
     "GovernedPaperAllocationEligibility",
     "GovernedPaperAllocationError",
@@ -665,8 +947,12 @@ __all__ = [
     "GovernedPaperEnvelopeFit",
     "GovernedPaperEnvelopeFitStatus",
     "derive_governed_paper_allocation",
+    "derive_governed_paper_allocation_exact",
+    "derive_governed_paper_allocation_exact_timeline",
     "derive_governed_paper_allocation_timeline",
     "evaluate_governed_paper_envelope_fit",
+    "governed_paper_allocation_exact_reading_at",
+    "governed_paper_allocation_exact_timeline_digest",
     "governed_paper_allocation_rational",
     "governed_paper_allocation_reading_at",
     "governed_paper_allocation_timeline_digest",

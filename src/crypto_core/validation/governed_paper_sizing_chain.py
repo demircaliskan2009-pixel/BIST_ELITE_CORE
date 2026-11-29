@@ -52,14 +52,21 @@ from crypto_core.validation.edge_artifact_core import (
 from crypto_core.validation.governed_paper_allocation_envelope import (
     GOVERNED_PAPER_ALLOCATION_CAP,
     GOVERNED_PAPER_ALLOCATION_CONTRACT_ID,
+    GOVERNED_PAPER_ALLOCATION_EXACT_TIMELINE_SCHEMA,
     GOVERNED_PAPER_ALLOCATION_FLOOR,
     GOVERNED_PAPER_ALLOCATION_TIMELINE_SCHEMA,
+    GovernedPaperAllocationActivation,
+    GovernedPaperAllocationCondition,
     GovernedPaperAllocationEligibility,
+    GovernedPaperAllocationExactCandidate,
+    GovernedPaperAllocationExactTimeline,
     GovernedPaperAllocationStatus,
     GovernedPaperAllocationTimeline,
     GovernedPaperEnvelopeFitStatus,
+    derive_governed_paper_allocation_exact_timeline,
     derive_governed_paper_allocation_timeline,
     evaluate_governed_paper_envelope_fit,
+    governed_paper_allocation_exact_reading_at,
     governed_paper_allocation_reading_at,
 )
 from crypto_core.validation.governed_paper_ctr_qualification import (
@@ -83,6 +90,12 @@ from crypto_core.validation.governed_paper_ctr_qualification import (
     governed_paper_ctr_reading,
 )
 from crypto_core.validation.governed_paper_execution_authority import GovernedPaperGenesisAuthority
+from crypto_core.validation.governed_paper_own_history import (
+    GovernedPaperOwnHistoryEvidence,
+    GovernedPaperOwnHistoryReading,
+    GovernedPaperOwnHistoryStatus,
+    governed_paper_own_history_rebalances,
+)
 from crypto_core.validation.historical_decision_run import HistoricalDecisionRun
 from crypto_core.validation.historical_execution_economics import (
     HISTORICAL_EXECUTION_SIZING_BOUND_SCHEDULE_SCHEMA_VERSIONS,
@@ -101,7 +114,11 @@ _ENTRY_DIRECTIONS = {"LONG": HistoricalExecutionSide.BUY, "SHORT": HistoricalExe
 
 GOVERNED_PAPER_SIZING_CHAIN_CONTRACT_ID = "S1_APPROVED_SIZING_CHAIN_CONSTRUCTION_V1"
 GOVERNED_PAPER_SIZING_EVIDENCE_SCHEMA = "governed-paper-sizing-evidence.v1"
+# Sizing evidence v2 (S1_OWN_HISTORY_CAUSAL_UNIFIED_CONSTRUCTION_V2): the decision-time allocation reads the exact
+# own-history timeline v2; the fill-time bounds are the v1 derivation, unchanged.
+GOVERNED_PAPER_SIZING_OWN_HISTORY_EVIDENCE_SCHEMA = "governed-paper-sizing-evidence.v2"
 GOVERNED_PAPER_SIZING_RULE_ID = "governed-paper-sizing-chain.v1"
+GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_ID = "governed-paper-sizing-chain.v2"
 GOVERNED_PAPER_SIZING_APPROVED_ITEMS = ("D9", "D15", "2.1", "2.2", "2.3", "3.1", "3.2", "FCD-07")
 GOVERNED_PAPER_SIZING_PENDING_ITEMS = (
     "1.4",
@@ -179,6 +196,29 @@ GOVERNED_PAPER_SIZING_RULE = governed_paper_sizing_rule()
 GOVERNED_PAPER_SIZING_RULE_DIGEST = edge_sha256_text(edge_canonical_json(GOVERNED_PAPER_SIZING_RULE))
 
 
+def governed_paper_sizing_own_history_rule() -> dict[str, object]:
+    """The sizing chain v2 rule: the v1 rule with the decision-time allocation read on the exact own-history timeline."""
+
+    return {
+        **GOVERNED_PAPER_SIZING_RULE,
+        "rule_id": GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_ID,
+        "allocation_timeline_schema": GOVERNED_PAPER_ALLOCATION_EXACT_TIMELINE_SCHEMA,
+        "allocation_reading": "the_genesis_sleeve_at_t_dot_decision_from_the_latest_utc_midnight_rebalance_read_on_"
+        "the_own_history_evidence_while_its_edge_state_is_proven_unchanged_otherwise_unknown",
+        "allocation_candidate": "decided_facts_only_activation_fail_on_a_forbidding_fill_leg_otherwise_unproven_x_h1_"
+        "ehs_ge_0_30_decided_exactly_sharpe_30d_defined_and_boost_decided",
+        "allocation_members": "one_proven_member_weight_2_5_identical_under_every_boost_two_or_more_blocked_r1",
+        "fill_envelopes": "the_v1_derivation_from_the_inputs_alone_unchanged",
+        "incubation": "incubation_member_unreachable_activation_latency_and_api_legs_x_h1_never_proven",
+    }
+
+
+GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE = governed_paper_sizing_own_history_rule()
+GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_DIGEST = edge_sha256_text(
+    edge_canonical_json(GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE)
+)
+
+
 class GovernedPaperSizingError(EdgeArtifactError):
     """Malformed input or a binding defect: no sizing evidence is represented over it."""
 
@@ -236,7 +276,8 @@ class GovernedPaperSizingEvidence:
     # publication-visible NAV B of each decision, never E0, R or the RG-2 budget K (which is not read).
     equity_origin_e0: str
     reference_notional_r: str
-    allocation_timeline: GovernedPaperAllocationTimeline
+    # evidence v1: the v1 timeline; evidence v2: the exact own-history timeline v2
+    allocation_timeline: GovernedPaperAllocationTimeline | GovernedPaperAllocationExactTimeline
     ctr_qualification_digest: str
     ctr_revocation_digests: tuple[str, ...]
     ctr_capture_digest: str
@@ -427,7 +468,7 @@ def _reading(  # noqa: PLR0913 - the facts of one decision
     snapshot: HistoricalExecutionDecisionPortfolioSnapshot | None,
     exact: HistoricalExecutionDecisionExactValues | None,
     schedule: HistoricalExecutionAdmissionSchedule,
-    timeline: GovernedPaperAllocationTimeline,
+    timeline: GovernedPaperAllocationTimeline | GovernedPaperAllocationExactTimeline,
     sleeve: str,
     depth: GovernedPaperDepthIndex,
     context: GovernedPaperSizingContext,
@@ -450,7 +491,11 @@ def _reading(  # noqa: PLR0913 - the facts of one decision
             usage_exact = True
         elif mark is not None:
             usage, usage_exact = usage + abs(position) * mark, True  # type: ignore[operator]
-    allocation = governed_paper_allocation_reading_at(timeline, edge_id=sleeve, time_ns=instant)
+    allocation = (
+        governed_paper_allocation_exact_reading_at(timeline, edge_id=sleeve, time_ns=instant)
+        if type(timeline) is GovernedPaperAllocationExactTimeline
+        else governed_paper_allocation_reading_at(timeline, edge_id=sleeve, time_ns=instant)  # type: ignore[arg-type]
+    )
     weight = None if allocation.weight is None else Fraction(allocation.weight)
     envelope = evaluate_governed_paper_envelope_fit(
         eligibility=allocation.eligibility, weight=weight, nav=nav, usage_lower=usage, usage_exact=usage_exact
@@ -496,13 +541,16 @@ def derive_governed_paper_sizing_evidence(  # noqa: PLR0913 - one evaluation's a
     snapshots: Mapping[int, HistoricalExecutionDecisionPortfolioSnapshot],
     exact_values: Mapping[int, HistoricalExecutionDecisionExactValues],
     context: GovernedPaperSizingContext,
+    own_history: GovernedPaperOwnHistoryEvidence | None = None,
 ) -> GovernedPaperSizingEvidence:
     """The sizing evidence of one evaluation (see the module docstring). Pure.
 
     ``snapshots`` and ``exact_values`` are the entry gate's own decision snapshots and the exact values of the same
     engine re-run, keyed by decision sequence. ``schedule`` must be the schedule v5 under evaluation (or the schedule v6
     built on it), carrying exactly the fill-time bounds derived here (``schedule_sizing_bounds_not_derived`` otherwise).
-    Malformed input raises ``GovernedPaperSizingError``.
+    ``own_history`` (evidence v2) is the same evaluation's derived own-history evidence: each decision then reads the
+    exact allocation timeline v2 built from its UTC-midnight rebalance readings (``_exact_timeline``); the fill-time
+    bounds stay the v1 derivation from the inputs alone. Malformed input raises ``GovernedPaperSizingError``.
     """
 
     if type(authority) is not GovernedPaperGenesisAuthority or type(run) is not HistoricalDecisionRun:
@@ -532,6 +580,9 @@ def derive_governed_paper_sizing_evidence(  # noqa: PLR0913 - one evaluation's a
     )
     if (schedule.exposure_envelopes, schedule.depth_caps) != (envelopes, caps):
         raise _fail("schedule_sizing_bounds_not_derived")
+    read: GovernedPaperAllocationTimeline | GovernedPaperAllocationExactTimeline = timeline
+    if own_history is not None:
+        read = _exact_timeline(own_history, authority=authority, horizon_ns=run.evaluation_end_ns)
     readings = tuple(
         _reading(
             sequence=sequence,
@@ -540,7 +591,7 @@ def derive_governed_paper_sizing_evidence(  # noqa: PLR0913 - one evaluation's a
             snapshot=snapshots.get(sequence),
             exact=exact_values.get(sequence),
             schedule=schedule,
-            timeline=timeline,
+            timeline=read,
             sleeve=genesis.sleeve_id,
             depth=depth,
             context=context,
@@ -553,16 +604,19 @@ def derive_governed_paper_sizing_evidence(  # noqa: PLR0913 - one evaluation's a
     admission = (
         "no_ctr_source_supplied" if source is None else governed_paper_ctr_admission(table, source.qualification)
     )
+    v2 = own_history is not None
     seed = GovernedPaperSizingEvidence(
-        schema_version=GOVERNED_PAPER_SIZING_EVIDENCE_SCHEMA,
+        schema_version=GOVERNED_PAPER_SIZING_OWN_HISTORY_EVIDENCE_SCHEMA
+        if v2
+        else GOVERNED_PAPER_SIZING_EVIDENCE_SCHEMA,
         contract_id=GOVERNED_PAPER_SIZING_CHAIN_CONTRACT_ID,
-        rule_id=GOVERNED_PAPER_SIZING_RULE_ID,
-        rule_digest=GOVERNED_PAPER_SIZING_RULE_DIGEST,
+        rule_id=GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_ID if v2 else GOVERNED_PAPER_SIZING_RULE_ID,
+        rule_digest=GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_DIGEST if v2 else GOVERNED_PAPER_SIZING_RULE_DIGEST,
         instrument=genesis.instrument,
         genesis_digest=genesis.genesis_digest,
         equity_origin_e0=str(origin),
         reference_notional_r=str(reference),
-        allocation_timeline=timeline,
+        allocation_timeline=read,
         ctr_qualification_digest="" if source is None else source.qualification.qualification_digest,
         ctr_revocation_digests=() if source is None else tuple(item.revocation_digest for item in source.revocations),
         ctr_capture_digest="" if source is None else source.capture.capture_digest,
@@ -577,6 +631,63 @@ def derive_governed_paper_sizing_evidence(  # noqa: PLR0913 - one evaluation's a
         and source.qualification.approval_kind is GovernedPaperCtrApprovalKind.TEST_ONLY_SYNTHETIC,
     )
     return replace(seed, evidence_digest=edge_payload_digest(_to_payload(seed), _DIGEST_FIELD))
+
+
+def _exact_candidate(reading: GovernedPaperOwnHistoryReading, edge_id: str) -> GovernedPaperAllocationExactCandidate:
+    """The decided allocation facts of the genesis sleeve at one rebalance reading (§4.1 on exact comparisons)."""
+
+    activation = (
+        GovernedPaperAllocationActivation.FAIL
+        if reading.fill_20_forbids_family_b is True
+        else GovernedPaperAllocationActivation.UNKNOWN  # the latency and API-error legs (X-H1) are never proven
+    )
+    return GovernedPaperAllocationExactCandidate(
+        edge_id=edge_id,
+        activation=activation,
+        ehs_at_least_0_30=reading.ehs_ge_0_30,
+        sharpe_30d_defined=reading.sharpe_30d_status == GovernedPaperOwnHistoryStatus.DEFINED.value,
+        boost=GovernedPaperAllocationCondition(reading.boost.value),
+        reading_reason=f"own_history_ehs:{reading.ehs_reason}"[:256],
+    )
+
+
+def _exact_timeline(
+    own_history: GovernedPaperOwnHistoryEvidence, *, authority: GovernedPaperGenesisAuthority, horizon_ns: int
+) -> GovernedPaperAllocationExactTimeline:
+    """The exact allocation timeline v2 of one evaluation, from its own-history evidence's rebalance readings: the
+    genesis sleeve's decided facts; every other declared sleeve has no own history here, so it is UNKNOWN."""
+
+    genesis = authority.genesis
+    if (
+        type(own_history) is not GovernedPaperOwnHistoryEvidence
+        or own_history.genesis_digest != genesis.genesis_digest
+        or own_history.horizon_ns != horizon_ns
+    ):
+        raise _fail("own_history_evidence_not_of_this_evaluation")
+    sleeves = _candidate_sleeves(authority)
+    rebalances = []
+    for reading in governed_paper_own_history_rebalances(own_history):
+        candidates = tuple(
+            _exact_candidate(reading, sleeve)
+            if sleeve == genesis.sleeve_id
+            else GovernedPaperAllocationExactCandidate(
+                sleeve,
+                GovernedPaperAllocationActivation.UNKNOWN,
+                None,
+                False,
+                GovernedPaperAllocationCondition.UNKNOWN,
+                "no_own_history_of_this_sleeve",
+            )
+            for sleeve in sleeves
+        )
+        rebalances.append((reading.time_ns, candidates, reading.stable_until_ns, reading.stable_until_phase))
+    return derive_governed_paper_allocation_exact_timeline(
+        genesis_digest=genesis.genesis_digest,
+        candidate_edge_ids=sleeves,
+        start_ns=genesis.genesis_start_ns,
+        horizon_ns=horizon_ns,
+        rebalances=tuple(rebalances),
+    )
 
 
 def governed_paper_sizing_evidence_to_dict(evidence: GovernedPaperSizingEvidence) -> dict[str, object]:
@@ -600,6 +711,10 @@ __all__ = [
     "GOVERNED_PAPER_SIZING_CHAIN_CONTRACT_ID",
     "GOVERNED_PAPER_SIZING_EVIDENCE_SCHEMA",
     "GOVERNED_PAPER_SIZING_NON_CLAIM_FLAGS",
+    "GOVERNED_PAPER_SIZING_OWN_HISTORY_EVIDENCE_SCHEMA",
+    "GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE",
+    "GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_DIGEST",
+    "GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_ID",
     "GOVERNED_PAPER_SIZING_PENDING_ITEMS",
     "GOVERNED_PAPER_SIZING_RULE",
     "GOVERNED_PAPER_SIZING_RULE_DIGEST",

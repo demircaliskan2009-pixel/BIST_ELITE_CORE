@@ -781,3 +781,28 @@ Every producer (C-1 to C-7), source qualification, provenance basis, policy arti
 construction remains separate. The representation of an irrational edge health score or Sharpe reading at a rational
 allocation consumer remains a pending human decision. No entry is admitted by this record. REAL_PAPER_EXECUTION and
 Stage-4 remain blocked.
+
+## 23. S1 own-history causal unified construction — construction candidate (2026-11-29)
+
+`S1_OWN_HISTORY_CAUSAL_UNIFIED_CONSTRUCTION_V2` constructs C-1 to C-7 of sections 21 and 22 from accepted main, as a
+root-cause escape of the closed candidate PR #453 (negative evidence only). It inherits the blocker identities
+`CI-CODEQL-665`, `CODEQL-666`, `OWN-HISTORY-C2-BOOST` and `OWN-HISTORY-FA4-COVERAGE-RESTART`. Pending protected
+independent audit, exact-head CI and human merge authorization
+([construction record](s1_own_history_causal_unified_construction_v2.md)):
+
+- the one engine's schedule v10 is schedule v9 with no new field; its re-run records, in memory only and without changing
+  any economic byte, the own-edge valuation path, every order at the logical simulated-submission boundary with the
+  phase of the event that issued it, and every closed excursion. The governed re-run returns one typed result;
+- `governed_paper_own_history.py` derives, never accepts, Sharpe_30d and Sharpe_90d, the signal stability, the hit rate,
+  the drawdown, `FR_10` and `FR_20`, EHS with exact threshold decisions, DECAY_ALERT, BOOST and the replayed state
+  machine on one knowledge-time timeline. Completeness is reading-specific; the drawdown peak keeps its whole history;
+  qualified coverage is a set of admitted knowledge-time intervals, so a gap blocks only the windows that hold it and a
+  later interval restarts the 48-hour recovery proof. Every quarantine release is refused (R-3);
+- the incubation authority v2 ends each U1–U4 coverage irreversibly at its own-history completion instant. Entry gate rule
+  set v13 reads NT-E01, NT-E02, NT-E04, NT-X02, FB-ACTIVATION's fill leg and SCALE-1's alpha_edge and DE-WEIGHT terms on
+  the evidence; the sizing evidence v2 reads an exact allocation timeline (one member 2/5, two or more blocked on R-1).
+  Day seal v14 and lineage evidence v14 bind the evidence, its coverage and releases and its X1 prefix. Every v1–v13
+  artifact, schedules v2–v9 and rule sets v1–v12 stay byte-identical;
+- admission effect: none. The production own-history table admits no coverage or release, and every other production
+  table admits nothing; FB-ACTIVATION and SCALE-1 never pass. World G still refuses every entry. R-1, R-2, R-3, E-1 to
+  E-3 and G-1 stay open. REAL_PAPER_EXECUTION and Stage-4 remain blocked. Every value in the tests is synthetic.

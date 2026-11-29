@@ -49,9 +49,15 @@ and its admitted variant) the authority derives:
    attempt is counted, never deduplicated into a valid ledger.
 4. Graduation: per selected reading, irreversible. U5 coverage ends at the knowledge instant of the first known closed
    win and the first known closed loss (r1 F-3 under RECORD A); the record graduates at the later of that instant, its
-   start ``S`` and its knowledge ``P_A``, never before it was established. No producer of the U1-U4 readings exists,
-   so their own history is never proven complete: a record selecting any of them never graduates (it reaches
-   ``EXPIRED_HOLD``), and no check owes ``COLD_START_EXCEPTED`` to them.
+   start ``S`` and its knowledge ``P_A``, never before it was established. Without the own-history producer (evidence
+   v1) no U1-U4 reading has a producer, so their own history is never proven complete: a record selecting any of them
+   never graduates (it reaches ``EXPIRED_HOLD``), and no check owes ``COLD_START_EXCEPTED`` to them. On an own-history
+   lineage (S1_OWN_HISTORY_CAUSAL_UNIFIED_CONSTRUCTION_V2, evidence v2) the own-history evidence supplies, derived and
+   never accepted, the instant each U1-U4 window can no longer hold too few own observations; each selected reading's
+   coverage ends there for good, and the record graduates at the latest of its selected readings' instants (and of
+   ``S`` and ``P_A``) before its end. ``governed_paper_incubation_reading_coverage`` gives one decision's standing of
+   one U1-U4 reading: ``COLD_START_EXCEPTED`` only on proven insufficient history under ACTIVE, never after the
+   reading's coverage ended.
 
 ``ACTIVE`` at a decision instant ``t`` holds exactly when ``t`` is in a base segment and fewer than ``A_max`` attempts
 were admitted before the decision. A fill at ``t_f`` of an incubation-basis intent is permitted exactly when ``t_f`` is in
@@ -132,6 +138,9 @@ GOVERNED_PAPER_INCUBATION_POLICY_SCHEMA = "governed-paper-incubation-policy.v1"
 GOVERNED_PAPER_INCUBATION_ROW_SCHEMA = "governed-paper-incubation-registry-row.v1"
 GOVERNED_PAPER_INCUBATION_BASIS_SCHEMA = "governed-paper-incubation-basis.v1"
 GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA = "governed-paper-incubation-evidence.v1"
+# Evidence v2: the authority of an own-history lineage, whose U1-U4 readings have the own-history producer.
+GOVERNED_PAPER_INCUBATION_OWN_HISTORY_EVIDENCE_SCHEMA = "governed-paper-incubation-evidence.v2"
+_OWN_HISTORY_READINGS = ("U1", "U2", "U3", "U4")
 GOVERNED_PAPER_INCUBATION_ADMISSION_SCOPE = "LIMITED_S1_PAPER_V1"
 # Decision packet r1, items 1.4-1.6: approved values, each still needing its digest-bound policy artifact and approval.
 GOVERNED_PAPER_INCUBATION_ATTEMPT_BOUND = 21
@@ -915,18 +924,27 @@ def derive_governed_paper_incubation_authority(  # noqa: C901, PLR0912, PLR0915 
     horizon_ns: int,
     known_trades: Sequence[tuple[int, str]] = (),
     attempt_instants: Sequence[int] = (),
+    reading_completions: dict[str, int | None] | None = None,
 ) -> GovernedPaperIncubationAuthority:
     """The one incubation authority of the lineage-edge key over ``[G, horizon_ns)`` (see the module docstring).
 
     ``known_trades`` are the lineage's closed trades as ``(knowledge instant, class)`` with class WIN, LOSS or ZERO;
     ``attempt_instants`` are the decision instants of the admitted incubation-basis entries in decision order (empty for
-    the static authority a decision pass reads). Only artifacts published before ``horizon_ns`` may appear. Pure.
+    the static authority a decision pass reads). ``reading_completions`` (an own-history lineage only, evidence v2) maps
+    each of U1-U4 to the instant its window can no longer hold too few own observations (None: not inside the horizon),
+    taken from the derived own-history evidence. Only artifacts published before ``horizon_ns`` may appear. Pure.
     """
 
     context = canonical_governed_paper_incubation_context(context)
     table = governed_paper_incubation_active_table()
     if type(lineage) is not GovernedPaperIncubationLineage:
         raise _fail("lineage_malformed")
+    if reading_completions is not None and (
+        type(reading_completions) is not dict
+        or set(reading_completions) != set(_OWN_HISTORY_READINGS)
+        or any(item is not None and not _is_int(item) for item in reading_completions.values())
+    ):
+        raise _fail("reading_completions_malformed")
     if not _is_int(horizon_ns) or horizon_ns < lineage.genesis_start_ns:
         raise _fail("horizon_invalid")
     for item in (*context.rows, *context.bases):
@@ -1014,8 +1032,11 @@ def derive_governed_paper_incubation_authority(  # noqa: C901, PLR0912, PLR0915 
     # (r1: "before the bound"); a completion known earlier is the class history the record starts from, not a past event
     established = end is not None and not refusal
     graduation = None
-    if established and covered == ("U5",) and completion is not None:
-        graduation = max(completion, start, knowledge)  # type: ignore[type-var]
+    # every selected reading's coverage-end instant: U5 from the known trades; U1-U4 only from the own-history evidence
+    ends = {"U5": completion, **({} if reading_completions is None else reading_completions)}
+    selected = [ends.get(item) for item in covered]
+    if established and covered and all(item is not None for item in selected):
+        graduation = max(*selected, start, knowledge)  # type: ignore[type-var]
         if graduation >= end:  # type: ignore[operator]
             graduation = None
     if graduation is not None:
@@ -1049,7 +1070,9 @@ def derive_governed_paper_incubation_authority(  # noqa: C901, PLR0912, PLR0915 
         base = _before(base, min(cut) if cut else None)
     fill = _before(base, exhaustion)
     seed = GovernedPaperIncubationAuthority(
-        schema=GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA,
+        schema=GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA
+        if reading_completions is None
+        else GOVERNED_PAPER_INCUBATION_OWN_HISTORY_EVIDENCE_SCHEMA,
         genesis_digest=lineage.genesis_digest,
         edge_id=lineage.edge_id,
         horizon_ns=horizon_ns,
@@ -1248,6 +1271,7 @@ def build_governed_paper_incubation_evidence(
     known_trades: Sequence[tuple[int, str]],
     readings: Sequence[GovernedPaperIncubationReading],
     attempts: Sequence[tuple[int, int]],
+    reading_completions: dict[str, int | None] | None = None,
 ) -> GovernedPaperIncubationEvidence:
     """The evidence of one completed evaluation pass: the authority re-derived with the attempt ledger ``attempts``
     (``(decision sequence, decision instant)`` of every admitted incubation-basis entry, in decision order) and the
@@ -1284,6 +1308,7 @@ def build_governed_paper_incubation_evidence(
         horizon_ns=horizon_ns,
         known_trades=known_trades,
         attempt_instants=tuple(item[1] for item in ledger),
+        reading_completions=reading_completions,
     )
     for reading in found:
         before = tuple(instant for sequence, instant in ledger if sequence < reading.decision_sequence)
@@ -1300,7 +1325,7 @@ def build_governed_paper_incubation_evidence(
         if decisions[sequence].state is not GovernedPaperIncubationState.ACTIVE:
             raise _fail("attempt_not_an_active_decision")
     seed = GovernedPaperIncubationEvidence(
-        schema_version=GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA,
+        schema_version=authority.schema,
         contract_id=GOVERNED_PAPER_INCUBATION_CONTRACT_ID,
         decision_ids=GOVERNED_PAPER_INCUBATION_DECISION_IDS,
         authority=authority,
@@ -1336,7 +1361,7 @@ def governed_paper_incubation_prefix_digest(evidence: GovernedPaperIncubationEvi
 
     known = authority.approval_published_ns is not None and authority.approval_published_ns < before_ns
     payload = {
-        "schema": GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA,
+        "schema": evidence.schema_version,
         "genesis_digest": authority.genesis_digest,
         "edge_id": authority.edge_id,
         "record_digest": authority.record_digest if known else "",
@@ -1376,6 +1401,38 @@ def governed_paper_incubation_schedule_bounds(
     )
 
 
+def governed_paper_incubation_reading_coverage(
+    authority: GovernedPaperIncubationAuthority,
+    *,
+    reading_id: str,
+    state: GovernedPaperIncubationState,
+    instant: int,
+    completed_ns: int | None,
+    insufficient: bool,
+) -> GovernedPaperIncubationCoverage:
+    """One decision's standing of one U1-U4 reading under the record (r1, D6; own-history lineage only).
+
+    ``COLD_START_EXCEPTED`` exactly when the decision's state is ACTIVE, the record (known at the decision) selects the
+    reading, its coverage has not ended (``completed_ns`` is None or after the decision: graduation is irreversible) and
+    the reading is undefined for proven insufficient own history alone (``insufficient``, from the derived own-history
+    reading). Unproven evidence is not insufficient history: it stays ``ORDINARY`` (BLOCKED by its check). Pure.
+    """
+
+    if type(authority) is not GovernedPaperIncubationAuthority or reading_id not in _OWN_HISTORY_READINGS:
+        raise _fail("reading_coverage_query_malformed")
+    if type(state) is not GovernedPaperIncubationState or not _is_int(instant) or type(insufficient) is not bool:
+        raise _fail("reading_coverage_query_malformed")
+    if state is not GovernedPaperIncubationState.ACTIVE:
+        return GovernedPaperIncubationCoverage.NOT_COVERED
+    if reading_id not in authority.covered:
+        return GovernedPaperIncubationCoverage.NOT_COVERED
+    if completed_ns is not None and completed_ns <= instant:
+        return GovernedPaperIncubationCoverage.COVERAGE_ENDED
+    if insufficient:
+        return GovernedPaperIncubationCoverage.COLD_START_EXCEPTED
+    return GovernedPaperIncubationCoverage.ORDINARY
+
+
 def governed_paper_incubation_admitted_basis(decision_statuses: Sequence[str]) -> bool:
     """Whether a permitted entry decision is on the PAPER_INCUBATION basis: at least one check is COLD_START_EXCEPTED."""
 
@@ -1392,6 +1449,7 @@ __all__ = [
     "GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA",
     "GOVERNED_PAPER_INCUBATION_EXPOSURE_FRACTION",
     "GOVERNED_PAPER_INCUBATION_HUMAN_CHANNEL",
+    "GOVERNED_PAPER_INCUBATION_OWN_HISTORY_EVIDENCE_SCHEMA",
     "GOVERNED_PAPER_INCUBATION_POLICY_SCHEMA",
     "GOVERNED_PAPER_INCUBATION_PRODUCTION_TABLE",
     "GOVERNED_PAPER_INCUBATION_READINGS",
@@ -1430,6 +1488,7 @@ __all__ = [
     "governed_paper_incubation_lineage",
     "governed_paper_incubation_policy_digest",
     "governed_paper_incubation_prefix_digest",
+    "governed_paper_incubation_reading_coverage",
     "governed_paper_incubation_reading_digest",
     "governed_paper_incubation_record_digest",
     "governed_paper_incubation_row_digest",
