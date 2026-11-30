@@ -16,8 +16,9 @@
 This file is the entrypoint and holds the durable rails. The single canonical active workflow authority is
 `docs/crypto_core/agent_workflow.md` section 24 (`CRYPTO_CORE_AGENT_OS_V1`), whose active content is
 `MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by `ASTRA_UNIFIED_AUDIT_CONTROL_PLANE_V1`,
-`GPT61_SOL_UNIFIED_AUDIT_CONTROL_PLANE_V1`, `CODEX_EXECUTOR_QUOTA_FALLBACK_V1`, the prospective host/workflow closure in section 24.3
-and the prospective `CRYPTO_CORE_FINAL_CONTROL_PLANE_STABILIZATION_V1` (section 24.14 transition). The host
+`GPT61_SOL_UNIFIED_AUDIT_CONTROL_PLANE_V1`, `CODEX_EXECUTOR_QUOTA_FALLBACK_V1`, the prospective host/workflow closure in section 24.3,
+the prospective `CRYPTO_CORE_FINAL_CONTROL_PLANE_STABILIZATION_V1` (section 24.14 transition) and the prospective
+`CRYPTO_CORE_ADAPTIVE_OPERATIONAL_RESILIENCE_V1` (section 24.15, under its section 24.14 transition). The host
 adapters (`CLAUDE.md`,
 `.claude/skills/crypto-core-token-efficient-loop/SKILL.md`, `.codex/skills/crypto-core-max-safe/SKILL.md`,
 `.codex/skills/crypto-core-executor-fallback/SKILL.md`)
@@ -46,8 +47,8 @@ genuinely cannot reconstruct material operational state.
   consolidated repair, the `ROOT_CAUSE_ESCAPE` implementation and the repo-native navigation, dependency tracing,
   engineering, test and validation work of that same task. Never an independent or protected auditor,
   controller, governance or merge authority.
-- **Codex executor fallback** (`CODEX_EXECUTOR_QUOTA_FALLBACK_V1`, section 24.3; the only adopted id is
-  `gpt-6.2-astra`, GPT-6.2 Astra) — a CONDITIONAL executor for one whole implementation stage or the one
+- **Codex executor fallback** (`CODEX_EXECUTOR_QUOTA_FALLBACK_V1`, section 24.3; the adopted id is
+  `gpt-6.2-astra`, GPT-6.2 Astra; further conditional writer ids only by section 24.15 admission) — a CONDITIONAL executor for one whole implementation stage or the one
   consolidated repair stage. It is routed only by an explicit controller selection after current evidence that Claude
   Opus 5.5 is quota-blocked or unavailable for that stage (Claude's own message, or a current attributable firsthand
   human statement, section 24.3 gate A), and only when every section 24.3 activation gate holds:
@@ -66,10 +67,16 @@ genuinely cannot reconstruct material operational state.
   the route is unresolved. GPT-6.2 Sol is never an executor. The active Sol auditor is the PRIMARY independent auditor
   (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`; requested effort `Ultra`, mandatory for protected audits; speed
   `STANDARD`): fresh-context, exact-head, READ_ONLY, runtime-proven, exhaustive and materiality-aware, run under
-  `SOL_AUDIT_USAGE_EFFICIENCY_V1`; for protected work the same audit is the sole protected T4
+  `SOL_AUDIT_USAGE_EFFICIENCY_V1`; for protected work the same audit is the primary protected T4
   `CLASS_C_CROSS_CONTRACT` audit. An audit-only lane: never implementation, repair, routine status, CI polling or
   repository archaeology, and never an audit of work that it, or any execution on its model id, implemented or
-  repaired. GPT-6.1 Sol unavailability never reassigns protected T4; that gate waits.
+  repaired. Its unavailability reassigns protected T4 only to an eligible conditional protected auditor admitted under
+  section 24.15 where that section's decision table permits; otherwise that gate waits.
+- **Conditional admitted roles** (section 24.15 `ROLE_QUALIFICATION`) — a model id that the controller and the human
+  prospectively admit, after bounded independent qualification, to a conditional writer or auditor route for one
+  named role, standard and host; routed only where the section 24.15 decision table permits and under every gate of
+  that role; never a primary, never beyond its own council row's limits and never on availability alone. None beyond
+  the routes above until admitted.
 - **ChatGPT Work** — substantial multi-step execution when a cloud browser/computer, many files, apps or
   evidence collection materially help. Never governance authority.
 - **Deep Research** — current load-bearing external facts only; read-only and advisory.
@@ -91,8 +98,8 @@ required, selected and actual model with their selection and execution evidence,
 eligibility, thinking, effort, fallback and speed), plus `SETUP_REQUESTED` / `SETUP_ACTUAL` / `SETUP_FILES_READ` /
 `SETUP_GAPS`. Runtime admission fails closed (`FAIL_CLOSED_RUNTIME_PROOF`). Every implementation and repair writer is
 admitted only on `PATH_A`: `MODEL_ACTUAL` positively equals `MODEL_ID_REQUIRED` on execution evidence and required
-thinking is positively `ENABLED`. An expressly authorized Sol audit, re-audit or qualification stage may instead be
-admitted on `PATH_B` (an attributable human selection attestation plus every other section 24.12 condition, with
+thinking is positively `ENABLED`. An expressly authorized audit, re-audit or auditor-qualification stage of the active
+Sol auditor or of a section 24.15 auditor id may instead be admitted on `PATH_B` (an attributable human selection attestation plus every other section 24.12 condition, with
 `MODEL_ACTUAL=UNKNOWN` and the residual assurance limitation recorded); a selected identity is never reported as the
 actual one. A known mismatch, unknown or disabled required thinking, a known prohibited fallback, failed independence,
 an unsupported selection or a material contradiction stops. Effort is a literal operational selection, never
@@ -108,21 +115,24 @@ authorization, or post-merge verification.
   result, or a real context/correctness risk.
 - Prompt budget per PR lifecycle (section 24.8): the fewest specialist prompts needed — target **2** for a
   clean candidate (Claude implementation → GPT-6.1 Sol independent audit) and **4** for a repaired one (Claude
-  implementation → Sol audit → one Claude consolidated repair → one Sol whole-contract re-audit); **5** is the
-  hard emergency ceiling and there is no specialist sixth. A specialist prompt is an implementation, independent
+  implementation → Sol audit → one Claude consolidated repair → one Sol whole-contract re-audit); **5** (four
+  ordinary slots plus one procedural replacement) is the semantic hard ceiling and there is no sixth ordinary or
+  procedural execution; operational recovery after an established non-policy interruption is counted separately
+  against the section 24.15 `OPERATIONAL_RECOVERY_BUDGET`. A specialist prompt is an implementation, independent
   audit, repair or whole-contract re-audit. Controller governance — state proof, CI/status reads, the Sol audit
   preflight packet, evidence adjudication, merge-readiness judgement, the human authorization request, an
   authorized mechanical merge, post-merge verification and fresh-chat acceptance — consumes none, and specialist
   work never hides inside it. A conditional Codex executor stage (section 24.3) takes the slot of the Claude stage
   it replaces; a change of executor model or provider never resets the count or adds a slot, and an interrupted
-  stage goes to controller adjudication under section 24.8, never to a silent restart.
+  stage goes to controller classification under the section 24.15 decision table, never to a silent restart.
 - Every candidate gets one exhaustive independent audit that returns the COMPLETE current material P1/P2 set in
   one pass (`COMPLETE_BLOCKER_COLLECTION`, section 24.4), by GPT-6.1 Sol as PRIMARY, with independence eligibility
   decided before availability, by lane and by executing model id. For protected work and control-plane changes
-  that one GPT-6.1 Sol audit is also the protected Class-C and terminal audit, and protected work waits for GPT-6.1
-  Sol on the frozen exact head; nothing substitutes for it. For non-protected work only, a recorded GPT-6.1 Sol
-  unavailability, quota block or runtime-proof stop routes the audit to the ChatGPT controller as the last resort,
-  only when it neither implemented nor repaired the candidate (ChatGPT Work's work counts as the controller's own
+  that one GPT-6.1 Sol audit is also the protected Class-C and terminal audit; protected work waits on the frozen
+  exact head unless a conditional protected auditor admitted under section 24.15 is eligible where that section's
+  decision table permits, and nothing else substitutes. For non-protected work only, a recorded GPT-6.1 Sol
+  unavailability, quota block or runtime-proof stop routes the audit to an eligible admitted conditional auditor or,
+  as the last resort, the ChatGPT controller, only when it neither implemented nor repaired the candidate (ChatGPT Work's work counts as the controller's own
   and as its executing model's own). GPT-6 Astra and Codex GPT-5.6 Sol are no fallback. With no independent
   eligible reviewer, stop with proof. No model audits its own work, and every model id that implemented or
   repaired any part of a candidate, a Codex executor's included, is ineligible to audit it.
@@ -143,14 +153,19 @@ authorization, or post-merge verification.
   (`PRE_AUDIT_CI_FAILURE_RESOLUTION_V1`, section 24.4). `FIXED_POINT_STOP`: any genuine material
   P1/P2 that remains after it rejects and freezes the candidate, after controller severity adjudication; no
   further mutation on it. P3 never triggers it.
-- A substantive execution consumes its slot whatever its result; a pre-substance stop consumes none; the fifth slot
-  is only for one procedurally invalid audit's replacement; interruptions, fresh restarts and continuations follow
-  section 24.8 (`OPERATIONAL_INTERRUPTION`, `CONTINUATION_BUDGET_CHECK`). A candidate that cannot legally proceed
-  leaves only through human-authorized, exact-head, evidence-preserving `ADMINISTRATIVE_CLOSURE` (section 24.8).
+- A substantive execution consumes its slot whatever its result and is always recorded; a pre-substance stop consumes
+  none; the fifth slot is only for one procedurally invalid audit's replacement; every interruption, continuation and
+  recovery is classified by the one section 24.15 `OPERATIONAL_DECISION_TABLE` (a platform restriction or an unknown
+  cause never gets a fallback), and recovery executions draw only on the separately counted, controller-fixed and
+  human-extensible `OPERATIONAL_RECOVERY_BUDGET` (section 24.8 `CONTINUATION_BUDGET_CHECK`). A candidate that cannot
+  legally proceed leaves only through human-authorized, exact-head, evidence-preserving `ADMINISTRATIVE_CLOSURE`
+  (section 24.8); after an operational closure without an adverse verdict, a human-authorized `OPERATIONAL_RELAUNCH`
+  (section 24.15) may start a new lifecycle that resets no history.
 - `ROOT_CAUSE_ESCAPE`: a later attempt needs a new explicit ChatGPT controller `TASK_INTENT=ARCHITECTURE`
   decision that inherits blocker identity, changes the architecture or boundary, and starts from accepted
   main. There is no automatic replacement chain. A blocker keeps its identity across rewording, renames,
-  branches and PR numbers, and a rename never restores a repair allowance.
+  branches and PR numbers, and a rename never restores a repair allowance. `OPERATIONAL_RELAUNCH` (section 24.15) is
+  the one non-architectural new lifecycle, for operational closures alone.
 - `CONTROL_PLANE_CLAIM_MINIMIZATION` (section 24.13): the setup enforces only what the crypto_core
   development workflow materially needs, and adds no validator, registry, filesystem or host-discovery layer,
   schema, dependency or process merely because it could be modelled.
@@ -170,7 +185,10 @@ authorization, or post-merge verification.
   decision, accepted by the incumbent GPT-6.1 Sol at `Ultra`, and binds only later stages after merge, post-merge
   verification, Project Instructions synchronization and fresh-context acceptance; GPT-6.2 Sol becomes active only
   through its named qualification and activation (`FINAL_CONTROL_PLANE_STABILIZATION_TRANSITION`,
-  `GPT62_SOL_SUCCESSOR_ACTIVATION`). The setup then reopens only for
+  `GPT62_SOL_SUCCESSOR_ACTIVATION`). `CRYPTO_CORE_ADAPTIVE_OPERATIONAL_RESILIENCE_V1` is accepted under its accepted base
+  (Claude Opus 5.5 implements, the active Sol auditor accepts at `Ultra`), grants its own lifecycle none of its rules,
+  and binds only later stages after merge, post-merge verification, Project Instructions synchronization and
+  fresh-context acceptance (`ADAPTIVE_OPERATIONAL_RESILIENCE_TRANSITION`). The setup then reopens only for
   a real safety defect, broken continuity, a material capability change, or measured repeated-work reduction, and
   the default next action is product work.
 

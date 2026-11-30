@@ -23,13 +23,14 @@ never what the current state is.
   it is accessible (section 24.7).
 - Repository and GitHub state: without an accepted handoff, reconstruct it from live evidence alone: `git fetch`,
   `git rev-parse origin/main`, `gh pr list --state open`, and the relevant PR's checks and review threads.
-- External governance decisions — human approvals and the `ACTIVE_SOL_AUDITOR` route state (section 24.3) — are not
-  recorded in Git or GitHub. Live repository evidence never reconstructs them, and a missing record never implies
+- External governance decisions — human approvals, the `ACTIVE_SOL_AUDITOR` route state (section 24.3) and section
+  24.15 conditional-role admission records — are not recorded in Git or GitHub. Live repository evidence never reconstructs them, and a missing record never implies
   one; they need attributable current decision evidence. The route state is resolved only by
   `SOL_ROUTE_STATE_RESOLUTION` (section 24.7) from the accepted handoff chain and the Project Instructions; while it
   is unresolved, `COMMON_AUDITOR_ROUTE_ADMISSION` (section 24.7) holds every new candidate stage, writer stages
-  included. The controller's execution-ownership record of dispatched specialist executions also lives only in the
-  accepted handoffs (section 24.5).
+  included. The controller's execution-ownership record of dispatched specialist executions, with each execution's
+  section 24.15 disposition and the lifecycle's recovery budget, also lives only in the accepted handoffs (section
+  24.5).
 - When sources disagree (`LIVE_STATE_PRECEDENCE`, section 24.7): fresh local/terminal → live GitHub/CI →
   accepted bounded state/handoff → exact repository source → canonical doctrine → continuity → archives →
   memory. Fresh evidence overrides a stale handoff. This order ranks evidence about state only: no source in
@@ -37,7 +38,9 @@ never what the current state is.
 - No transcript replay unless the repository plus this continuity genuinely cannot reconstruct material
   operational state.
 - A closed unmerged candidate PR, its branch and its text are negative evidence only; they never become
-  canonical state (`ROOT_CAUSE_ESCAPE`, section 24.8).
+  canonical state (`ROOT_CAUSE_ESCAPE`, section 24.8). After adoption of section 24.15, an `OPERATIONAL_RELAUNCH` may
+  reuse the content of a candidate closed after that adoption for an operational reason only as input that its own
+  fully re-audited lifecycle re-proves; that content lends no authority.
 
 ## Setup status
 

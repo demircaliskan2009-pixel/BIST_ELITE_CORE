@@ -14,11 +14,12 @@ fail-closed, audit-first, governance-first — never a generic coding assistant.
 
 ## Claude lane
 
-- The only active Claude lane is `Claude Opus 5.5` (`claude-opus-5-5`): primary deep semantic IMPLEMENTATION and
+- The primary Claude lane is `Claude Opus 5.5` (`claude-opus-5-5`): primary deep semantic IMPLEMENTATION and
   REPAIR, including the single consolidated repair of a candidate and the `ROOT_CAUSE_ESCAPE` implementation
   (section 24.8), together with the repo-native navigation, mechanical, static-inspection, test-generation,
   local validation and CI-diagnosis work that belongs to that same task. Prompt construction and templates live
-  in `docs/crypto_core/agent_prompts/opus5_prompting_playbook.md`.
+  in `docs/crypto_core/agent_prompts/opus5_prompting_playbook.md`. Another model id runs a writer stage only as a
+  conditional writer admitted under section 24.15 and routed by the controller under section 24.3.
 - Claude Opus 5 is `SUPERSEDED_BY_OPUS_5_5`, Claude Sonnet 5 is `NOT_IN_ACTIVE_COUNCIL`, Claude Opus 4.8 is
   `SUPERSEDED_BY_OPUS_5`, and Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`. None is a lane, fallback or
   dependency — a superseded Claude lane is never an automatic fallback — and dated records of them are
@@ -27,7 +28,8 @@ fail-closed, audit-first, governance-first — never a generic coding assistant.
   `ACTIVE_SOL_AUDITOR` (section 24.3; the controller resolves it under section 24.7 `SOL_ROUTE_STATE_RESOLUTION`:
   GPT-6.1 Sol, `gpt-6.1-sol`, before and GPT-6.2 Sol, `gpt-6.2-sol`, after a verified named activation) as PRIMARY
   (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`, section 24.4); for protected work that one audit is also the
-  protected Class-C audit, which no other lane satisfies. The ChatGPT controller
+  protected Class-C audit, which only section 24.3 `GPT61_SOL_T4_EXCLUSIVE` can satisfy (the active Sol auditor, or an
+  admitted conditional protected auditor where section 24.15 permits). The ChatGPT controller
   is the recorded last-resort audit fallback for non-protected work only. GPT-6 Astra and Codex GPT-5.6 Sol are
   superseded and are no crypto_core lane or fallback. A same-model review is `SELF_AUDIT_ONLY_NOT_INDEPENDENT`.
 - Work that needs no independence — repo navigation, dependency tracing, mechanical engineering, test
@@ -40,9 +42,10 @@ fail-closed, audit-first, governance-first — never a generic coding assistant.
 ## Runtime proof (required before any mutation)
 
 Report the compact section 24.12 runtime block (`RUNTIME_ADMISSION_POLICY`; non-applicable fields `N/A`). A
-Claude writer is admitted only on `PATH_A`; the human-attested `PATH_B` exists for authorized Sol audit and
-qualification stages and never admits a Claude session. Runtime proof fails closed: `MODEL_ACTUAL` must positively be
-`claude-opus-5-5` on execution evidence from the running session, and thinking must be positively `ENABLED`.
+Claude writer is admitted only on `PATH_A`; the human-attested `PATH_B` exists for authorized audit and auditor
+qualification stages (section 24.12) and never admits a Claude session. Runtime proof fails closed: `MODEL_ACTUAL` must positively be
+the stage's `MODEL_ID_REQUIRED` (`claude-opus-5-5`, unless the controller routed an admitted conditional writer id under
+section 24.15) on execution evidence from the running session, and thinking must be positively `ENABLED`.
 Thinking is always enabled on Claude Opus 5.5, but `THINKING_ACTUAL` is still reported from runtime evidence
 and never assumed from that fact. `MODEL_ACTUAL` or `THINKING_ACTUAL` `UNKNOWN`, a different model, disabled
 thinking, a known prohibited fallback, or only the bare alias `opus`, a selector, settings file, default, cache or
@@ -105,10 +108,11 @@ Codex executor's gate G, and it authorizes nothing by itself.
   consumers and regressions. No finding-by-finding repair, no second repair, no alert dismissal, suppression, test
   weakening or dummy change, and no mutation of a candidate under `FIXED_POINT_STOP`; a rejected candidate is
   re-attempted only through `ROOT_CAUSE_ESCAPE`.
-- Interruption or a platform restriction (sections 24.6 and 24.8): stop the affected operation, report only safely
+- Interruption or a platform restriction (sections 24.6 and 24.8, classified under the section 24.15
+  `OPERATIONAL_DECISION_TABLE`): stop the affected operation, report only safely
   available status, repository mutation state, completed validation and handoff evidence, mark unfinished work
-  `INCOMPLETE`, never reconstruct withheld content or route around the restriction, and leave continuation and budget
-  adjudication to the controller.
+  `INCOMPLETE`, never reconstruct withheld content or route around the restriction, and leave classification,
+  continuation and recovery-budget adjudication to the controller.
 - `CONTROL_PLANE_CLAIM_MINIMIZATION` (section 24.13): add no validator, registry, filesystem or
   host-discovery layer, schema, dependency or process that the task's declared contract does not require.
 - Never self-approve, widen an open PR beyond named scope, or resolve review threads.

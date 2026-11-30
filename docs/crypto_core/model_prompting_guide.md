@@ -57,21 +57,27 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
 - **Owns:** routing; architecture adjudication; serious prompt compilation; evidence judgement and
   contradiction detection against live GitHub/terminal proof; `CONTROLLER_ACCEPTED_STATE`; merge-readiness
   judgement; exactly one next action.
-- **Budget duty:** target the fewest specialist prompts (2 clean, 4 repaired, hard maximum 5) and count them
+- **Budget duty:** target the fewest specialist prompts (2 clean, 4 repaired, semantic hard maximum 5; operational
+  recovery counted separately under section 24.15) and count them
   per PR lifecycle (governance operations — state proof, CI/status
   reads, adjudication, merge-readiness, the authorization request, merge, post-merge verification, fresh-chat
-  acceptance — do not count); never issue a specialist sixth; never hide specialist work inside governance; adjudicate a
-  disputed severity under `AUDIT_MATERIALITY_BOUNDARY_V1` before applying `FIXED_POINT_STOP`; open a new attempt only through a `TASK_INTENT=ARCHITECTURE` `ROOT_CAUSE_ESCAPE` decision.
+  acceptance — do not count); never issue a sixth ordinary or procedural execution; never hide specialist work inside
+  governance; classify every interruption under the section 24.15 `OPERATIONAL_DECISION_TABLE`; adjudicate a
+  disputed severity under `AUDIT_MATERIALITY_BOUNDARY_V1` before applying `FIXED_POINT_STOP`; open a new attempt only
+  through a `TASK_INTENT=ARCHITECTURE` `ROOT_CAUSE_ESCAPE` decision or, after a qualifying operational closure, a
+  human-authorized section 24.15 `OPERATIONAL_RELAUNCH`.
 - **Audit routing and last-resort fallback:** route every independent audit to the `ACTIVE_SOL_AUDITOR` (sections
   24.3 and 24.4) with the compact `SOL_AUDIT_PREFLIGHT_PACKET`, resolving which id that is only under section 24.7
   `SOL_ROUTE_STATE_RESOLUTION` (never from memory, a missing record or model availability) and carrying the
   resolved state and its record origin in `MODEL_RUNTIME_PROOF`; apply section 24.7 `COMMON_AUDITOR_ROUTE_ADMISSION`
   to every new candidate stage, writer stages included, so an unresolved state holds them all after one bounded
   recovery attempt and is no fallback reason. For a non-protected candidate only, when GPT-6.1 Sol is
-  unavailable, quota-blocked or stopped by runtime proof — reason recorded — the controller audits as the last
-  resort: the controller, including through ChatGPT Work, neither implemented nor repaired the candidate; fresh
+  unavailable, quota-blocked or stopped by runtime proof — reason recorded — an eligible admitted conditional auditor
+  (section 24.15) audits and, only when none is eligible, the controller audits as the last resort: the controller, including through ChatGPT Work, neither implemented nor repaired the candidate; fresh
   pinned-head READ_ONLY; complete blocker collection with evidence; zero mutation; never a protected audit.
-  Protected work waits for GPT-6.1 Sol on the frozen exact head; GPT-6 Astra and Codex GPT-5.6 Sol are no fallback.
+  Protected work waits on the frozen exact head unless an admitted conditional protected auditor is eligible under
+  section 24.3 `GPT61_SOL_T4_EXCLUSIVE` and section 24.15; GPT-6 Astra and Codex GPT-5.6 Sol are no fallback unless so
+  admitted.
   No independent eligible reviewer → `STOP_WITH_PROOF`. Exception: the change that introduces this routing is
   audited under section 24 and the adapters of its base — the final legacy GPT-6 Astra audit — not its own text
   (section 24.14 `GPT61_SOL_AUDIT_TRANSITION`); the change that introduces

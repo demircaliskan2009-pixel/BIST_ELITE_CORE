@@ -21,7 +21,8 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
    controller before mutation (a shared stage precondition, not the Codex gate G).
 2. Runtime proof before mutation: the compact §24.12 runtime block, admitted on `PATH_A` only (`PATH_B` never
    admits a writer). Fail closed: `MODEL_ACTUAL` must be positively
-   `claude-opus-5-5` and thinking positively `ENABLED` on execution evidence; `UNKNOWN`, a mismatch, disabled
+   `claude-opus-5-5` (or the admitted conditional writer id the controller routed, §24.15) and thinking positively
+   `ENABLED` on execution evidence; `UNKNOWN`, a mismatch, disabled
    thinking, a known prohibited fallback, or selector/config/default/cache/request text alone →
    `STOP_WITH_PROOF`. Only effort may stay `UNKNOWN`. Report the controller's literal effort selection
    (§24.12 `HOST_SENSITIVE_EFFORT_POLICY`); a proven effort conflict stops unless §24.12 `EFFORT_MISMATCH_WAIVER`
@@ -35,7 +36,8 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
    `git diff --check`, exact changed-file proof.
 7. Publish with scoped `git add`, one commit and one PR. Hand the exact head to the controller for CI and review
    verification; mutation ends there and the writer does not poll CI to terminal (§24.5 `HANDOFF_OWNERSHIP`). On an
-   interruption or platform restriction, stop and report safely available state as `INCOMPLETE` (§24.8).
+   interruption or platform restriction, stop and report safely available state as `INCOMPLETE` (§24.8); the
+   controller classifies it under the §24.15 `OPERATIONAL_DECISION_TABLE`.
 8. End with an `AGENT_OS_HANDOFF_V1` handoff: runtime proof, setup fields (`SETUP_REQUESTED`/`SETUP_ACTUAL`/
    `SETUP_FILES_READ`/`SETUP_GAPS`), exact scope, validation, PR/CI/thread evidence, the meaningful-prompt
    count, `SELF_AUDIT_ONLY_NOT_INDEPENDENT`, and exactly one next safe action.
@@ -49,15 +51,16 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
   the `ACTIVE_SOL_AUDITOR` (resolved by the controller under §24.7 `SOL_ROUTE_STATE_RESOLUTION`: GPT-6.1 Sol,
   `gpt-6.1-sol`, before and GPT-6.2 Sol, `gpt-6.2-sol`, after a verified §24.14 activation) as the
   audit-only PRIMARY independent auditor (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`), which for protected work is also the
-  protected T4 audit, never reassigned, with the ChatGPT controller as the last-resort non-protected fallback
-  (§24.4); ChatGPT Work; Deep Research. GPT-6 Astra is `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT` and Codex GPT-5.6
+  protected T4 audit, reassigned only to an admitted conditional protected auditor where §24.15 permits, with admitted
+  conditional auditors (§24.15) and then the ChatGPT controller as the non-protected fallbacks (§24.4); ChatGPT Work; Deep Research. GPT-6 Astra is `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT` and Codex GPT-5.6
   Sol `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`, neither a fallback; Claude Sonnet 5, Codex Terra and Codex Luna
   are `NOT_IN_ACTIVE_COUNCIL`; Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`; Claude Opus 5 is
   `SUPERSEDED_BY_OPUS_5_5` and Claude Opus 4.8 is `SUPERSEDED_BY_OPUS_5`, neither an automatic fallback;
   Copilot is `INACTIVE_UNAVAILABLE`. Work that needs no independence stays with the Claude task or the controller
   and is never routed to the Sol audit lane (§24.4 `SOL_AUDIT_USAGE_EFFICIENCY_V1`).
-- Budget (§24.8): the fewest specialist prompts — target 2 clean, 4 repaired, hard maximum 5, no specialist
-  sixth; controller governance closeout consumes none. One exhaustive audit, at most one consolidated repair,
+- Budget (§24.8): the fewest specialist prompts — target 2 clean, 4 repaired, semantic hard maximum 5, no sixth
+  ordinary or procedural execution; operational recovery is counted separately under §24.15; controller governance
+  closeout consumes none. One exhaustive audit, at most one consolidated repair,
   one whole-contract re-audit. Any genuine material P1/P2 after that → `FIXED_POINT_STOP`; P3 never blocks; no
   mutation of a rejected or frozen candidate.
 - No Claude session self-satisfies an independent or protected audit.
