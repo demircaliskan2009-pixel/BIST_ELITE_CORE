@@ -781,3 +781,18 @@ Every producer (C-1 to C-7), source qualification, provenance basis, policy arti
 construction remains separate. The representation of an irrational edge health score or Sharpe reading at a rational
 allocation consumer remains a pending human decision. No entry is admitted by this record. REAL_PAPER_EXECUTION and
 Stage-4 remain blocked.
+
+## 23. S1 protective nonurgent methods — doctrine adoption candidate (decision of 2026-11-30)
+
+The [S1 protective nonurgent method adoption record](s1_protective_nonurgent_method_doctrine_adoption_v1.md) records
+human decision `S1_PROTECTIVE_NONURGENT_METHOD_DECISION_V1` revision r1, relayed by the controller. It resolves
+companion items 4.4 and 4.5 as methodology for the S1 nonurgent v2 protective path (record sections 2 and 3). HC-11c:
+one cumulative position-level target on the immutable schedule anchor, ANCHOR_Q0 times the elapsed share, at most 1, of
+the interval from the anchor to the earliest open nonurgent deadline, with demand equal to that target less the
+verified attributed close-only fills, and no fixed grid or minimum spacing. HC-11f: the impact of each verified nonzero
+child fill against its authenticated decision mid; strictly above 1% it blocks nonurgent child derivation for 300
+seconds of injected time after the fill. Whether the instant exactly 300 seconds after the fill lies inside the block
+remains a pending human decision (PE-1). Its adoption conditions govern when it takes effect. The section 12 ledger
+construction is unchanged and reads neither method. HD-04, DEC-1, HC-05d, HC-11a, HC-11b, HC-11e, C1–C9 and every
+source qualification remain pending, so no nonurgent protective child is derived. No entry is admitted by this record.
+REAL_PAPER_EXECUTION and Stage-4 remain blocked.
