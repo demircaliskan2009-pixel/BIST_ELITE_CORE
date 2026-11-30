@@ -40,7 +40,9 @@ never what the current state is.
 - A closed unmerged candidate PR, its branch and its text are negative evidence only; they never become
   canonical state (`ROOT_CAUSE_ESCAPE`, section 24.8). After adoption of section 24.15, an `OPERATIONAL_RELAUNCH` may
   reuse the content of a candidate closed after that adoption for an operational reason only as input that its own
-  fully re-audited lifecycle re-proves; that content lends no authority.
+  fully re-audited lifecycle re-proves; that content lends no authority and keeps its authorship: the closed
+  lifecycle's execution-ownership record in the accepted handoffs supplies its implementing and repairing model ids,
+  which join the relaunch's implementer set (section 24.4 `NO_SELF_AUDIT`), and unattributable content is not reused.
 
 ## Setup status
 

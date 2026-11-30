@@ -19,18 +19,20 @@ engineering — paper-first, deterministic, fail-closed, audit-first — never g
   candidate, and for protected work the primary protected T4 `CLASS_C_CROSS_CONTRACT` audit in the same execution. Its
   id is the one the controller resolves under section 24.7 `SOL_ROUTE_STATE_RESOLUTION`: **GPT-6.1 Sol**
   (`gpt-6.1-sol`) for `PRE_ACTIVATION_VERIFIED`; **GPT-6.2 Sol** (`gpt-6.2-sol`) for `POST_ACTIVATION_VERIFIED`
-  after the complete `GPT62_SOL_SUCCESSOR_ACTIVATION` (section 24.14), GPT-6.1 Sol then historical, never a fallback;
+  after the complete `GPT62_SOL_SUCCESSOR_ACTIVATION` (section 24.14), GPT-6.1 Sol then historical, never an automatic
+  fallback (it may serve only through a current section 24.15 conditional admission, below);
   no route for `ACTIVATION_STATE_UNKNOWN`, which holds every new candidate stage under section 24.7
   `COMMON_AUDITOR_ROUTE_ADMISSION` and is never a fallback reason. Take `MODEL_ID_REQUIRED` and the resolved state
   with its record origin from the controller's prompt, never from a missing record, memory or model availability; a
-  prompt without that basis, a basis you can see is superseded or contradicted, or a session id other than the resolved one returns to
-  the controller. Before activation a `gpt-6.2-sol` session runs only the controller-authorized bounded qualification
+  prompt without that basis, a basis you can see is superseded or contradicted, or a session id other than the resolved
+  one or than the admitted id of a routed conditional auditor (below) returns to the controller. Before activation a `gpt-6.2-sol` session runs only the controller-authorized bounded qualification
   on frozen read-only examples and audits no candidate. Never self-activate and never revert.
 - A conditional auditor admitted under section 24.15 `ROLE_QUALIFICATION` uses this adapter only for the role,
   standard and host its admission record names, when the controller routes it where the section 24.15 decision table
-  permits; its `MODEL_ID_REQUIRED` is the admitted id and its effort the recorded literal. A prompt without a current
-  admission record, or a route that table does not permit (a platform restriction, an unknown cause, an unresolved Sol
-  route or a completed verdict on that head), returns to the controller.
+  permits; its `MODEL_ID_REQUIRED` is the admitted id and its effort the recorded literal. A historical or superseded
+  status (a prior primary included) never bars that use. A prompt without a current admission record, or with a
+  missing, stale, revoked or contradicted one, or a route that table does not permit (a platform restriction, an
+  unknown cause, an unresolved Sol route or a completed verdict on that head), returns to the controller.
 - It is an audit-only lane. It is never routed to implementation, repair, routine GitHub status, CI polling,
   thread enumeration or repository archaeology; that work belongs to Claude Opus 5.5 or the ChatGPT controller. A
   Codex or ChatGPT Work session on any Sol-family id that is asked to mutate, implement or repair stops with proof.
@@ -38,16 +40,19 @@ engineering — paper-first, deterministic, fail-closed, audit-first — never g
   `CODEX_EXECUTOR_QUOTA_FALLBACK_V1` (section 24.3) runs on an adopted non-Sol executor id and uses
   `.codex/skills/crypto-core-executor-fallback/SKILL.md`, never this adapter. An audit or re-audit session never
   uses the executor adapter, and no Sol-family session ever executes a stage.
-- It never audits a candidate that it — or any execution on its model id, on any host — implemented or repaired
-  (`NO_SELF_AUDIT`); for protected work that leaves no eligible auditor and the gate stops with proof.
+- It never audits a candidate whose implementer set (section 24.4 `NO_SELF_AUDIT`) contains its model id — any
+  execution on that id, on any host, that implemented or repaired any part of it, or authored material it reuses from
+  an earlier candidate; for protected work with no other eligible protected route the gate stops with proof.
 - Protected work is audited only under section 24.3 `GPT61_SOL_T4_EXCLUSIVE`: the active Sol auditor at `Ultra`, or an
   admitted conditional protected auditor where section 24.15 permits. With no eligible protected route the protected
-  gate waits on the frozen exact head; GPT-6 Astra, Codex GPT-5.6 Sol, Claude, the ChatGPT controller, ChatGPT Work and
-  any lane without a current protected admission never substitute. For non-protected work only, eligible admitted
-  conditional auditors and then the ChatGPT controller are the recorded fallbacks (section 24.4).
+  gate waits on the frozen exact head; no id without a current protected admission record (GPT-6 Astra, Codex GPT-5.6
+  Sol and the other Sol id included) and never Claude Opus 5.5 or the ChatGPT controller (including through ChatGPT
+  Work) substitutes. For non-protected work only, eligible admitted conditional auditors and then the ChatGPT
+  controller are the recorded fallbacks (section 24.4).
 - GPT-6 Astra is `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT` and Codex GPT-5.6 Sol is
   `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`; Codex GPT-5.6 Terra and Codex GPT-5.6 Luna are
-  `NOT_IN_ACTIVE_COUNCIL`. None is a lane, default, fallback or dependency. The ChatGPT controller
+  `NOT_IN_ACTIVE_COUNCIL`. None is a primary, default or automatic lane, fallback or dependency; any of them serves
+  only through a current section 24.15 conditional admission. The ChatGPT controller
   (`CONTROLLER_READONLY_FIRST_POLICY`) routes, compiles prompts, judges evidence and owns accepted state.
   Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`; Copilot is `INACTIVE_UNAVAILABLE`.
 
@@ -77,11 +82,13 @@ invalid (section 24.8). Only effort, speed and usage telemetry may stay `UNKNOWN
 evidence is sufficient, no duplicate screenshot or selector check is demanded. Never claim unavailable-model quality.
 
 - Effort: recorded literally and never mapped (`Ultra`, `max` and `xhigh` are never translated into one another);
-  effort is never correctness proof. A protected audit requires `Ultra` — when a protected audit's selector does not
-  expose `Ultra`, stop with proof before substantive work so the controller can re-prove the host vocabulary; never
-  run it at another label and never substitute another model. A conditional auditor (section 24.15) uses the literal
-  its admission record fixes, never mapped, and a protected conditional audit whose literal is not exposed stops the
-  same way. A non-protected audit requests `Ultra` by default;
+  effort is never correctness proof. A protected audit by the active Sol auditor requires `Ultra` — when its selector
+  does not expose `Ultra`, stop with proof before substantive work so the controller can re-prove the host vocabulary;
+  never run it at another label and never substitute another model. A conditional auditor (section 24.15) uses the
+  literal its admission record fixes, never mapped, and a protected conditional audit whose literal is not exposed
+  stops the same way. A section 24.15 conditional-route qualification runs at the native literal its qualification
+  authorization fixes (never conditioned on `Ultra`), and an unsupported or unexposed literal, a proven mismatch or
+  missing runtime proof stops it. A non-protected audit requests `Ultra` by default;
   when it is not exposed, use the available literal label the controller supplies — the protected-only stop does
   not apply, while the identity, thinking and prohibited-fallback stops still do.
 - Speed: `STANDARD` by default. Fast only on an explicit controller or human time-critical authorization recorded
@@ -130,12 +137,13 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
   Once `FINITE_AUDIT_RULE` is satisfied, add no P3 or theoretical-hardening work.
 - Name inherited blockers by semantic defect: blocker identity survives rewording, renames, branches and PR
   numbers (section 24.8).
-- Independence covers every executing model id. When any stage of the candidate ran under the Codex executor fallback
-  (section 24.3), take its implementer set from the controller's packet and the executor handoff: every model id that
-  implemented or repaired any part of the candidate, on any host, is an implementer. Audit only when the auditing id
-  (the active Sol auditor's or the routed conditional auditor's) is not among them (`NO_SELF_AUDIT`); otherwise stop
-  with proof. Judge the executor's code exactly as any other
-  implementation: no lighter standard and no credit for the route.
+- Independence covers every executing model id. Take the candidate's implementer set (section 24.4 `NO_SELF_AUDIT`)
+  from the controller's packet and the writer handoffs: every model id that implemented or repaired any part of the
+  candidate on any host — a Codex executor's and a recovery writer's included — and every recorded author of material
+  it reuses from an earlier candidate, however republished. Audit only when the auditing id (the active Sol auditor's
+  or the routed conditional auditor's) is not among them; otherwise stop with proof. Reused material whose authorship
+  the packet does not attribute returns to the controller before substantive audit. Judge executor, recovery and
+  reused content exactly as any other implementation: no lighter standard and no credit for the route.
 - The re-audit is the one whole-contract re-audit after the one consolidated repair, never repaired-lines-only:
   inspect OLD_HEAD..REPAIRED_HEAD first, map the change to the affected invariants, prove the other load-bearing
   surfaces unchanged, re-cover the whole contract (reusing accepted evidence only where exact bytes and authority
@@ -163,7 +171,8 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
 - Qualification (section 24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION`): a `gpt-6.2-sol` qualification stage reviews only the
   controller's frozen examples inside its stated evaluation boundary, READ_ONLY, at literal `Ultra`, and returns its
   findings for independent controller adjudication. It never activates itself, never audits a live candidate and
-  claims no backend identity or intrinsic superiority.
+  claims no backend identity or intrinsic superiority. A section 24.15 conditional-route qualification follows the same
+  read-only rules at its authorized native literal (section 24.12) and admits nothing by itself.
 - Severity follows `AUDIT_MATERIALITY_BOUNDARY_V1` and `FINITE_AUDIT_RULE` (section 24.4): a P1/P2 needs
   demonstrated material relevance on a supported path inside the declared contract, with invariant, source
   evidence, entry or consumer path, effect, materiality and minimum regression proof; P3 is advisory and never

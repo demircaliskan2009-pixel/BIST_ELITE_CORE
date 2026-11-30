@@ -1,18 +1,18 @@
 # Claude Opus 5.5 Prompting Playbook (crypto_core, v4 — Opus 5.5 lane edition)
 
-How to prompt the one active Claude lane under `MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by
-`ASTRA_UNIFIED_AUDIT_CONTROL_PLANE_V1`, `CLAUDE_OPUS_5_5_CONTROL_PLANE_UPGRADE_V1` and
-`GPT61_SOL_UNIFIED_AUDIT_CONTROL_PLANE_V1`. The file name is kept
-for path stability; the active lane is the one named below. Authority:
-`docs/crypto_core/agent_workflow.md` section 24 — council 24.3, audit 24.4, prompt shape 24.6, lifecycle and
-budget 24.8, runtime proof 24.12. This playbook never overrides it; on any conflict, section 24 and the
-stricter safety rule win.
+How to prompt the primary Claude writer lane under `MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by the
+amendments its header lists. The file name is kept for path stability; the active lane is the one named below.
+Authority: `docs/crypto_core/agent_workflow.md` section 24 — council 24.3, audit 24.4, prompt shape 24.6, lifecycle
+and budget 24.8, runtime proof 24.12, conditional routes, interruption, recovery and relaunch 24.15. This playbook
+references that authority and never restates or overrides it; on any conflict, section 24 and the stricter safety rule
+win.
 
 **Claude Opus 5.5** (`claude-opus-5-5`) is the primary deep semantic IMPLEMENTATION and REPAIR lane, and it
 carries the repo-native navigation, mechanical, static-inspection, test-generation, local validation and
 CI-diagnosis work of that same task. Claude Opus 5 is `SUPERSEDED_BY_OPUS_5_5`, Claude Sonnet
 5 is `NOT_IN_ACTIVE_COUNCIL`, Claude Opus 4.8 is `SUPERSEDED_BY_OPUS_5`, and Claude Fable 5 is
-`INACTIVE_EXPIRED_RETIRED`; none is a lane, fallback or dependency. Nothing here proves repository state,
+`INACTIVE_EXPIRED_RETIRED`; none is a primary, default or automatic lane, fallback or dependency, and any of them
+could serve only through a current section 24.15 conditional admission. Nothing here proves repository state,
 grants merge authority, or satisfies an independent or protected audit — and this lane never becomes the
 controller, a governance authority, or an independent or protected auditor.
 
@@ -22,7 +22,7 @@ controller, a governance authority, or an independent or protected auditor.
 
 - **Runtime proof before mutation.** Report the compact §24.12 runtime block from session evidence (runtime
   metadata, `/model`, `/status`, or an equivalent diagnostic); Claude is admitted on `PATH_A` only, never on the
-  human-attested `PATH_B` reserved for Sol audits. A selector, settings file, default, cache, request text or the bare
+  human-attested `PATH_B` reserved for authorized audit and auditor-qualification stages (§24.12). A selector, settings file, default, cache, request text or the bare
   alias `opus` is not execution proof. `MODEL_ACTUAL` must positively be `claude-opus-5-5` and
   `THINKING_ACTUAL` positively `ENABLED`; either one `UNKNOWN` stops. Only `MODEL_EFFORT_ACTUAL` may be
   `UNKNOWN` when the host exposes no effort telemetry, and it is never restated from the request.
@@ -92,12 +92,17 @@ follows the section 24.6 serious prompt shape:
   subagent conclusion.
 - **Handoff ownership:** the stage ends at its authorized publication and exact-head handoff; the writer does not
   poll CI to terminal (§24.5 `HANDOFF_OWNERSHIP`). On an interruption or platform restriction, stop and report the
-  safely available state as `INCOMPLETE` (§§24.6, 24.8).
-- **Independence:** a same-model self-review is `SELF_AUDIT_ONLY_NOT_INDEPENDENT`; the independent audit is
-  the `ACTIVE_SOL_AUDITOR` (§24.3) as PRIMARY, which for protected work is also the protected audit (section 24.4); the ChatGPT
-  controller is the recorded last-resort fallback for non-protected work only. GPT-6 Astra and Codex GPT-5.6 Sol
-  are superseded and are no fallback. The repo-native work that needs no independence stays inside the Claude
-  task and is never handed to the Sol audit lane.
+  safely available state as `INCOMPLETE` (§§24.6, 24.8); the controller classifies it under the §24.15
+  `OPERATIONAL_DECISION_TABLE`, and a continuation from a recorded checkpoint proves that checkpoint under §24.15
+  `WRITER_RECOVERY_STATE`.
+- **Independence:** a same-model self-review is `SELF_AUDIT_ONLY_NOT_INDEPENDENT`; the independent audit is the
+  `ACTIVE_SOL_AUDITOR` (§24.3) as PRIMARY, which for protected work is also the protected audit (section 24.4); protected
+  work is audited only under §24.3 `GPT61_SOL_T4_EXCLUSIVE`, and for non-protected work eligible §24.15 conditional
+  auditors and then the ChatGPT controller are the recorded fallbacks. GPT-6 Astra and Codex GPT-5.6 Sol are
+  superseded and no fallback unless admitted under §24.15. Every id in the candidate's implementer set (§24.4
+  `NO_SELF_AUDIT`), the authors of reused earlier-candidate material included, is ineligible to audit it; a writer that
+  reuses such material records its source and authors. The repo-native work that needs no independence stays inside
+  the Claude task and is never handed to the Sol audit lane.
 
 ---
 
@@ -162,6 +167,23 @@ HANDOFF: AGENT_OS_HANDOFF_V1 with before/after evidence per blocker; MEANINGFUL_
   next = the ONE whole-contract re-audit
 ```
 
+### 3.3 Recovery and relaunch variants (§24.15)
+
+Use the template of the stage being recovered or relaunched; only these fields change.
+
+- **Writer recovery** (after the controller's `OPERATIONAL_DECISION_TABLE` classification): `TASK_INTENT` and
+  semantic position unchanged (a recovered repair is still the ONE consolidated repair); `STATE_PIN` carries the
+  `WRITER_RECOVERY_STATE` checkpoint record (local edits, local commit, push or draft PR) instead of "clean worktree";
+  `MODEL_RUNTIME_PROOF` adds the row, the cause evidence (`UNKNOWN` stays `UNKNOWN`) and recovery n/m;
+  `GITHUB_AUTHORIZATION` carries the new human grant for the remaining actions only (amending an unpublished local
+  commit only if named; never a second PR or force-push); `STOP_CONDITIONS` replaces "dirty tree" with "any state
+  other than the recorded checkpoint, or an unattributable or out-of-scope change"; `HANDOFF` reports the stage count
+  unchanged plus recovery n/m and the checkpoint proof.
+- **Operational relaunch implementation** (after the human's relaunch decision): the 3.1 template from accepted main;
+  `BLOCKER_INVENTORY` carries every inherited blocker identity and recorded candidate finding; `HANDOFF` names any
+  reused closed-candidate content with its source and its implementing and repairing model ids, which join the
+  implementer set (§24.4 `NO_SELF_AUDIT`); content without attributable authorship is not reused.
+
 ---
 
 ## 4. Context and token efficiency
@@ -192,13 +214,15 @@ evidence invalidated it.
 This playbook changes prompt construction only. It does not weaken any gate: one repository writer and one
 open PR at a time; no direct `main` push; standard merge only; no self-approval and no auto-merge; explicit
 per-PR, exact-head human merge authorization; pending CI is `NOT_READY`; current valid material P1/P2 threads
-block; protected work always gets the GPT-6.1 Sol audit, which no Claude lane, controller review, superseded lane
+block; protected work is audited only under §24.3 `GPT61_SOL_T4_EXCLUSIVE` (the active Sol auditor, or an admitted
+conditional protected auditor where §24.15 permits), which no Claude Opus 5.5 lane, controller review, unadmitted lane
 or self-review satisfies; post-merge verification precedes the next action; crypto_core scope only — no BIST, live
 or private API, credentials, orders, scheduler/auto-loop, shadow/live execution, or capital mutation.
 
 **Temporary availability is never durable routing.** Model quota, rate limits or short-term unavailability are
 transient operational facts: record them in the controller handoff for that one task, where a Sol auditor
-outage may justify the section 24.4 non-protected audit fallback for that task only, and a current attributable
-human statement that Claude is quota-blocked satisfies §24.3 gate A for the applicable unstarted stages. Never write
-a temporary availability state into this playbook or into `agent_workflow.md`, and never infer from a quota event
-that a lane has been retired. When the active Sol auditor is unavailable, the protected gate waits.
+outage may justify the section 24.4 non-protected fallback order or a §24.15 conditional route for that task only,
+and a current attributable human statement that Claude is quota-blocked satisfies §24.3 gate A for the applicable
+unstarted stages. Never write a temporary availability state into this playbook or into `agent_workflow.md`, and
+never infer from a quota event that a lane has been retired. When no eligible protected route exists (§24.3
+`GPT61_SOL_T4_EXCLUSIVE`), the protected gate waits.

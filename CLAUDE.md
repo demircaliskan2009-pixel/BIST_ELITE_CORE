@@ -21,17 +21,20 @@ fail-closed, audit-first, governance-first — never a generic coding assistant.
   in `docs/crypto_core/agent_prompts/opus5_prompting_playbook.md`. Another model id runs a writer stage only as a
   conditional writer admitted under section 24.15 and routed by the controller under section 24.3.
 - Claude Opus 5 is `SUPERSEDED_BY_OPUS_5_5`, Claude Sonnet 5 is `NOT_IN_ACTIVE_COUNCIL`, Claude Opus 4.8 is
-  `SUPERSEDED_BY_OPUS_5`, and Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`. None is a lane, fallback or
+  `SUPERSEDED_BY_OPUS_5`, and Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`. None is a primary or default lane, fallback or
   dependency — a superseded Claude lane is never an automatic fallback — and dated records of them are
-  HISTORICAL evidence only.
+  HISTORICAL evidence only; that status never bars a current section 24.15 conditional admission, the only way any
+  of them could be routed.
 - A Claude session never satisfies an independent or protected audit. The independent audit belongs to the
   `ACTIVE_SOL_AUDITOR` (section 24.3; the controller resolves it under section 24.7 `SOL_ROUTE_STATE_RESOLUTION`:
   GPT-6.1 Sol, `gpt-6.1-sol`, before and GPT-6.2 Sol, `gpt-6.2-sol`, after a verified named activation) as PRIMARY
   (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`, section 24.4); for protected work that one audit is also the
   protected Class-C audit, which only section 24.3 `GPT61_SOL_T4_EXCLUSIVE` can satisfy (the active Sol auditor, or an
-  admitted conditional protected auditor where section 24.15 permits). The ChatGPT controller
-  is the recorded last-resort audit fallback for non-protected work only. GPT-6 Astra and Codex GPT-5.6 Sol are
-  superseded and are no crypto_core lane or fallback. A same-model review is `SELF_AUDIT_ONLY_NOT_INDEPENDENT`.
+  admitted conditional protected auditor where section 24.15 permits). For non-protected work only, eligible admitted
+  conditional auditors and then the ChatGPT controller, as last resort, are the recorded fallbacks. GPT-6 Astra and
+  Codex GPT-5.6 Sol are superseded and are no crypto_core lane or fallback unless admitted under section 24.15. A
+  same-model review is `SELF_AUDIT_ONLY_NOT_INDEPENDENT`, and every id in the candidate's implementer set (section 24.4
+  `NO_SELF_AUDIT`, authors of reused material included) is ineligible to audit it.
 - Work that needs no independence — repo navigation, dependency tracing, mechanical engineering, test
   generation, local validation and implementation CI diagnosis — stays with the Claude task (the status and
   polling around audits with the controller) and is never routed to the GPT-6.1 Sol audit lane
@@ -112,7 +115,12 @@ Codex executor's gate G, and it authorizes nothing by itself.
   `OPERATIONAL_DECISION_TABLE`): stop the affected operation, report only safely
   available status, repository mutation state, completed validation and handoff evidence, mark unfinished work
   `INCOMPLETE`, never reconstruct withheld content or route around the restriction, and leave classification,
-  continuation and recovery-budget adjudication to the controller.
+  continuation and recovery-budget adjudication to the controller. A writer stage continued from a recorded local-edit,
+  commit, push or draft-PR checkpoint proves that exact checkpoint under section 24.15 `WRITER_RECOVERY_STATE` instead of
+  a clean checkout, and stops on any unrecorded, unattributable or out-of-scope change.
+- Reusing material from an earlier candidate (for example an `OPERATIONAL_RELAUNCH` input) keeps its authorship:
+  record each reused contribution with its source and its implementing and repairing model ids in the handoff, and do
+  not reuse material whose authorship cannot be attributed (section 24.4 `NO_SELF_AUDIT`).
 - `CONTROL_PLANE_CLAIM_MINIMIZATION` (section 24.13): add no validator, registry, filesystem or
   host-discovery layer, schema, dependency or process that the task's declared contract does not require.
 - Never self-approve, widen an open PR beyond named scope, or resolve review threads.

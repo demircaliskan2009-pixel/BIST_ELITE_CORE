@@ -27,7 +27,9 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
    `STOP_WITH_PROOF`. Only effort may stay `UNKNOWN`. Report the controller's literal effort selection
    (§24.12 `HOST_SENSITIVE_EFFORT_POLICY`); a proven effort conflict stops unless §24.12 `EFFORT_MISMATCH_WAIVER`
    applies.
-3. Prove the local base, HEAD, tree, branch and clean status. Bind them to the controller's current PR snapshot.
+3. Prove the local base, HEAD, tree, branch and clean status. Bind them to the controller's current PR snapshot. A
+   stage continued from a recorded checkpoint proves that exact checkpoint instead (§24.15 `WRITER_RECOVERY_STATE`);
+   reused earlier-candidate material keeps its authorship and is recorded in the handoff (§24.4 `NO_SELF_AUDIT`).
 4. Read the named set; use symbol search before full files; build one source surface map.
 5. Close the whole semantic boundary as the largest safe semantic closure (§24.8) inside the allowed files,
    preserving paper-only, fail-closed and digest-boundary rules. A repair is the single consolidated repair:
@@ -55,7 +57,8 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
   conditional auditors (§24.15) and then the ChatGPT controller as the non-protected fallbacks (§24.4); ChatGPT Work; Deep Research. GPT-6 Astra is `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT` and Codex GPT-5.6
   Sol `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`, neither a fallback; Claude Sonnet 5, Codex Terra and Codex Luna
   are `NOT_IN_ACTIVE_COUNCIL`; Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`; Claude Opus 5 is
-  `SUPERSEDED_BY_OPUS_5_5` and Claude Opus 4.8 is `SUPERSEDED_BY_OPUS_5`, neither an automatic fallback;
+  `SUPERSEDED_BY_OPUS_5_5` and Claude Opus 4.8 is `SUPERSEDED_BY_OPUS_5`, neither an automatic fallback; none of these
+  is routable except through a current §24.15 conditional admission, which the status never bars;
   Copilot is `INACTIVE_UNAVAILABLE`. Work that needs no independence stays with the Claude task or the controller
   and is never routed to the Sol audit lane (§24.4 `SOL_AUDIT_USAGE_EFFICIENCY_V1`).
 - Budget (§24.8): the fewest specialist prompts — target 2 clean, 4 repaired, semantic hard maximum 5, no sixth

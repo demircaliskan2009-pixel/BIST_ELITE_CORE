@@ -61,7 +61,8 @@ genuinely cannot reconstruct material operational state.
   controller resolves the active id only under section 24.7 `SOL_ROUTE_STATE_RESOLUTION`, from positive current
   evidence and never from a missing record: GPT-6.1 Sol for a verified pre-activation state; the named prospective
   successor GPT-6.2 Sol (`gpt-6.2-sol`) only for a verified post-activation state after the complete section 24.14
-  `GPT62_SOL_SUCCESSOR_ACTIVATION`, GPT-6.1 Sol then historical, not a fallback; and no route while the state is
+  `GPT62_SOL_SUCCESSOR_ACTIVATION`, GPT-6.1 Sol then historical, not an automatic fallback (it serves again only
+  through a current section 24.15 conditional admission); and no route while the state is
   unknown. After canonical adoption every new candidate stage — implementation, repair, audit or re-audit, on any
   lane — first passes the one section 24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` precondition, which holds them all while
   the route is unresolved. GPT-6.2 Sol is never an executor. The active Sol auditor is the PRIMARY independent auditor
@@ -84,14 +85,17 @@ genuinely cannot reconstruct material operational state.
 **Copilot status: `INACTIVE_UNAVAILABLE`.** Copilot receives no routing, prompts, setup loading or accepted
 state. Any future Copilot activation, and any new host auto-discovery integration, is a
 `MATERIAL_CAPABILITY_CHANGE` that requires a separate audited control-plane change before use. Not in the
-council and not routable, as a lane, fallback or dependency: GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`),
+council and not routable as a primary, default or automatic lane, fallback or dependency — only through a current
+section 24.15 conditional admission, which their status never bars (section 24.15 `ROLE_QUALIFICATION`): GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`),
 Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`), Claude Fable 5 (`INACTIVE_EXPIRED_RETIRED`),
 Claude Opus 5 (`SUPERSEDED_BY_OPUS_5_5`), Claude Opus 4.8 (`SUPERSEDED_BY_OPUS_5`), and Claude Sonnet 5, Codex
 GPT-5.6 Terra and Codex GPT-5.6 Luna (`NOT_IN_ACTIVE_COUNCIL`). A superseded lane is never an automatic
 fallback. Section 24.12 governs literal host selection, raw execution evidence and effort by lane.
 For the conditional executor, section 24.3 requires an attributable controller decision before dispatch and
-the writer's current runtime and clean checkout proof before mutation. Only a separate execution of the
-`ACTIVE_SOL_AUDITOR` at the literal protected selector `Ultra` can perform the protected audit.
+the writer's current runtime and clean checkout proof before mutation (or, for a stage continued from a recorded
+checkpoint, section 24.15 `WRITER_RECOVERY_STATE`). Only a separate execution of the `ACTIVE_SOL_AUDITOR` at the literal
+protected selector `Ultra`, or of an admitted conditional protected auditor at its admitted literal where section 24.3
+`GPT61_SOL_T4_EXCLUSIVE` and section 24.15 permit, can perform the protected audit.
 
 Every serious routed task reports the compact section 24.12 runtime block (`RUNTIME_ADMISSION_POLICY`: requested,
 required, selected and actual model with their selection and execution evidence, selection conformity, runtime
@@ -117,8 +121,9 @@ authorization, or post-merge verification.
   clean candidate (Claude implementation → GPT-6.1 Sol independent audit) and **4** for a repaired one (Claude
   implementation → Sol audit → one Claude consolidated repair → one Sol whole-contract re-audit); **5** (four
   ordinary slots plus one procedural replacement) is the semantic hard ceiling and there is no sixth ordinary or
-  procedural execution; operational recovery after an established non-policy interruption is counted separately
-  against the section 24.15 `OPERATIONAL_RECOVERY_BUDGET`. A specialist prompt is an implementation, independent
+  procedural execution; recovery executions that the section 24.15 decision table admits (after a confirmed quota,
+  availability or infrastructure interruption, or the one human-authorized recovery after an unknown cause, whose
+  cause stays `UNKNOWN`) are counted separately against the section 24.15 `OPERATIONAL_RECOVERY_BUDGET`. A specialist prompt is an implementation, independent
   audit, repair or whole-contract re-audit. Controller governance — state proof, CI/status reads, the Sol audit
   preflight packet, evidence adjudication, merge-readiness judgement, the human authorization request, an
   authorized mechanical merge, post-merge verification and fresh-chat acceptance — consumes none, and specialist
@@ -133,9 +138,11 @@ authorization, or post-merge verification.
   decision table permits, and nothing else substitutes. For non-protected work only, a recorded GPT-6.1 Sol
   unavailability, quota block or runtime-proof stop routes the audit to an eligible admitted conditional auditor or,
   as the last resort, the ChatGPT controller, only when it neither implemented nor repaired the candidate (ChatGPT Work's work counts as the controller's own
-  and as its executing model's own). GPT-6 Astra and Codex GPT-5.6 Sol are no fallback. With no independent
-  eligible reviewer, stop with proof. No model audits its own work, and every model id that implemented or
-  repaired any part of a candidate, a Codex executor's included, is ineligible to audit it.
+  and as its executing model's own). GPT-6 Astra and Codex GPT-5.6 Sol are no fallback unless admitted under
+  section 24.15. With no independent eligible reviewer, stop with proof. No model audits its own work: every model id
+  in the candidate's implementer set (section 24.4 `NO_SELF_AUDIT`) — every one that implemented or repaired any part
+  of it, a Codex executor's and a recovery writer's included, and every author of material it reuses from an earlier
+  candidate — is ineligible to audit it, while any otherwise eligible independent auditor stays eligible.
 - `SOL_AUDIT_USAGE_EFFICIENCY_V1` (section 24.4): GPT-6.1 Sol allowance buys independent judgment only. The
   controller supplies a compact preflight packet and does the status and CI polling around the audit; the auditor re-proves its
   exact head once, reads from the changed files outward, reuses green exact-head evidence instead of duplicating
@@ -153,14 +160,17 @@ authorization, or post-merge verification.
   (`PRE_AUDIT_CI_FAILURE_RESOLUTION_V1`, section 24.4). `FIXED_POINT_STOP`: any genuine material
   P1/P2 that remains after it rejects and freezes the candidate, after controller severity adjudication; no
   further mutation on it. P3 never triggers it.
-- A substantive execution consumes its slot whatever its result and is always recorded; a pre-substance stop consumes
-  none; the fifth slot is only for one procedurally invalid audit's replacement; every interruption, continuation and
-  recovery is classified by the one section 24.15 `OPERATIONAL_DECISION_TABLE` (a platform restriction or an unknown
-  cause never gets a fallback), and recovery executions draw only on the separately counted, controller-fixed and
-  human-extensible `OPERATIONAL_RECOVERY_BUDGET` (section 24.8 `CONTINUATION_BUDGET_CHECK`). A candidate that cannot
-  legally proceed leaves only through human-authorized, exact-head, evidence-preserving `ADMINISTRATIVE_CLOSURE`
-  (section 24.8); after an operational closure without an adverse verdict, a human-authorized `OPERATIONAL_RELAUNCH`
-  (section 24.15) may start a new lifecycle that resets no history.
+- A substantive execution consumes its slot whatever its result and is always recorded; an execution that ends before
+  substantive work, whatever its cause, consumes none; the fifth slot is only for one procedurally invalid audit's
+  replacement; every interruption, continuation and recovery, before or after substantive work, is classified by the
+  one section 24.15 `OPERATIONAL_DECISION_TABLE` (a platform restriction or an unknown cause never gets a fallback, and
+  a second unknown-cause end of the same operation is a terminal hold with its cause still `UNKNOWN`), recovery
+  executions draw only on the separately counted, controller-fixed and human-extensible `OPERATIONAL_RECOVERY_BUDGET`
+  (section 24.8 `CONTINUATION_BUDGET_CHECK`), and a writer continues from a recorded checkpoint only under section
+  24.15 `WRITER_RECOVERY_STATE`. A candidate that cannot legally proceed leaves only through human-authorized,
+  exact-head, evidence-preserving `ADMINISTRATIVE_CLOSURE` (section 24.8); after an operational closure without an
+  adverse verdict, a human-authorized `OPERATIONAL_RELAUNCH` (section 24.15) may start a new lifecycle that resets no
+  history and keeps the authorship of any material it reuses.
 - `ROOT_CAUSE_ESCAPE`: a later attempt needs a new explicit ChatGPT controller `TASK_INTENT=ARCHITECTURE`
   decision that inherits blocker identity, changes the architecture or boundary, and starts from accepted
   main. There is no automatic replacement chain. A blocker keeps its identity across rewording, renames,
