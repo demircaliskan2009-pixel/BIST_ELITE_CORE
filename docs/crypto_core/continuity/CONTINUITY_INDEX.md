@@ -1,21 +1,22 @@
 # crypto_core Continuity Index
 
 Read at step 4 of `FRESH_CHAT_BOOTSTRAP` (`docs/crypto_core/agent_workflow.md` section 24.7). This index holds
-no authority and pins no live state (`LIVE_STATE_POLICY`, section 24.11): it says where continuity comes from,
-never what the current state is.
+no authority and pins no live state (`LIVE_STATE_POLICY`, section 24.11): it says where continuity evidence comes from,
+never what the current state is or what to decide.
 
 ## Order of reconstruction
 
-1. `AGENTS.md` — entrypoint and durable rails.
-2. `docs/crypto_core/agent_workflow.md` section 24 — the canonical active kernel.
-3. The relevant host adapter: `CLAUDE.md` + `.claude/skills/crypto-core-token-efficient-loop/SKILL.md` for
-   Claude, `.codex/skills/crypto-core-executor-fallback/SKILL.md` for a routed Codex writer, or
-   `.codex/skills/crypto-core-max-safe/SKILL.md` for an independent Codex audit (§24.7).
+1. `AGENTS.md` — entrypoint and project rails.
+2. `docs/crypto_core/agent_workflow.md` section 24 — the single owner of every operational decision (section 24.1).
+3. The host adapter for the session's role and host (section 24.7): `CLAUDE.md` +
+   `.claude/skills/crypto-core-token-efficient-loop/SKILL.md` for a Claude writer,
+   `.codex/skills/crypto-core-executor-fallback/SKILL.md` for a Codex writer, or
+   `.codex/skills/crypto-core-max-safe/SKILL.md` for an auditor or auditor qualification.
 4. This index.
 5. The latest accepted bounded handoff or continuity pointer, if one exists (below).
 6. Fresh local repository proof and live GitHub proof.
 
-## Where accepted state lives
+## Where evidence lives
 
 - Accepted bounded state is an `AGENT_OS_HANDOFF_V1` packet the ChatGPT controller has verified
   (`CONTROLLER_ACCEPTED_STATE`, section 24.5). It is supplied with the task or the new chat; the repository
@@ -23,28 +24,23 @@ never what the current state is.
   it is accessible (section 24.7).
 - Repository and GitHub state: without an accepted handoff, reconstruct it from live evidence alone: `git fetch`,
   `git rev-parse origin/main`, `gh pr list --state open`, and the relevant PR's checks and review threads.
-- External governance decisions — human approvals and the `ACTIVE_SOL_AUDITOR` route state (section 24.3) — are not
-  recorded in Git or GitHub. Live repository evidence never reconstructs them, and a missing record never implies
-  one; they need attributable current decision evidence. The route state is resolved only by
-  `SOL_ROUTE_STATE_RESOLUTION` (section 24.7) from the accepted handoff chain and the Project Instructions; while it
-  is unresolved, `COMMON_AUDITOR_ROUTE_ADMISSION` (section 24.7) holds every new candidate stage, writer stages
-  included. The controller's execution-ownership record of dispatched specialist executions also lives only in the
-  accepted handoffs (section 24.5).
-- When sources disagree (`LIVE_STATE_PRECEDENCE`, section 24.7): fresh local/terminal → live GitHub/CI →
-  accepted bounded state/handoff → exact repository source → canonical doctrine → continuity → archives →
-  memory. Fresh evidence overrides a stale handoff. This order ranks evidence about state only: no source in
-  it — a handoff, a state record, an archive or memory — ever relaxes a rule of the doctrine.
+- External governance decisions — human approvals, route admission records and the `SOL_ROUTE_STATE` record
+  (section 24.7 `ROUTE_RECORDS`) — are not recorded in Git or GitHub. Live repository evidence never reconstructs
+  them, and a missing record never implies one; they come from the accepted handoff chain and the records the Project
+  Instructions identify.
+- The execution-ownership record (section 24.5) — each dispatched execution with its stage, route, disposition,
+  checkpoint and resumability, plus each lifecycle's semantic and recovery counts, authorship set and inherited
+  blocker identities — also lives only in the accepted handoffs.
+- When sources disagree, `LIVE_STATE_PRECEDENCE` (section 24.7) ranks the evidence; it ranks evidence about state
+  only and never relaxes a rule.
 - No transcript replay unless the repository plus this continuity genuinely cannot reconstruct material
   operational state.
-- A closed unmerged candidate PR, its branch and its text are negative evidence only; they never become
-  canonical state (`ROOT_CAUSE_ESCAPE`, section 24.8).
+- A closed unmerged candidate PR, its branch and its text are negative evidence only; they never become canonical
+  state or lend authority (section 24.8 `RELAUNCH`), while their authorship and blocker identities carry forward.
 
 ## Setup status
 
-`SETUP_STATUS` is derived from live evidence and never written here: it is `CLOSED_FROZEN` once the
-minimal-kernel setup PR is proven independently accepted, merged, post-merge verified and fresh-chat accepted
-(section 24.14). While frozen, the setup reopens only for a legal reopen reason, and the default next action is
-product work.
+`SETUP_STATUS` is derived from live evidence and never written here (section 24.14 `SETUP_FREEZE`).
 
 ## Archives
 
