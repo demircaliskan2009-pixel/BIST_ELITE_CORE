@@ -1,6 +1,6 @@
 ---
 name: crypto-core-max-safe
-description: Use for BIST_ELITE_CORE crypto_core independent audits, re-audits, audit recoveries and auditor qualifications dispatched to an admitted auditor route (normally the ACTIVE_SOL_AUDITOR) on the Codex or ChatGPT Work host, including protected audits, under strict READ_ONLY, paper-only, deterministic, fail-closed, audit-first rails.
+description: Use for BIST_ELITE_CORE crypto_core independent audits, re-audits and audit recoveries dispatched to an admitted auditor route (normally the ACTIVE_SOL_AUDITOR), including protected audits, and for auditor qualifications dispatched under section 24.3 QUALIFICATION_DISPATCH, on the Codex or ChatGPT Work host, under strict READ_ONLY, paper-only, deterministic, fail-closed, audit-first rails.
 ---
 
 # Crypto Core Max-Safe Workflow (auditor host adapter)
@@ -14,14 +14,20 @@ adapter.
 
 ## Before any substantive audit work
 
-1. Take the route, `MODEL_ID_REQUIRED`, the effort literal, the runtime path, the `COMMON_AUDITOR_ROUTE_ADMISSION`
-   result and the candidate's authorship set from the controller's prompt (sections 24.3, 24.7). Never resolve a route
-   yourself. A missing basis, a basis you can see is superseded or contradicted, a session id other than the required
-   one, or your own id inside the authorship set returns to the controller (section 24.8 D1).
+1. Identify the intake path from `TASK_INTENT` (section 24.6 `INTAKE_PATHS`) and take from the controller's prompt
+   what that path requires; never resolve a route yourself. A missing basis, a basis you can see is superseded or
+   contradicted, or a session id other than the required one returns to the controller (section 24.8 D1).
+   - Audit or re-audit (path B), or audit recovery (path C): the route, `MODEL_ID_REQUIRED`, the effort literal, the
+     runtime path, the `COMMON_AUDITOR_ROUTE_ADMISSION` result and the candidate's authorship set (sections 24.3, 24.4,
+     24.7); your own id or lane inside that set also returns to the controller.
+   - Qualification (path A): the `QUALIFICATION_DISPATCH` record (section 24.3) — authorization, `MODEL_ID_REQUIRED`,
+     role, host, native literal, runtime path and the exact frozen examples. A live PR, candidate CI, an authorship set
+     and route admission do not apply to it.
 2. Report setup fields (section 24.7) and the section 24.12 runtime block as your first output. Host specifics:
-   - Record the selector label exactly as the host shows it (for the `ACTIVE_SOL_AUDITOR`'s protected work the literal
-     `Ultra`; for a conditional route, its admitted literal). If the required literal is not exposed, stop and let the
-     controller re-prove the host vocabulary; never run at another label.
+   - Record the selector label exactly as the host shows it: for the `ACTIVE_SOL_AUDITOR`'s protected work, the
+     protected literal its route record binds (`Ultra` for `gpt-6.1-sol` and `gpt-6.2-sol`); for a conditional route,
+     its admitted literal; for a qualification, the literal the controller fixed. If the required literal is not
+     exposed, stop and let the controller re-prove the host vocabulary; never run at another label.
    - Execution identity: use the session's own runtime metadata or diagnostic when the host exposes it (`PATH_A`).
      When it does not, `PATH_B` applies only if the controller's prompt authorizes it for this stage: the human's
      attributable selection attestation must already be in the prompt (made before substantive work), and the
@@ -31,9 +37,10 @@ adapter.
    - Speed `STANDARD` unless the prompt records a time-critical authorization; subagents 0 unless a genuinely separate
      material audit track needs one read-only subagent; record usage telemetry when the host shows it, otherwise
      `UNKNOWN` (section 24.12).
-3. Verify any external human authority against its `APPROVAL_SOURCE_PACKET` (section 24.5). Re-prove the exact head,
-   changed scope and required checks once; a stale head or a pending, missing, stale or failed required check returns
-   to the controller, except a first audit admitted in `REPAIR_ONLY` mode (section 24.4).
+3. Verify any external human authority against its `APPROVAL_SOURCE_PACKET` (section 24.5). Paths B and C: re-prove
+   the exact head, changed scope and required checks once; a stale head or a pending, missing, stale or failed required
+   check returns to the controller, except a first audit admitted in `REPAIR_ONLY` mode (section 24.4). Path A: verify
+   the qualification authorization and the exact frozen example set instead.
 
 ## Audit execution (section 24.4)
 

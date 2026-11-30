@@ -118,17 +118,21 @@ Only for a recovery execution the controller dispatched under section 24.8 `WRIT
 ```text
 TASK_INTENT: RECOVERY of <IMPLEMENTATION | REPAIR> stage <n>
 SEMANTIC_BOUNDARY: <the interrupted stage's boundary, unchanged>
-STATE_PIN: checkpoint <K0..K4> = <head/tree, local commit, or PR n at head>; prior execution <id, model> ended and
-  cannot resume; open PRs <0 | exactly PR n>; snapshot <source, time>
-MODEL_RUNTIME_PROOF: <as 3.1, with the route chosen for the recovery and its D3/D4 evidence>
+STATE_PIN: disposition <D3 | D4> with evidence; checkpoint <published point K0 | K3 | K4, plus any K2 / K1 layers>
+  = <PR n / remote head and tree; local commit and tree ids; uncommitted-content tree ids recorded by the interrupted
+  execution>; prior execution <id, model> ended and cannot resume; open PRs <0 | exactly PR n>; snapshot <source, time>
+MODEL_RUNTIME_PROOF: <as 3.1, with the §24.3 recovery selection and its D3/D4 evidence>; EXECUTION_ACCOUNTING
+  <consumed, reserved (this execution), remaining>
 ALLOWED_FILES: <the stage's exact files>
 INVARIANTS: <the stage's invariants>
-BLOCKER_INVENTORY: <the stage's inventory>; AUTHORSHIP_SET <prior writer ids>
-VALIDATION_MATRIX: re-prove the checkpoint before the first mutation; validate the whole final tree
+BLOCKER_INVENTORY: <the stage's inventory>; AUTHORSHIP_SET <every earlier writer of the lifecycle, surviving bytes or
+  not, plus inherited authorship>
+VALIDATION_MATRIX: re-prove every checkpoint component before the first mutation (fall back to the latest proven one;
+  never reconstruct unpublished work); validate the whole final tree
 GITHUB_AUTHORIZATION: <only the remaining publication steps the new grant names>; no duplicate PR;
   merge NOT AUTHORIZED
-FORBIDDEN: <as 3.1>; repeating a completed publication step
-STOP_CONDITIONS: checkpoint not provable; prior execution still active; checkpoint expectations of §24.8 unmet
+FORBIDDEN: <as 3.1>; repeating a completed publication step; re-creating a proven local commit
+STOP_CONDITIONS: prior execution still active; checkpoint expectations of §24.8 unmet; no reserved recovery unit
 HANDOFF: AGENT_OS_HANDOFF_V1 with the checkpoint used and the EXECUTION_ACCOUNTING line
 ```
 

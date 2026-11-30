@@ -17,8 +17,9 @@ instructions. Audits use `.codex/skills/crypto-core-max-safe/SKILL.md`, never th
    controller-named task files; report `SETUP_REQUESTED` / `SETUP_ACTUAL` / `SETUP_FILES_READ` / `SETUP_GAPS`
    (section 24.7).
 2. Check the controller's dispatch record in `MODEL_RUNTIME_PROOF` (section 24.3 `DISPATCH`): the route, the
-   availability evidence that selected it, the whole-stage judgement, the `COMMON_AUDITOR_ROUTE_ADMISSION` result and,
-   for a recovery, the named checkpoint and the new action grant. A missing or contradicted record returns to the
+   step-3 selection evidence that selected it (initial or recovery selection), the whole-stage judgement, the
+   `COMMON_AUDITOR_ROUTE_ADMISSION` result and, for a recovery, the disposition, the reserved recovery unit, the named
+   checkpoint and the new action grant (section 24.6 `INTAKE_PATHS`). A missing or contradicted record returns to the
    controller (section 24.8 D1). If this session runs a Sol-family id, stop: no Sol id is ever a writer (section 24.3).
 3. First output: the section 24.12 runtime block, admitted on `PATH_A` only. Codex-host evidence:
    - CLI: keep the explicit invocation or the session-bound loaded setting for the model and effort, plus the
@@ -43,7 +44,8 @@ instructions. Audits use `.codex/skills/crypto-core-max-safe/SKILL.md`, never th
   when granted, the one PR; never repeat a completed publication step (section 24.8). Hand off the exact head, tree
   and clean status; mutation ends there and CI polling is the controller's (section 24.5).
 - On quota, infrastructure failure, a platform restriction or an unknown stop: stop mutating and report the progress,
-  the exact checkpoint (local edits, local commit, pushed head or PR), completed validation and `INCOMPLETE` work; the
+  the exact checkpoint with the proof section 24.8 `WRITER_RECOVERY` names for each component (published point; local
+  commits; for uncommitted edits, their content identity), completed validation and `INCOMPLETE` work; the
   controller decides the disposition (section 24.8 `STAGE_DISPOSITION`). Never hand the stage to another executor and
   never continue one another execution started unless the prompt names that recovery.
 

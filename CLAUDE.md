@@ -53,10 +53,11 @@ admitted on `PATH_A` only. Where to find the evidence on Claude hosts:
   pytest through `scripts/crypto_core/run_logged_command.ps1`; commands one at a time; `git diff --check`; exact-path
   `git add` only. Markdown-only stages use the section 24.5 ladder.
 - Interruption, quota, infrastructure failure or a platform restriction: stop the affected operation, report the
-  safely available status, your exact checkpoint (section 24.8 `WRITER_RECOVERY`: local edits, local commit, pushed
-  head or PR), completed validation and `INCOMPLETE` work, and leave the disposition to the controller (section 24.8
-  `STAGE_DISPOSITION`). Never self-route to another model or host, never route around a restriction and never
-  continue another execution's stage unless the controller's prompt names that recovery and its checkpoint.
+  safely available status, your exact checkpoint with the proof section 24.8 `WRITER_RECOVERY` names for each
+  component (published point; local commits; for uncommitted edits, their content identity), completed validation
+  and `INCOMPLETE` work, and leave the disposition to the controller (section 24.8 `STAGE_DISPOSITION`). Never
+  self-route to another model or host, never route around a restriction and never continue another execution's stage
+  unless the controller's prompt names that recovery and its checkpoint.
 - Subagents: as section 24.12 allows; only one agent mutates a branch; run each deterministic gate once per unchanged
   head. External or current facts route to controller-orchestrated Deep Research (section 24.9); never run web
   research in repository tasks.
