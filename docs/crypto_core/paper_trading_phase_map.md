@@ -796,3 +796,20 @@ remains a pending human decision (PE-1). Its adoption conditions govern when it 
 construction is unchanged and reads neither method. HD-04, DEC-1, HC-05d, HC-11a, HC-11b, HC-11e, C1–C9 and every
 source qualification remain pending, so no nonurgent protective child is derived. No entry is admitted by this record.
 REAL_PAPER_EXECUTION and Stage-4 remain blocked.
+
+## 24. S1 participation method and impact-pause end — doctrine adoption candidate (decision of 2026-12-01)
+
+The [S1 HD-04 and PE-1 method adoption record](s1_hd04_pe1_method_doctrine_adoption_v1.md) records human decision
+`S1_HD04_PE1_METHOD_DECISION_V1` revision r1, given directly in the executing session. It resolves companion item 4.3
+and the pause end instant that section 23 left pending, as methodology for the S1 INTRADAY nonurgent v2 protective path
+(record sections 2 and 3). HD-04: participation arithmetic in one exact instrument-native quantity unit; an ADV frozen
+at the schedule anchor as the mean of 30 complete, final UTC days of verified trades of the exact venue and instrument;
+the KS-3 cap of the rate r(t) times ADV times the elapsed share of a day; the separate §1.14 and §7.8 cap of r(t) times
+the complete verified market volume since the anchor, applicable only when the anchor quantity exceeds one twentieth of
+ADV; r(t) of 1/50, or 1/100 in CRISIS or an unknown liquidity regime; and one shared consumption of verified v2 child
+fills against every applicable cap. PE-1: the impact block covers [t_f, t_f + 300 s), so exactly 300 seconds after the
+fill it has expired, which by itself authorizes no child. Its adoption conditions govern when it takes effect. The
+section 12 ledger construction is unchanged and reads none of these methods. No source is qualified and no policy
+artifact holds the 30-day window; DEC-1, HC-05d, HC-11a, HC-11b, HC-11e, C1–C9 and every source qualification remain
+pending, so no nonurgent protective child is derived. No entry is admitted by this record. REAL_PAPER_EXECUTION and
+Stage-4 remain blocked.
