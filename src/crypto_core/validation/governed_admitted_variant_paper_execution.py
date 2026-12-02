@@ -184,6 +184,23 @@ Unified temporal incubation authority lineage (``S1_TEMPORAL_AUTHORITY_UNIFIED_C
   previous seal's). The production table admits no row, basis, policy or C2 horizon, so no production record is ever
   ACTIVE. Without an incubation context every Kelly seal and evidence is exactly the accepted v12 artifact, and no v2-v12
   payload carries a seal v13 field.
+
+Protective nonurgent lineage (``S1_PROTECTIVE_NONURGENT_UNIFIED_CONSTRUCTION_V1``, seal v14 and evidence v14).
+* An incubation lineage whose protection inputs carry a protective nonurgent context
+  (``governed_paper_protective_nonurgent``) does so on every day from day 0, and never switches. The context is the
+  participation policy, its approval, the instrument specification and the two source qualifications (the same on every
+  day), and the trade-history and real-time captures known at ``E_{k+1}``: append-only, every record known at or before
+  ``E_{k+1}`` and every new one known inside the day that adds it, so no sealed instant ever gains a fact.
+* Its entry gate evaluates rule set v13: rule set v12 with PROTECTIVE-LEDGER read on the successor ledger (rule v3,
+  evidence v2) that constructs HC-11c, HC-11f, HD-04 and PE-1. Its schedule is the engine's schedule v10, carrying the
+  participation facts the context implies and the nonurgent triggers the successor ledger derives; those depend on the
+  admissions, so the replay settles one causal fixed point of the refusals, the incubation bounds and the triggers
+  together, and a schedule whose triggers are not converged is never sealed.
+* The seal binds the participation artifact digests, the capture digests and record counts, the participation bounds
+  digest, the declared triggers digest, the nonurgent child count and the child the day end leaves in flight. The
+  production participation table admits nothing, so no production participation reading exists and every nonurgent
+  derivation stays ``CAP_UNPROVEN``. Without a nonurgent context every incubation seal and evidence is exactly the accepted
+  v13 artifact, and no v2-v13 payload carries a seal v14 field.
 """
 
 from __future__ import annotations
@@ -263,9 +280,16 @@ from crypto_core.validation.governed_paper_protective_authority import (
 from crypto_core.validation.governed_paper_protective_ledger import (
     GovernedPaperProtectiveLedgerContext,
     GovernedPaperProtectiveLedgerError,
+    GovernedPaperProtectiveNonurgentLedgerEvidence,
     governed_paper_protective_ledger_canonical_context,
     governed_paper_protective_ledger_prefix_digest,
     governed_paper_protective_ledger_schedule_bounds,
+)
+from crypto_core.validation.governed_paper_protective_nonurgent import (
+    GovernedPaperNonurgentError,
+    GovernedPaperProtectiveNonurgentContext,
+    canonical_governed_paper_protective_nonurgent_context,
+    governed_paper_nonurgent_participation_bounds,
 )
 from crypto_core.validation.governed_paper_regime_state import (
     governed_paper_regime_prefix_digest,
@@ -298,6 +322,7 @@ from crypto_core.validation.historical_execution_economics import (
     HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_INFORMATION_TIME_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_SCHEMA_VERSION,
+    HISTORICAL_EXECUTION_NONURGENT_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_PROTECTIVE_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_PROTECTIVE_LEDGER_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_RISK_MEASUREMENT_ADMISSION_SCHEDULE_SCHEMA_VERSION,
@@ -309,6 +334,7 @@ from crypto_core.validation.historical_execution_economics import (
     HistoricalExecutionFillOutcome,
     HistoricalExecutionGovernedPaperOutcome,
     HistoricalExecutionIncubationWindow,
+    HistoricalExecutionNonurgentTrigger,
     HistoricalExecutionPositionManagementInputs,
     HistoricalExecutionProtectiveObligationStatus,
     HistoricalExecutionProtectiveWindow,
@@ -385,6 +411,7 @@ _PROTECTIVE_LEDGER_SEAL_SCHEMA_VERSION = "governed-paper-day-seal.v10"
 _RISK_SEAL_SCHEMA_VERSION = "governed-paper-day-seal.v11"
 _KELLY_SEAL_SCHEMA_VERSION = "governed-paper-day-seal.v12"
 _INCUBATION_SEAL_SCHEMA_VERSION = "governed-paper-day-seal.v13"
+_NONURGENT_SEAL_SCHEMA_VERSION = "governed-paper-day-seal.v14"
 _EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v2"
 _PROTECTIVE_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v3"
 _PORTFOLIO_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v4"
@@ -397,7 +424,9 @@ _PROTECTIVE_LEDGER_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.
 _RISK_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v11"
 _KELLY_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v12"
 _INCUBATION_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v13"
-_KELLY_SEALS = (_KELLY_SEAL_SCHEMA_VERSION, _INCUBATION_SEAL_SCHEMA_VERSION)
+_NONURGENT_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v14"
+_INCUBATION_SEALS = (_INCUBATION_SEAL_SCHEMA_VERSION, _NONURGENT_SEAL_SCHEMA_VERSION)
+_KELLY_SEALS = (_KELLY_SEAL_SCHEMA_VERSION, *_INCUBATION_SEALS)
 _RISK_SEALS = (_RISK_SEAL_SCHEMA_VERSION, *_KELLY_SEALS)
 _PROTECTIVE_LEDGER_SEALS = (_PROTECTIVE_LEDGER_SEAL_SCHEMA_VERSION, *_RISK_SEALS)
 _SIZING_CHAIN_SEALS = (_SIZING_CHAIN_SEAL_SCHEMA_VERSION, *_PROTECTIVE_LEDGER_SEALS)
@@ -586,6 +615,28 @@ class GovernedPaperDaySeal:
     incubation_prefix_digest_open: str = ""
     incubation_prefix_digest_close: str = ""
     incubation_attempt_count: int = 0
+    # Seal v14 only (a protective nonurgent lineage, S1_PROTECTIVE_NONURGENT_UNIFIED_CONSTRUCTION_V1): no v2-v13 payload
+    # carries these. The artifact digests are the participation policy, its approval, the instrument specification, both
+    # source qualifications and both capture ids (empty when absent); the capture digests and counts bind each capture's
+    # trade and coverage records known at E_{k+1} (daily trades, daily coverage, real-time trades, real-time coverage).
+    participation_artifact_digests: tuple[str, ...] = ()
+    participation_capture_digests: tuple[str, ...] = ()
+    participation_capture_counts: tuple[int, ...] = ()
+    participation_bounds_digest: str = ""
+    nonurgent_triggers_digest: str = ""
+    nonurgent_child_count: int = 0
+    pending_nonurgent_child_time_ns: int | None = None
+
+
+_SEAL_V14_FIELDS = (
+    "participation_artifact_digests",
+    "participation_capture_digests",
+    "participation_capture_counts",
+    "participation_bounds_digest",
+    "nonurgent_triggers_digest",
+    "nonurgent_child_count",
+    "pending_nonurgent_child_time_ns",
+)
 
 
 _SEAL_V13_FIELDS = (
@@ -678,7 +729,10 @@ class GovernedPaperDayProtectionInputs:
     its approval and the policy's MARK bar archive known at ``E_{k+1}``. ``kelly`` (only with ``risk``) selects the RECORD A
     Kelly reading lineage (seal v12, entry rule set v11, schedule v8); it needs no further input. ``incubation`` (only with
     ``kelly``) is the incubation authority lineage's context (seal v13, entry rule set v12, schedule v9): the policy, the
-    registry rows and the A3-A6 bases known at ``E_{k+1}``.
+    registry rows and the A3-A6 bases known at ``E_{k+1}``. ``protective_nonurgent`` (only with ``incubation``) is the
+    protective nonurgent lineage's participation context (seal v14, entry rule set v13, schedule v10): the participation
+    policy and its approval, the instrument specification and both participation sources with their records known at
+    ``E_{k+1}``.
     """
 
     authority_inputs: GovernedPaperProtectiveAuthorityInputs
@@ -697,6 +751,7 @@ class GovernedPaperDayProtectionInputs:
     risk: GovernedPaperRiskContext | None = None
     kelly: bool = False
     incubation: GovernedPaperIncubationContext | None = None
+    protective_nonurgent: GovernedPaperProtectiveNonurgentContext | None = None
 
 
 @dataclass(frozen=True)
@@ -968,6 +1023,23 @@ _LEGACY_PAYLOADS: dict[type, tuple[tuple[tuple[str, ...], tuple[str, ...]], ...]
                 _KELLY_SEAL_SCHEMA_VERSION,
             ),
             _SEAL_V13_FIELDS,
+        ),
+        (
+            (
+                _SEAL_SCHEMA_VERSION,
+                _PROTECTIVE_SEAL_SCHEMA_VERSION,
+                _PORTFOLIO_SEAL_SCHEMA_VERSION,
+                _MARKET_DATA_SEAL_SCHEMA_VERSION,
+                _KILL_SWITCH_SEAL_SCHEMA_VERSION,
+                _REGIME_SEAL_SCHEMA_VERSION,
+                _SYSTEM_SAFETY_SEAL_SCHEMA_VERSION,
+                _SIZING_CHAIN_SEAL_SCHEMA_VERSION,
+                _PROTECTIVE_LEDGER_SEAL_SCHEMA_VERSION,
+                _RISK_SEAL_SCHEMA_VERSION,
+                _KELLY_SEAL_SCHEMA_VERSION,
+                _INCUBATION_SEAL_SCHEMA_VERSION,
+            ),
+            _SEAL_V14_FIELDS,
         ),
     ),
     GovernedPaperExecutionEvidence: (((_EVIDENCE_SCHEMA_VERSION,), _EVIDENCE_V3_FIELDS),),
@@ -1276,6 +1348,7 @@ class _SealProof:
     risk: bool = False
     kelly: bool = False
     incubation: bool = False
+    protective_nonurgent: bool = False
 
 
 def _closing(inputs: GovernedPaperDaySealInputs, cycle: GovernedPaperCycleAuthority, sleeve_id: str, end: int):  # noqa: ANN202
@@ -1346,6 +1419,9 @@ class _DayProtection:
     incubation: GovernedPaperIncubationContext | None = (
         None  # re-proven: append-only, each new artifact inside this day
     )
+    protective_nonurgent: GovernedPaperProtectiveNonurgentContext | None = None  # re-proven: append-only captures
+    # the participation bindings: artifact digests, capture record digests and their counts (re-proven)
+    participation_binding: tuple[tuple[str, ...], tuple[str, ...], tuple[int, ...]] = ((), (), ())
 
 
 def _risk_context(
@@ -1449,6 +1525,68 @@ def _incubation_context(
     )
     if any(item.published_at_ns < start for item in added):
         raise _fail("incubation_artifact_backdated_before_the_day")
+
+
+def _participation_records(
+    context: GovernedPaperProtectiveNonurgentContext,
+) -> tuple[tuple[object, ...], ...]:
+    """The four record lists of a participation context: daily trades, daily coverage, real-time trades and real-time
+    coverage (empty for an absent capture)."""
+
+    daily, real_time = context.daily_capture, context.real_time_capture
+    return (
+        () if daily is None else daily.trades,
+        () if daily is None else daily.coverage,
+        () if real_time is None else real_time.trades,
+        () if real_time is None else real_time.coverage,
+    )
+
+
+def _records_digest(records: tuple[object, ...]) -> str:
+    return edge_sha256_text(edge_canonical_json([_to_payload(item) for item in records]))
+
+
+def _participation_context(
+    context: GovernedPaperProtectiveNonurgentContext,
+    prior: GovernedPaperDaySeal | None,
+    *,
+    start: int,
+    end: int,
+) -> tuple[tuple[str, ...], tuple[str, ...], tuple[int, ...]]:
+    """Re-prove one day's participation context: canonical; every record known at or before ``E_{k+1}``; the same policy,
+    approval, specification, qualifications and capture ids as the previous seal bound; each capture's record lists
+    extending the previous seal's exactly; every new record known inside this day, never before it. Returns the
+    artifact digests, the record-list digests and their counts this seal binds."""
+
+    try:
+        canonical_governed_paper_protective_nonurgent_context(context)
+    except GovernedPaperNonurgentError as exc:
+        raise _fail("protective_nonurgent_context_not_canonical") from exc
+    artifacts = (
+        "" if context.policy is None else context.policy.policy_digest,
+        "" if context.approval is None else context.approval.approval_digest,
+        "" if context.specification is None else context.specification.specification_digest,
+        "" if context.daily is None else context.daily.qualification_digest,
+        "" if context.real_time is None else context.real_time.qualification_digest,
+        "" if context.daily_capture is None else context.daily_capture.capture_id,
+        "" if context.real_time_capture is None else context.real_time_capture.capture_id,
+    )
+    lists = _participation_records(context)
+    if any(item.known_at_ns > end for records in lists for item in records):  # type: ignore[attr-defined]
+        raise _fail("participation_record_known_after_the_seal")
+    digests = tuple(_records_digest(records) for records in lists)
+    counts = tuple(len(records) for records in lists)
+    if prior is not None:
+        if artifacts != prior.participation_artifact_digests:
+            raise _fail("participation_artifacts_changed_inside_the_lineage")
+        for records, count, digest in zip(
+            lists, prior.participation_capture_counts, prior.participation_capture_digests, strict=True
+        ):
+            if len(records) < count or _records_digest(records[:count]) != digest:
+                raise _fail("participation_capture_rewritten")
+            if any(item.known_at_ns < start for item in records[count:]):  # type: ignore[attr-defined]
+                raise _fail("participation_record_backdated_before_the_day")
+    return artifacts, digests, counts
 
 
 def _ctr_source(
@@ -1606,10 +1744,20 @@ def _day_protection(  # noqa: C901 - one linear proof of the protective inputs
         raise _fail("protection_inputs_malformed:incubation")
     if incubation is not None and not kelly:
         raise _fail("incubation_authority_needs_the_kelly_lineage")
-    if prior is not None and (prior.schema_version == _INCUBATION_SEAL_SCHEMA_VERSION) is not (incubation is not None):
+    if prior is not None and (prior.schema_version in _INCUBATION_SEALS) is not (incubation is not None):
         raise _fail("incubation_authority_lineage_switched")
     if incubation is not None:
         _incubation_context(incubation, prior, start=start, end=end)
+    nonurgent = protection.protective_nonurgent
+    if nonurgent is not None and type(nonurgent) is not GovernedPaperProtectiveNonurgentContext:
+        raise _fail("protection_inputs_malformed:protective_nonurgent")
+    if nonurgent is not None and incubation is None:
+        raise _fail("protective_nonurgent_needs_the_incubation_lineage")
+    if prior is not None and (prior.schema_version == _NONURGENT_SEAL_SCHEMA_VERSION) is not (nonurgent is not None):
+        raise _fail("protective_nonurgent_lineage_switched")
+    participation_binding = (
+        ((), (), ()) if nonurgent is None else _participation_context(nonurgent, prior, start=start, end=end)
+    )
     risk_digests = ("", "", "") if risk is None else _risk_context(risk, prior, genesis=genesis, end=end)
     proof_digests = () if ledger is None else _integrity_proofs(ledger, prior, genesis=genesis, start=start, end=end)
     ctr_binding = (
@@ -1706,6 +1854,8 @@ def _day_protection(  # noqa: C901 - one linear proof of the protective inputs
         risk_digests=risk_digests,
         kelly=kelly,
         incubation=incubation,
+        protective_nonurgent=nonurgent,
+        participation_binding=participation_binding,
     )
 
 
@@ -1803,6 +1953,8 @@ def _seal_proof(inputs: GovernedPaperDaySealInputs) -> _SealProof:  # noqa: C901
     schedule = HistoricalExecutionAdmissionSchedule(
         schema_version=HISTORICAL_EXECUTION_ADMISSION_SCHEDULE_SCHEMA_VERSION
         if protection is None
+        else HISTORICAL_EXECUTION_NONURGENT_ADMISSION_SCHEDULE_SCHEMA_VERSION
+        if protection.protective_nonurgent is not None
         else HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION
         if protection.incubation is not None
         else HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_SCHEMA_VERSION
@@ -1904,6 +2056,13 @@ def _seal_proof(inputs: GovernedPaperDaySealInputs) -> _SealProof:  # noqa: C901
                 incubation_row_digests=tuple(item.row_digest for item in protection.incubation.rows),
                 incubation_basis_digests=tuple(item.basis_digest for item in protection.incubation.bases),
             )
+        if protection.protective_nonurgent is not None:
+            artifacts, captures, counts = protection.participation_binding
+            facts.update(
+                participation_artifact_digests=artifacts,
+                participation_capture_digests=captures,
+                participation_capture_counts=counts,
+            )
         empty.update(
             open_excursion_deciding_day_index=None,
             open_excursion_deciding_cycle_digest=None,
@@ -1922,6 +2081,7 @@ def _seal_proof(inputs: GovernedPaperDaySealInputs) -> _SealProof:  # noqa: C901
     risk = protection is not None and protection.risk is not None
     kelly = protection is not None and protection.kelly
     incubation = protection is not None and protection.incubation is not None
+    protective_nonurgent = protection is not None and protection.protective_nonurgent is not None
     lineage = (
         protective,
         portfolio,
@@ -1934,6 +2094,7 @@ def _seal_proof(inputs: GovernedPaperDaySealInputs) -> _SealProof:  # noqa: C901
         risk,
         kelly,
         incubation,
+        protective_nonurgent,
     )
     try:
         if not attested:
@@ -1994,6 +2155,43 @@ def _incubation_fixed_point(
             return state
         state = following
     raise _fail("incubation_fixed_point_not_converged")
+
+
+_NonurgentTriggers = tuple[HistoricalExecutionNonurgentTrigger, ...]
+
+
+def _nonurgent_fixed_point(
+    entries: tuple[int, ...],
+    evaluated: Callable[
+        [tuple[int, ...], _IncubationBounds | None, _NonurgentTriggers], GovernedPaperEntrySafetyEvidence
+    ],
+) -> tuple[tuple[int, ...], _IncubationBounds, _NonurgentTriggers]:
+    """The unique schedule v10 whose refusals, incubation bounds AND nonurgent triggers are its own evaluation's (rule set
+    v13).
+
+    Starting from every entry refused, no incubation bound and no trigger, each round replaces all three by the
+    evaluation under them. A trigger at an instant reads only the ladder and readings before it, a nonurgent child only
+    the triggers before it, and an entry only the admissions, fills and obligations before it, so each round settles one
+    more causal event of at most ``len(entries)`` entries and ``len(entries) + 1`` triggers: at most ``2 len(entries) + 3``
+    evaluations. A non-converging evaluation raises.
+    """
+
+    state: tuple[tuple[int, ...], _IncubationBounds, _NonurgentTriggers] = (entries, ((), (), False), ())
+    for _ in range(2 * len(entries) + 3):
+        found = evaluated(*state)
+        incubation_evidence = found.incubation_evidence
+        ledger = found.protective_ledger_evidence
+        if incubation_evidence is None or type(ledger) is not GovernedPaperProtectiveNonurgentLedgerEvidence:
+            raise _fail("protective_nonurgent_evidence_missing")  # pragma: no cover - rule set v13 binds both
+        following = (
+            found.refused_decision_sequences,
+            governed_paper_incubation_schedule_bounds(incubation_evidence),
+            ledger.nonurgent_triggers,
+        )
+        if following == state:
+            return state
+        state = following
+    raise _fail("nonurgent_fixed_point_not_converged")
 
 
 @dataclass(frozen=True)
@@ -2104,22 +2302,39 @@ def _replay(
         except GovernedPaperRiskError as exc:
             raise _fail("risk_fill_bounds_not_derivable") from exc
         schedule = replace(schedule, cvar_bounds=governed_paper_risk_fill_bounds(market))
+    if protection is not None and protection.protective_nonurgent is not None:
+        # The schedule v10 participation facts: the neutral facts the participation context implies under the active
+        # table (None in production, where no participation artifact is admitted); facts of the inputs alone.
+        try:
+            participation = governed_paper_nonurgent_participation_bounds(
+                protection.protective_nonurgent, instrument=genesis.instrument
+            )
+        except GovernedPaperNonurgentError as exc:  # pragma: no cover - the day protection re-proved the context
+            raise _fail("participation_bounds_not_derivable") from exc
+        schedule = replace(schedule, participation=participation)
 
     evaluations: dict[tuple[object, ...], GovernedPaperEntrySafetyEvidence] = {}
 
     def evaluated(
-        refused: tuple[int, ...], bounds: _IncubationBounds | None = None
+        refused: tuple[int, ...],
+        bounds: _IncubationBounds | None = None,
+        triggers: _NonurgentTriggers = (),
     ) -> GovernedPaperEntrySafetyEvidence:
-        """The gate under the schedule refusing ``refused`` (and, for rule set v12, carrying the incubation ``bounds``);
-        with a governed portfolio (rule set v3) only.
+        """The gate under the schedule refusing ``refused`` (and, for rule set v12, carrying the incubation ``bounds``;
+        for rule set v13, declaring the nonurgent ``triggers``); with a governed portfolio (rule set v3) only.
 
         Pure in its key within this replay, so each schedule is evaluated once: the fixed point's own evaluation is the
         one sealed.
         """
 
-        key = (refused, bounds)
+        key = (refused, bounds, triggers)
         if key not in evaluations:
-            trial = replace(schedule, entry_refused_decision_sequences=refused, **_incubation_fields(bounds))
+            trial = replace(
+                schedule,
+                entry_refused_decision_sequences=refused,
+                **_incubation_fields(bounds),
+                **({} if not triggers else {"nonurgent_triggers": triggers}),
+            )
             evaluations[key] = build_governed_paper_entry_safety_evidence(
                 authority=authority,
                 run=run,
@@ -2136,10 +2351,15 @@ def _replay(
                 risk=protection.risk,  # type: ignore[union-attr]
                 kelly=protection.kelly,  # type: ignore[union-attr]
                 incubation=protection.incubation,  # type: ignore[union-attr]
+                protective_nonurgent=protection.protective_nonurgent,  # type: ignore[union-attr]
             )
         return evaluations[key]
 
-    if protection is not None and protection.incubation is not None:
+    if protection is not None and protection.protective_nonurgent is not None:
+        refused, bounds, triggers = _nonurgent_fixed_point(governed_paper_entry_safety_entry_sequences(run), evaluated)
+        entry_safety = evaluated(refused, bounds, triggers)
+        schedule = replace(schedule, nonurgent_triggers=triggers, **_incubation_fields(bounds))
+    elif protection is not None and protection.incubation is not None:
         refused, bounds = _incubation_fixed_point(governed_paper_entry_safety_entry_sequences(run), evaluated)
         entry_safety = evaluated(refused, bounds)
         schedule = replace(schedule, **_incubation_fields(bounds))
@@ -2205,6 +2425,11 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
     prior_child = None if prior is None else prior.pending_protective_child_time_ns
     if pending_child is not None and pending_child != prior_child and not start <= pending_child < end:
         raise _fail("pending_protective_child_without_its_day")
+    # A nonurgent child the replay's end left in flight (outcome v5): made today, or the previous seal's own.
+    pending_nonurgent = outcome.pending_nonurgent_child_time_ns
+    prior_nonurgent = None if prior is None else prior.pending_nonurgent_child_time_ns
+    if pending_nonurgent is not None and pending_nonurgent != prior_nonurgent and not start <= pending_nonurgent < end:
+        raise _fail("pending_nonurgent_child_without_its_day")
     excluded_open = () if prior_pending is None else (prior_pending,)
     prefix_open = historical_execution_governed_paper_prefix_digest(
         outcome,
@@ -2212,6 +2437,7 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
         excluded_decision_sequences=excluded_open,
         excluded_protective_attempt_times=() if prior_attempt is None else (prior_attempt,),
         excluded_protective_child_times=() if prior_child is None else (prior_child,),
+        excluded_nonurgent_child_times=() if prior_nonurgent is None else (prior_nonurgent,),
     )
     if prior is not None and prefix_open != prior.prefix_digest_close:
         raise _fail("sealed_prefix_rewritten")
@@ -2221,6 +2447,7 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
         excluded_decision_sequences=() if pending_sequence is None else (pending_sequence,),
         excluded_protective_attempt_times=() if pending_attempt is None else (pending_attempt,),
         excluded_protective_child_times=() if pending_child is None else (pending_child,),
+        excluded_nonurgent_child_times=() if pending_nonurgent is None else (pending_nonurgent,),
     )
 
     # The deciding cycle of an excursion (DEC-1 lineage): the cycle that decided its opening intent, which is today's,
@@ -2270,6 +2497,7 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
     obligations = {item.obligation_id: item for item in outcome.protective_obligations}
     protections = {item.protection_id: item for item in outcome.excursion_protections}
     children = {item.child_id: item for item in outcome.protective_children}
+    nonurgent_children = {item.child_id: item for item in outcome.nonurgent_children}  # none on an outcome v2-v4
     states_at: list[tuple[int, PaperPositionState]] = []
     day_fills = [
         item
@@ -2279,7 +2507,30 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
     for fill in day_fills:
         attempt = attempted.get(fill.intent_id)
         child = children.get(fill.intent_id)
-        if child is not None:
+        paced = nonurgent_children.get(fill.intent_id)
+        if paced is not None:
+            # A nonurgent child (schedule v10) is close-only and never bound to a cycle's direction authority (DEC-1): it
+            # is projected like a flatten child, through the reservation of the cycle that decided its excursion.
+            instant = fill.execution_time_ns
+            held = [
+                item
+                for item in outcome.excursion_protections
+                if item.opened_at_ns <= instant and (item.closed_at_ns is None or item.closed_at_ns >= instant)  # type: ignore[operator]
+            ]
+            if not held:
+                raise _fail("nonurgent_fill_without_its_excursion")
+            deciding = opening_cycle(held[-1])[2]
+            if transitions[fill.fill_digest].transition_kind not in (
+                HistoricalExecutionTransitionKind.REDUCE,
+                HistoricalExecutionTransitionKind.CLOSE,
+            ):
+                raise _Blocked("nonurgent_fill_not_close_only")
+            base, side, requested = (
+                f"{genesis.genesis_id}-n{paced.attempt_time_ns}",
+                paced.side,
+                paced.requested_quantity,
+            )
+        elif child is not None:
             # A flatten child (schedule v6) is close-only and never bound to a cycle's direction authority (DEC-1): it is
             # projected like a protective fill, through the reservation of the cycle that decided its excursion.
             instant = fill.execution_time_ns
@@ -2547,6 +2798,24 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
                 ),
                 incubation_attempt_count=len(incubation_evidence.attempts),
             )
+        if protection.protective_nonurgent is not None:
+            # The successor ledger of the fixed point: converged (its declared triggers are the ones it derives), every
+            # nonurgent child reconstructed from the sealed inputs, and its X1 prefix bound above by the ledger fields.
+            successor = replay.entry_safety.protective_ledger_evidence
+            if type(successor) is not GovernedPaperProtectiveNonurgentLedgerEvidence:  # pragma: no cover - rule set v13
+                raise _fail("protective_nonurgent_ledger_missing")
+            if successor.nonurgent_triggers_converged is not True:  # pragma: no cover - the fixed point converges
+                raise _fail("protective_nonurgent_triggers_not_converged")
+            if successor.nonurgent_triggers != replay.schedule.nonurgent_triggers:  # pragma: no cover - the fixed point
+                raise _fail("protective_nonurgent_triggers_not_the_declared_triggers")
+            derived.update(
+                participation_bounds_digest=successor.participation_bounds_digest,
+                nonurgent_triggers_digest=edge_sha256_text(
+                    edge_canonical_json([_to_payload(item) for item in successor.nonurgent_triggers])
+                ),
+                nonurgent_child_count=len(outcome.nonurgent_children),
+                pending_nonurgent_child_time_ns=pending_nonurgent,
+            )
     return {
         **derived,
         "decision_run_digest": replay.run_digest,
@@ -2580,7 +2849,9 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
 def _assemble_seal(proof: _SealProof) -> GovernedPaperDaySeal:
     status = GovernedPaperDaySealStatus.BLOCKED if proof.blocked else GovernedPaperDaySealStatus.SEALED
     seed = GovernedPaperDaySeal(
-        schema_version=_INCUBATION_SEAL_SCHEMA_VERSION
+        schema_version=_NONURGENT_SEAL_SCHEMA_VERSION
+        if proof.protective_nonurgent
+        else _INCUBATION_SEAL_SCHEMA_VERSION
         if proof.incubation
         else _KELLY_SEAL_SCHEMA_VERSION
         if proof.kelly
@@ -2810,7 +3081,9 @@ def build_governed_paper_execution_evidence(inputs: GovernedPaperExecutionInputs
             "terminal_outstanding_protective_obligation_count": terminal.outstanding_protective_obligation_count,
         }
     seed = GovernedPaperExecutionEvidence(
-        schema_version=_INCUBATION_EVIDENCE_SCHEMA_VERSION
+        schema_version=_NONURGENT_EVIDENCE_SCHEMA_VERSION
+        if terminal.schema_version == _NONURGENT_SEAL_SCHEMA_VERSION
+        else _INCUBATION_EVIDENCE_SCHEMA_VERSION
         if terminal.schema_version == _INCUBATION_SEAL_SCHEMA_VERSION
         else _KELLY_EVIDENCE_SCHEMA_VERSION
         if terminal.schema_version == _KELLY_SEAL_SCHEMA_VERSION

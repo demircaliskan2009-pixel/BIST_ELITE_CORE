@@ -273,6 +273,27 @@ such an intent when U5 is covered, the fill lies in a fill window and no closed 
 decision instant. Every other fill, and every v2-v8 schedule, is unchanged; a refusal is whole and never reaches a
 reduction, a close or a protective close-only fill.
 
+Nonurgent protective children (``S1_PROTECTIVE_NONURGENT_UNIFIED_CONSTRUCTION_V1``, schedule v10, outcome v5). Schedule v10
+is schedule v9 with two declared fields: ``nonurgent_triggers``, the KS-3 and SS-3 INTRADAY trigger instants the
+protective ledger derives from the same re-run's ladder and readings (a causal fixed point the day seal settles), and
+``participation``, the neutral participation facts (``HistoricalExecutionParticipationBounds``: the admitted-from instant,
+the ADV window, the exact native-per-engine conversion and, for the trade history and the real-time trades, each unique
+trade, coverage attestation and fault with the instant it became known). Its re-run's outcome is v5: v4 with
+``nonurgent_children``, their ledger digest and the child the evaluation end leaves in flight. While a nonurgent obligation
+of the open excursion holds (KS-3 absorbing from the excursion's open, SS-3 from its own instant), the engine derives at
+most one close-only child at each authenticated book instant, after every v1 and flatten rule of the instant, and never
+once an integrity trigger halts exposure (IR-5), while an order is in flight, while a v1 obligation is outstanding,
+before a retry or refusal resume instant, inside an impact pause or after an unmeasurable impact. The child is the
+scale-18 truncation of the least of HC-11c's DEMAND (the cumulative TARGET over the immutable anchor less the closed
+quantity C), the remaining position, HD-04's remaining participation allowance (``historical_execution_participation_
+reading``: the frozen ADV, V_market, applicability, the rate 1/100 while no §1.17 producer proves a regime, and the shared
+consumption F of every verified v2 child fill) and the fill model's depth cap on the latest authenticated book visible at
+the instant; an unproven reading derives nothing, an inadmissible decision book retries at the first book instant at
+least 30 seconds later (§1.19 item 4), and a DEC-1 refusal recurs at the next protective window start. A verified nonzero
+fill whose impact against the decision mid strictly exceeds 1/100 blocks every derivation over ``[t_f, t_f + 300 s)``
+(HC-11f, PE-1). Every v2-v9 schedule never evaluates any of this, so its payload, digest and re-run are exactly the
+accepted ones.
+
 Governed decision portfolio. ``simulate_historical_execution_governed_paper_decision_portfolio`` (schedule v4 only) is the
 same governed re-run, which also records, at every decision of the frozen trace, the portfolio as known at that instant
 BEFORE the decision is admitted (after the funding settlements and protective rules of the same nanosecond, before its
@@ -780,6 +801,42 @@ class HistoricalExecutionProtectiveChild:
 
 
 @dataclass(frozen=True)
+class HistoricalExecutionNonurgentChild:
+    """One close-only nonurgent v2 protective child of a governed re-run under schedule v10. Never an order, never a fill
+    by itself.
+
+    Derived at ``attempt_time_ns``, an authenticated book instant, on the position schedule anchored at
+    ``anchor_time_ns`` with ``anchor_quantity``: ``requested_quantity`` is the scale-18 truncation of the least of the
+    cumulative demand, the remaining position, the remaining participation allowance (``participation_allowance``; None
+    when no participation cap applies) and the fill model's depth cap on the decision book, and ``binding_term`` names
+    the least term. Exact rationals that need not lie on the decimal grid (the decision mid, the target, the demand and
+    the allowance) are canonical ``str(Fraction)`` texts; quantities on the grid are canonical decimals. The decision book
+    is the latest authenticated book visible at the decision instant; its mid is the impact measure's decision mid.
+    """
+
+    child_id: str
+    child_sequence: int
+    attempt_time_ns: int
+    anchor_time_ns: int
+    anchor_quantity: str
+    decision_book_record_digest: str
+    decision_mid_price: str
+    target_quantity: str
+    closed_quantity: str
+    demand_quantity: str
+    remaining_quantity: str
+    participation_allowance: str | None
+    depth_cap_quantity: str
+    binding_term: str
+    position_quantity: str
+    requested_quantity: str
+    action: HistoricalExecutionIntentAction
+    side: HistoricalExecutionSide
+    earliest_execution_time_ns: int
+    child_digest: str
+
+
+@dataclass(frozen=True)
 class HistoricalExecutionPositionManagementInputs:
     """The position-management authorities one economics build consumes, each re-proven against its anchor."""
 
@@ -1094,6 +1151,15 @@ def _wire_int(value: int, field_name: str) -> int:
     return value
 
 
+def _rational_text(value: Fraction, field_name: str) -> str:
+    """Render one exact rational as its canonical ``str(Fraction)`` text (artifact output, never read back)."""
+
+    rendered = historical_execution_risk_rational_text(value)
+    if rendered is None:
+        raise _EconomicFailure(f"economic_value_out_of_representation:{field_name}")
+    return rendered
+
+
 def _sign(value: Fraction) -> int:
     if value > 0:
         return 1
@@ -1361,6 +1427,8 @@ class _Ledgers:
     pending_attempt: HistoricalExecutionProtectiveAttempt | None = None
     children: list[HistoricalExecutionProtectiveChild] = field(default_factory=list)
     pending_child: HistoricalExecutionProtectiveChild | None = None
+    nonurgent_children: list[HistoricalExecutionNonurgentChild] = field(default_factory=list)
+    pending_nonurgent_child: HistoricalExecutionNonurgentChild | None = None
 
 
 @dataclass(frozen=True)
@@ -1423,6 +1491,25 @@ class _Child:
 
     record: HistoricalExecutionProtectiveChild
     requested: Fraction
+
+
+@dataclass(frozen=True)
+class _NonurgentChild:
+    """A sealed nonurgent child (schedule v10), the EXACT quantity it requests and its exact decision mid."""
+
+    record: HistoricalExecutionNonurgentChild
+    requested: Fraction
+    decision_mid: Fraction
+
+
+@dataclass
+class _NonurgentState:
+    """The nonurgent derivation gates of one excursion's position schedule (schedule v10), never reset inside it."""
+
+    protection_sequence: int
+    resume_at: int | None = None  # a refused, book-rejected or bookless derivation recurs at or after this instant
+    pause_until: int | None = None  # the end of the latest impact pause [t_f, t_f + 300 s)
+    impact_unproven: bool = False  # a verified nonzero fill without a valid measurement: no later derivation
 
 
 @dataclass
@@ -1498,8 +1585,14 @@ def _value(record: HistoricalPitRecord, name: str) -> Fraction:
     return Fraction(next(item.value for item in record.values if item.name == name))
 
 
-# Every order the one fill model executes: a decision intent, a v1 protective attempt or a schedule v6 flatten child.
-_Order = HistoricalExecutionIntent | HistoricalExecutionProtectiveAttempt | HistoricalExecutionProtectiveChild
+# Every order the one fill model executes: a decision intent, a v1 protective attempt, a schedule v6 flatten child or a
+# schedule v10 nonurgent child.
+_Order = (
+    HistoricalExecutionIntent
+    | HistoricalExecutionProtectiveAttempt
+    | HistoricalExecutionProtectiveChild
+    | HistoricalExecutionNonurgentChild
+)
 # A child the fill model rejects for one of these book reasons found no admissible book: the next child is derived at the
 # first admissible instant at least 30 seconds later (PRDV4 §1.19 Position Closure Protocol item 4).
 _FLATTEN_BOOK_REJECTIONS = frozenset(
@@ -1510,6 +1603,11 @@ _FLATTEN_RETRY_NS = 30_000_000_000
 
 class _Simulation:
     """One deterministic pass over the canonical event order. Raises ``_EconomicFailure`` on a data-driven FAIL."""
+
+    # Nonurgent children (S1_PROTECTIVE_NONURGENT_UNIFIED_CONSTRUCTION_V1): only a governed re-run under schedule v10
+    # declares nonurgent triggers (its own __init__ is the one assignment site); without them every method below that
+    # reads them is inert.
+    nonurgent_triggers: tuple[HistoricalExecutionNonurgentTrigger, ...] = ()
 
     def __init__(
         self,
@@ -1615,6 +1713,11 @@ class _Simulation:
         self.flatten_fills: dict[int, tuple[_Child, _Book]] = {}
         self.child_sequence = 0
         self.child_resume_at: int | None = None  # the earliest instant a refused or book-rejected child may recur
+        # Nonurgent children: the per-run state (the declared triggers are the class default above, or schedule v10's).
+        self.nonurgent_fills: dict[int, tuple[_NonurgentChild, _Book]] = {}
+        self.nonurgent_sequence = 0
+        self.nonurgent_state: _NonurgentState | None = None
+        self.nonurgent_next: tuple[int, int] | None = None
         # Information-time admission and the governed decision portfolio (S1_NO_TRADE_NATIVE_MEASUREMENT_CLOSURE_V1): a
         # governed re-run under schedule v4 only. The snapshots are recorded only when such a re-run asks for them, and
         # neither is ever part of a ledger.
@@ -1808,6 +1911,12 @@ class _Simulation:
                 order.child_id,
                 order.child_digest,
                 order.flatten_authority_digest,
+            )
+        elif type(order) is HistoricalExecutionNonurgentChild:  # its decision is the authenticated decision book
+            intent_id, intent_digest, decision_digest = (
+                order.child_id,
+                order.child_digest,
+                order.decision_book_record_digest,
             )
         else:
             intent_id, intent_digest, decision_digest = order.intent_id, order.intent_digest, order.decision_digest  # type: ignore[union-attr]
@@ -2216,6 +2325,13 @@ class _Simulation:
             self._issue_attempt(protection, obligation, time_ns)
         if self.flatten_windows:  # schedule v6 only: a flatten child comes after every v1 rule of the instant
             self._flatten_step(time_ns)
+        if self.nonurgent_triggers:  # schedule v10 only: a nonurgent child comes after every v1 and flatten rule
+            self._nonurgent_step(time_ns)
+
+    def _nonurgent_step(self, time_ns: int) -> None:
+        """Schedule v10's nonurgent child derivation at ``time_ns`` (inert without declared nonurgent triggers)."""
+
+        return None
 
     # -- flatten children (schedule v6); inert without a declared flatten window --
 
@@ -2326,6 +2442,63 @@ class _Simulation:
         # attempted here under v1's own window and book rules; a remainder after a partial fill follows the same order.
         self._protective_step(book.visibility)
 
+    def _execute_nonurgent(self, child: _NonurgentChild, book: _Book) -> None:
+        """Schedule v10: one nonurgent child through the one fill model, close-only, with DEC-1 authority at its fill.
+
+        A verified nonzero fill is measured against the child's decision mid (HC-11f): an exact impact strictly above 1/100
+        blocks every nonurgent derivation over ``[t_f, t_f + 300 s)`` (PE-1), and a fill whose impact cannot be measured
+        blocks every later one. A governed refusal at the fill recurs at the next protective window, a book rejection at
+        the first book instant at least 30 seconds later (§1.19 item 4). The resolution frees the in-flight slot, so every
+        v1 rule of the instant runs before any further child, in the equal-instant order.
+        """
+
+        reason = self._fill_core(
+            child.record,
+            child.requested,
+            book,
+            admission=lambda price, filled, visibility: self._protective_fill_admission(visibility),
+            close_only=True,
+        )
+        self.attempt_in_flight = False
+        if self.position.quantity == 0:  # the child closed the position (its protection is finalized)
+            return
+        state = self.nonurgent_state
+        if state is None:  # pragma: no cover - a nonurgent child is derived only on a schedule's state
+            raise _EconomicFailure("nonurgent_state_inconsistent")
+        if not reason:
+            fill = next(item for item in reversed(self.ledgers.fills) if item.intent_id == child.record.child_id)
+            measure = historical_execution_nonurgent_impact(
+                fill_vwap=Fraction(fill.fill_price),  # type: ignore[arg-type]
+                decision_mid=child.decision_mid,
+            )
+            if measure is None:  # pragma: no cover - an admissible decision book and an executed fill are positive
+                state.impact_unproven = True
+            elif measure > HISTORICAL_EXECUTION_NONURGENT_IMPACT_THRESHOLD:
+                state.pause_until = _wire_int(
+                    book.visibility + HISTORICAL_EXECUTION_NONURGENT_IMPACT_PAUSE_NS, "nonurgent_pause_end_ns"
+                )
+        elif reason.startswith(_GOVERNED_REASON_PREFIX):
+            state.resume_at = self._nonurgent_resume_after_refusal(book.visibility)
+        elif reason in _FLATTEN_BOOK_REJECTIONS:
+            state.resume_at = _wire_int(book.visibility + HISTORICAL_EXECUTION_NONURGENT_RETRY_NS, "nonurgent_retry_ns")
+        self._protective_step(book.visibility)
+
+    def _nonurgent_resume_after_refusal(self, time_ns: int) -> int:
+        """The instant a governed nonurgent refusal recurs: the next protective window start, else never in this run."""
+
+        start = self._next_protective_window_start(time_ns)
+        return start if start is not None and start < self.end_ns else self.end_ns
+
+    def _position_after(self, time_ns: int) -> Fraction:
+        """The signed position after every fill at or before ``time_ns`` (the transitions so far)."""
+
+        quantity = Fraction(0)
+        for item in self.ledgers.transitions:
+            if item.time_ns > time_ns:
+                break
+            quantity = Fraction(item.post_quantity)
+        return quantity
+
     def _issue_attempt(self, protection: _Protection, obligation: _Obligation, time_ns: int) -> None:
         quantity = self.position.quantity
         if quantity == 0 or _sign(quantity) != protection.sign:
@@ -2374,7 +2547,10 @@ class _Simulation:
             self._push_protective(start, protection.sequence)
 
     def _select_protective_book(
-        self, attempt: HistoricalExecutionProtectiveAttempt | HistoricalExecutionProtectiveChild
+        self,
+        attempt: HistoricalExecutionProtectiveAttempt
+        | HistoricalExecutionProtectiveChild
+        | HistoricalExecutionNonurgentChild,
     ) -> tuple[_Book | None, str]:
         """The first eligible book of a standing close-only attempt or flatten child: no decision-staleness expiry
         applies to it."""
@@ -2855,6 +3031,9 @@ class _Simulation:
                 elif index in self.flatten_fills:
                     child, book = self.flatten_fills.pop(index)
                     self._execute_child(child, book)
+                elif index in self.nonurgent_fills:
+                    nonurgent, book = self.nonurgent_fills.pop(index)
+                    self._execute_nonurgent(nonurgent, book)
                 else:
                     attempt, book = self.protective_fills.pop(index)
                     self._execute_protective(attempt, book)
@@ -3560,40 +3739,295 @@ _KELLY_SCHEDULE_SCHEMA_VERSION = HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_S
 # (S1_TEMPORAL_AUTHORITY_UNIFIED_CONSTRUCTION_V1, module docstring); its re-run's outcome is v4.
 HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION = "historical-execution-admission-schedule.v9"
 _INCUBATION_SCHEDULE_SCHEMA_VERSION = HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION
-_KELLY_FIT_SCHEDULES = (_KELLY_SCHEDULE_SCHEMA_VERSION, _INCUBATION_SCHEDULE_SCHEMA_VERSION)
+# Schedule v10 and outcome v5: the v9 schedule with the declared nonurgent triggers and participation facts, whose re-run
+# derives the nonurgent v2 protective children (S1_PROTECTIVE_NONURGENT_UNIFIED_CONSTRUCTION_V1, module docstring).
+HISTORICAL_EXECUTION_NONURGENT_ADMISSION_SCHEDULE_SCHEMA_VERSION = "historical-execution-admission-schedule.v10"
+_NONURGENT_SCHEDULE_SCHEMA_VERSION = HISTORICAL_EXECUTION_NONURGENT_ADMISSION_SCHEDULE_SCHEMA_VERSION
+HISTORICAL_EXECUTION_NONURGENT_GOVERNED_PAPER_OUTCOME_SCHEMA_VERSION = "historical-execution-governed-paper-outcome.v5"
+_NONURGENT_GOVERNED_SCHEMA_VERSION = HISTORICAL_EXECUTION_NONURGENT_GOVERNED_PAPER_OUTCOME_SCHEMA_VERSION
+# The schedules carrying the incubation fields: schedule v9 and, on top of it, schedule v10.
+HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS = (
+    _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+    _NONURGENT_SCHEDULE_SCHEMA_VERSION,
+)
+_INCUBATION_SCHEDULES = HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS
+_KELLY_FIT_SCHEDULES = (_KELLY_SCHEDULE_SCHEMA_VERSION, *_INCUBATION_SCHEDULES)
 _INFORMATION_TIME_SCHEDULES = (
     _INFORMATION_TIME_SCHEDULE_SCHEMA_VERSION,
     _SIZING_SCHEDULE_SCHEMA_VERSION,
     _PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSION,
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
-    _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+    *_INCUBATION_SCHEDULES,
 )
-# The schedules carrying the declared fill-time sizing bounds: schedule v5 and, on top of it, schedules v6 to v9.
+# The schedules carrying the declared fill-time sizing bounds: schedule v5 and, on top of it, schedules v6 to v10.
 HISTORICAL_EXECUTION_SIZING_BOUND_SCHEDULE_SCHEMA_VERSIONS = (
     _SIZING_SCHEDULE_SCHEMA_VERSION,
     _PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSION,
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
-    _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+    *_INCUBATION_SCHEDULES,
 )
 _SIZING_BOUND_SCHEDULES = HISTORICAL_EXECUTION_SIZING_BOUND_SCHEDULE_SCHEMA_VERSIONS
-# The schedules carrying the declared protective-ledger bounds (exposure halt, flatten windows): schedule v6 to v9.
+# The schedules carrying the declared protective-ledger bounds (exposure halt, flatten windows): schedule v6 to v10.
 HISTORICAL_EXECUTION_PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSIONS = (
     _PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSION,
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
-    _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+    *_INCUBATION_SCHEDULES,
 )
 _PROTECTIVE_LEDGER_SCHEDULES = HISTORICAL_EXECUTION_PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSIONS
 # The schedules carrying the declared CVaR bounds and the FCD-01 R-5 stop-risk bound: schedule v7 and, on top of it, v8
-# and v9.
+# to v10.
 HISTORICAL_EXECUTION_RISK_BOUND_SCHEDULE_SCHEMA_VERSIONS = (
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
-    _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+    *_INCUBATION_SCHEDULES,
 )
 _RISK_BOUND_SCHEDULES = HISTORICAL_EXECUTION_RISK_BOUND_SCHEDULE_SCHEMA_VERSIONS
+# PRDV4 §1.19 Position Closure Protocol items 2 and 3, §1.14, §7.8, §1.17 Dimension 3 and §9.3, applied by the adopted
+# HC-11c, HC-11f, HD-04 and PE-1 methods (s1_protective_nonurgent_method_doctrine_adoption_v1 and
+# s1_hd04_pe1_method_doctrine_adoption_v1): never values chosen here. r(t) is 1/50 for a proven applicable non-CRISIS
+# liquidity state and 1/100 for CRISIS or an unknown regime; P-B applies when ANCHOR_Q0 > ADV / 20 (strict); A_ADV
+# accrues per 86,400 s; an impact strictly above 1/100 blocks derivation over [t_f, t_f + 300 s).
+HISTORICAL_EXECUTION_NONURGENT_NORMAL_RATE = Fraction(1, 50)
+HISTORICAL_EXECUTION_NONURGENT_REDUCED_RATE = Fraction(1, 100)
+HISTORICAL_EXECUTION_NONURGENT_LARGE_ORDER_DIVISOR = 20
+HISTORICAL_EXECUTION_NONURGENT_ADV_DAY_NS = 86_400_000_000_000
+HISTORICAL_EXECUTION_NONURGENT_IMPACT_THRESHOLD = Fraction(1, 100)
+HISTORICAL_EXECUTION_NONURGENT_IMPACT_PAUSE_NS = 300_000_000_000
+# PRDV4 §1.19 Position Closure Protocol item 4: after a missing admissible book, the first admissible instant at least
+# 30 seconds later.
+HISTORICAL_EXECUTION_NONURGENT_RETRY_NS = 30_000_000_000
+
+
+class HistoricalExecutionLiquidityState(str, Enum):
+    """The §1.17 Dimension 3 liquidity regime a participation rate reads. No producer exists on the governed path, so
+    every engine and verifier reading is UNKNOWN (r(t) = 1/100); the others exist for the exact rule only."""
+
+    DEEP = "DEEP"
+    NORMAL = "NORMAL"
+    THIN = "THIN"
+    CRISIS = "CRISIS"
+    UNKNOWN = "UNKNOWN"
+
+
+def historical_execution_nonurgent_rate(state: HistoricalExecutionLiquidityState) -> Fraction:
+    """HD-04 A5: r(t) = 1/50 for a proven applicable non-CRISIS liquidity state, 1/100 for CRISIS or an unknown regime.
+
+    A state that is not exactly a ``HistoricalExecutionLiquidityState`` is unknown. Pure.
+    """
+
+    if type(state) is HistoricalExecutionLiquidityState and state in (
+        HistoricalExecutionLiquidityState.DEEP,
+        HistoricalExecutionLiquidityState.NORMAL,
+        HistoricalExecutionLiquidityState.THIN,
+    ):
+        return HISTORICAL_EXECUTION_NONURGENT_NORMAL_RATE
+    return HISTORICAL_EXECUTION_NONURGENT_REDUCED_RATE
+
+
+def historical_execution_nonurgent_target(
+    *, anchor_quantity: Fraction, anchor_ns: int, deadline_ns: int, time_ns: int
+) -> Fraction:
+    """HC-11c: TARGET(t) = Q0 x min(1, max(0, (t - t0) / (D(t) - t0))) when D(t) > t0, otherwise Q0 (exact). Pure."""
+
+    if deadline_ns > anchor_ns:
+        ratio = Fraction(time_ns - anchor_ns, deadline_ns - anchor_ns)
+        return anchor_quantity * min(Fraction(1), max(Fraction(0), ratio))
+    return anchor_quantity
+
+
+def historical_execution_nonurgent_impact(*, fill_vwap: Fraction, decision_mid: Fraction) -> Fraction | None:
+    """HC-11f: m = abs(fill VWAP - decision mid) / decision mid (exact), or None when either is not a positive exact
+    rational (the measurement is then unproven, never zero). Pure."""
+
+    if type(fill_vwap) is not Fraction or type(decision_mid) is not Fraction or fill_vwap <= 0 or decision_mid <= 0:
+        return None
+    return abs(fill_vwap - decision_mid) / decision_mid
+
+
+def _participation_covered(
+    coverage: Sequence[HistoricalExecutionParticipationCoverage],
+    start_ns: int,
+    end_ns: int,
+    known: Callable[[int], bool],
+) -> bool:
+    """Whether the union of the coverage intervals known under ``known`` covers ``[start_ns, end_ns)``."""
+
+    if end_ns <= start_ns:
+        return True
+    reach = start_ns
+    for item in coverage:  # ordered by interval start
+        if not known(item.known_from_ns) or item.interval_end_ns <= reach:
+            continue
+        if item.interval_start_ns > reach:
+            return False
+        reach = item.interval_end_ns
+        if reach >= end_ns:
+            return True
+    return reach >= end_ns
+
+
+def historical_execution_participation_adv(
+    bounds: HistoricalExecutionParticipationBounds, *, anchor_ns: int
+) -> tuple[Fraction | None, str]:
+    """HD-04 A2: the frozen ADV of a schedule anchored at ``anchor_ns``, or None with the reason it is not established.
+
+    The window is the N consecutive completed UTC days immediately before the anchor's UTC day. Every fact counts only
+    when known strictly before the anchor: the union of the daily source's coverage must cover the whole window, no
+    fault may lie in it, and ADV = the sum of the unique trade quantities executed in it / N must be strictly positive. A
+    verified zero-volume day counts as zero; an uncovered or faulty day is never zero and never replaced. Pure.
+    """
+
+    if bounds.admitted_from_ns >= anchor_ns:
+        return None, "participation_not_admitted_before_the_anchor"
+    day = HISTORICAL_EXECUTION_NONURGENT_ADV_DAY_NS
+    end = anchor_ns - anchor_ns % day
+    start = end - bounds.adv_window_days * day
+    if start < 0:
+        return None, "adv_window_before_the_epoch"
+
+    def known(instant: int) -> bool:
+        return instant < anchor_ns
+
+    source = bounds.daily
+    if not _participation_covered(source.coverage, start, end, known):
+        return None, "adv_coverage_or_finality_unproven"
+    if any(start <= item.execution_time_ns < end and known(item.known_from_ns) for item in source.faults):
+        return None, "adv_source_fault"
+    total = sum(
+        (
+            Fraction(item.quantity)
+            for item in source.trades
+            if start <= item.execution_time_ns < end and known(item.known_from_ns)
+        ),
+        Fraction(0),
+    )
+    adv = total / bounds.adv_window_days
+    if adv <= 0:
+        return None, "adv_not_positive"
+    return adv, ""
+
+
+def historical_execution_participation_volume(
+    bounds: HistoricalExecutionParticipationBounds, *, anchor_ns: int, time_ns: int
+) -> tuple[Fraction | None, str]:
+    """HD-04 A3: V_market(t), the unique verified trade quantity executed in ``[anchor_ns, time_ns)`` and known at the
+    decision knowledge coordinate ``time_ns``, or None with the reason it is not complete.
+
+    The real-time source's coverage known at ``time_ns`` must cover the whole interval and no fault known then may lie
+    in it; a later-visible trade, a simulated protective fill and an observed lower bound never count. Pure.
+    """
+
+    if bounds.admitted_from_ns >= anchor_ns:
+        return None, "participation_not_admitted_before_the_anchor"
+    if time_ns <= anchor_ns:
+        return Fraction(0), ""
+
+    def known(instant: int) -> bool:
+        return instant <= time_ns
+
+    source = bounds.market
+    if not _participation_covered(source.coverage, anchor_ns, time_ns, known):
+        return None, "market_volume_coverage_unproven"
+    if any(anchor_ns <= item.execution_time_ns < time_ns and known(item.known_from_ns) for item in source.faults):
+        return None, "market_volume_source_fault"
+    total = sum(
+        (
+            Fraction(item.quantity)
+            for item in source.trades
+            if anchor_ns <= item.execution_time_ns < time_ns and known(item.known_from_ns)
+        ),
+        Fraction(0),
+    )
+    return total, ""
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionParticipationReading:
+    """One exact HD-04 participation reading of a nonurgent derivation at one instant (in memory only).
+
+    Native quantities are in the instrument-native unit; ``remaining`` is the minimum of the applicable R_j converted
+    back to engine quantity (None when no participation cap applies). ``reason`` is empty when the reading is proven and
+    otherwise names why no nonurgent derivation may follow (CAP_UNPROVEN).
+    """
+
+    reason: str
+    adv: Fraction | None
+    real_time_cap_applies: bool | None
+    adv_cap_applies: bool
+    market_volume: Fraction | None
+    rate: Fraction
+    allowance_adv: Fraction | None
+    allowance_real_time: Fraction | None
+    consumed: Fraction
+    remaining: Fraction | None
+
+
+def historical_execution_participation_reading(  # noqa: PLR0913 - the exact inputs of one HD-04 reading
+    bounds: HistoricalExecutionParticipationBounds | None,
+    *,
+    anchor_ns: int,
+    anchor_quantity: Fraction,
+    time_ns: int,
+    adv_cap_applies: bool,
+    consumed: Fraction,
+    state: HistoricalExecutionLiquidityState = HistoricalExecutionLiquidityState.UNKNOWN,
+) -> HistoricalExecutionParticipationReading:
+    """HD-04 A4-A6 at ``time_ns`` on the schedule anchored at ``anchor_ns`` with ``anchor_quantity`` (engine quantity).
+
+    ``adv_cap_applies`` is whether an open KS3_CLOSE obligation needs the KS-3 cap (P-A); P-B applies exactly when the
+    immutable ANCHOR_Q0, in the native unit, is strictly above ADV / 20, which needs ADV, so an unproven ADV leaves the
+    applicability unproven. A_ADV(t) = r(t) x ADV x (t - t0) / 86,400 s, A_RT(t) = r(t) x V_market(t), and for each
+    applicable cap R_j = max(0, A_j - F) with ``consumed`` = F(t) (engine quantity). Exact; pure.
+    """
+
+    rate = historical_execution_nonurgent_rate(state)
+
+    def unproven(
+        reason: str, adv: Fraction | None = None, applies: bool | None = None
+    ) -> HistoricalExecutionParticipationReading:
+        return HistoricalExecutionParticipationReading(
+            reason, adv, applies, adv_cap_applies, None, rate, None, None, consumed, None
+        )
+
+    if bounds is None:
+        return unproven("participation_not_admitted")
+    conversion = Fraction(bounds.native_per_engine_quantity)
+    adv, reason = historical_execution_participation_adv(bounds, anchor_ns=anchor_ns)
+    if adv is None:
+        return unproven(reason)
+    real_time = anchor_quantity * conversion > adv / HISTORICAL_EXECUTION_NONURGENT_LARGE_ORDER_DIVISOR
+    volume: Fraction | None = None
+    if real_time:
+        volume, reason = historical_execution_participation_volume(bounds, anchor_ns=anchor_ns, time_ns=time_ns)
+        if volume is None:
+            return unproven(reason, adv, real_time)
+    used = consumed * conversion
+    allowance_adv = (
+        rate * adv * Fraction(time_ns - anchor_ns, HISTORICAL_EXECUTION_NONURGENT_ADV_DAY_NS)
+        if adv_cap_applies
+        else None
+    )
+    allowance_real_time = None if volume is None else rate * volume
+    remaining_native = [
+        max(Fraction(0), item - used) for item in (allowance_adv, allowance_real_time) if item is not None
+    ]
+    return HistoricalExecutionParticipationReading(
+        "",
+        adv,
+        real_time,
+        adv_cap_applies,
+        volume,
+        rate,
+        allowance_adv,
+        allowance_real_time,
+        consumed,
+        min(remaining_native) / conversion if remaining_native else None,
+    )
+
+
 # Decision packet r1 item 1.6 (W_INC): an incubation-basis fill's post-fill exposure above 8% of the publication-visible
 # candidate equity is refused (schedule v9; equality admitted).
 HISTORICAL_EXECUTION_INCUBATION_EXPOSURE_CAP = Fraction(8, 100)
@@ -3745,6 +4179,94 @@ class HistoricalExecutionIncubationWindow:
     window_end_ns: int
 
 
+class HistoricalExecutionNonurgentTriggerKind(str, Enum):
+    """The two nonurgent v2 trigger kinds, in the equal-instant order of the protective ledger (KS-3 before SS-3)."""
+
+    KS3_CLOSE = "KS3_CLOSE"
+    SS3_CLOSE = "SS3_CLOSE"
+
+
+# The S1 deadlines (companion §6.2; S1 is INTRADAY, CL2-9): KS-3 at its instant + 30 minutes, SS-3 + 15 minutes.
+HISTORICAL_EXECUTION_NONURGENT_DEADLINE_NS: dict[HistoricalExecutionNonurgentTriggerKind, int] = {
+    HistoricalExecutionNonurgentTriggerKind.KS3_CLOSE: 30 * 60_000_000_000,
+    HistoricalExecutionNonurgentTriggerKind.SS3_CLOSE: 15 * 60_000_000_000,
+}
+_NONURGENT_KIND_ORDER = {kind: index for index, kind in enumerate(HistoricalExecutionNonurgentTriggerKind)}
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionNonurgentTrigger:
+    """One declared nonurgent v2 trigger (schema v10 only): its instant, kind and proof digest.
+
+    The engine never proves a trigger: a governed re-run declares the triggers its own evaluation proves, and the
+    protective ledger re-derives them from the same re-run's kill-switch ladder and system-state readings. A KS3_CLOSE
+    applies to the position open at its instant, or from the instant a later position opens (KS-3 is absorbing); an
+    SS3_CLOSE applies to the position open at its instant.
+    """
+
+    trigger_time_ns: int
+    trigger_kind: HistoricalExecutionNonurgentTriggerKind
+    proof_digest: str
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionParticipationTrade:
+    """One unique verified market trade of an admitted participation source (schema v10): its execution instant, the
+    instant from which it is known and its exact positive quantity in the instrument-native unit."""
+
+    execution_time_ns: int
+    known_from_ns: int
+    quantity: str
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionParticipationCoverage:
+    """Positive completeness and finality evidence of the execution interval ``[interval_start_ns, interval_end_ns)``,
+    known from ``known_from_ns`` (schema v10)."""
+
+    interval_start_ns: int
+    interval_end_ns: int
+    known_from_ns: int
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionParticipationFault:
+    """An unresolved source fault known from ``known_from_ns`` (schema v10): a conflicting trade identity, or a trade
+    published after the coverage of its own execution instant. From that instant no reading over an execution interval
+    containing ``execution_time_ns`` is proven."""
+
+    execution_time_ns: int
+    known_from_ns: int
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionParticipationSource:
+    """The neutral facts of one admitted participation source (schema v10): unique trades ordered by (execution,
+    knowledge, quantity), coverage ordered by (start, end, knowledge) and faults ordered by (execution, knowledge)."""
+
+    trades: tuple[HistoricalExecutionParticipationTrade, ...]
+    coverage: tuple[HistoricalExecutionParticipationCoverage, ...]
+    faults: tuple[HistoricalExecutionParticipationFault, ...]
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionParticipationBounds:
+    """The declared HD-04 participation facts of schedule v10 (facts of the sealed inputs alone).
+
+    ``admitted_from_ns`` is the latest approval instant of the participation policy, the instrument specification and
+    both sources: a schedule anchored at or before it has no anchor-time reading. ``adv_window_days`` is the approved
+    policy's N, ``native_per_engine_quantity`` the authenticated exact conversion (instrument-native quantity per engine
+    quantity), ``daily`` the trade-history source of the frozen ADV and ``market`` the real-time trade source of
+    ``V_market``.
+    """
+
+    admitted_from_ns: int
+    adv_window_days: int
+    native_per_engine_quantity: str
+    daily: HistoricalExecutionParticipationSource
+    market: HistoricalExecutionParticipationSource
+
+
 @dataclass(frozen=True)
 class HistoricalExecutionAdmissionSchedule:
     """One neutral declared admission schedule: ordered, disjoint windows and an optional invalidation instant.
@@ -3760,7 +4282,9 @@ class HistoricalExecutionAdmissionSchedule:
     each at or after the halt), the declared protective-ledger bounds; schema v7 carries them too. Schema v7 is schema v6
     with ``cvar_bounds`` (ordered, disjoint), the declared fill-time CVaR bounds; schemas v8 and v9 carry them too. Schema
     v9 is schema v8 with ``incubation_decision_sequences`` (strictly increasing, none refused), ``incubation_fill_windows``
-    (ordered, disjoint, non-adjacent) and ``incubation_kelly_covered``; no other schema carries them.
+    (ordered, disjoint, non-adjacent) and ``incubation_kelly_covered``; schema v10 carries them too. Schema v10 is schema
+    v9 with ``nonurgent_triggers`` (ordered by instant, kind and proof digest, unique) and ``participation`` (the
+    declared HD-04 participation facts, or None when no participation reading is admitted); no other schema carries them.
     """
 
     schema_version: str
@@ -3777,6 +4301,8 @@ class HistoricalExecutionAdmissionSchedule:
     incubation_decision_sequences: tuple[int, ...] = ()
     incubation_fill_windows: tuple[HistoricalExecutionIncubationWindow, ...] = ()
     incubation_kelly_covered: bool = False
+    nonurgent_triggers: tuple[HistoricalExecutionNonurgentTrigger, ...] = ()
+    participation: HistoricalExecutionParticipationBounds | None = None
 
 
 HISTORICAL_EXECUTION_GOVERNED_PAPER_NON_CLAIM_FLAGS: tuple[tuple[str, bool], ...] = (
@@ -3861,6 +4387,11 @@ class HistoricalExecutionGovernedPaperOutcome:
     child_ledger_digest: str = ""
     pending_protective_child_time_ns: int | None = None
     pending_protective_child_digest: str | None = None
+    # Schema v5 only (a schedule v10 re-run): a v2, v3 or v4 payload carries none of these fields.
+    nonurgent_children: tuple[HistoricalExecutionNonurgentChild, ...] = ()
+    nonurgent_child_ledger_digest: str = ""
+    pending_nonurgent_child_time_ns: int | None = None
+    pending_nonurgent_child_digest: str | None = None
 
 
 HISTORICAL_EXECUTION_GOVERNED_PAPER_DECISION_PORTFOLIO_SCHEMA_VERSION = (
@@ -4055,6 +4586,13 @@ _SCHEDULE_V5_FIELDS = ("exposure_envelopes", "depth_caps")
 _SCHEDULE_V6_FIELDS = ("exposure_halt_from_ns", "flatten_windows")
 _SCHEDULE_V7_FIELDS = ("cvar_bounds",)
 _SCHEDULE_V9_FIELDS = ("incubation_decision_sequences", "incubation_fill_windows", "incubation_kelly_covered")
+_SCHEDULE_V10_FIELDS = ("nonurgent_triggers", "participation")
+_GOVERNED_V5_FIELDS = (
+    "nonurgent_children",
+    "nonurgent_child_ledger_digest",
+    "pending_nonurgent_child_time_ns",
+    "pending_nonurgent_child_digest",
+)
 # Per versioned artifact: the legacy schema versions and the extension fields their legacy payloads never carry.
 _VERSIONED_PAYLOADS: dict[type, tuple[tuple[tuple[str, ...], tuple[str, ...]], ...]] = {
     HistoricalExecutionEconomicsResult: (((_SCHEMA_VERSION,), _RESULT_V2_FIELDS),),
@@ -4095,10 +4633,27 @@ _VERSIONED_PAYLOADS: dict[type, tuple[tuple[tuple[str, ...], tuple[str, ...]], .
             ),
             _SCHEDULE_V9_FIELDS,
         ),
+        (
+            (
+                _SCHEDULE_SCHEMA_VERSION,
+                _PROTECTIVE_SCHEDULE_SCHEMA_VERSION,
+                _INFORMATION_TIME_SCHEDULE_SCHEMA_VERSION,
+                _SIZING_SCHEDULE_SCHEMA_VERSION,
+                _PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSION,
+                _RISK_SCHEDULE_SCHEMA_VERSION,
+                _KELLY_SCHEDULE_SCHEMA_VERSION,
+                _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+            ),
+            _SCHEDULE_V10_FIELDS,
+        ),
     ),
     HistoricalExecutionGovernedPaperOutcome: (
         ((_GOVERNED_SCHEMA_VERSION,), _GOVERNED_V3_FIELDS),
         ((_GOVERNED_SCHEMA_VERSION, _PROTECTIVE_GOVERNED_SCHEMA_VERSION), _GOVERNED_V4_FIELDS),
+        (
+            (_GOVERNED_SCHEMA_VERSION, _PROTECTIVE_GOVERNED_SCHEMA_VERSION, _PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION),
+            _GOVERNED_V5_FIELDS,
+        ),
     ),
 }
 
@@ -4175,6 +4730,235 @@ class _GovernedPaperSimulation(_Simulation):
         self.flatten_starts = [start for start, _, _ in self.flatten_windows]
         for start in self.flatten_starts:
             self._push_protective(start, _CURRENT_PROTECTION)
+        # Schedule v10: the declared nonurgent triggers and participation facts. Each trigger instant opens with one
+        # protective evaluation (inert while the position is FLAT). A nonurgent child is derived only at an authenticated
+        # book instant, on the latest authenticated book visible then (the order-book rule of the visible observations).
+        self.nonurgent_triggers = schedule.nonurgent_triggers
+        self.participation = schedule.participation
+        self.book_instants: list[int] = sorted(set(self.book_visibilities)) if self.nonurgent_triggers else []
+        self.decision_books = (
+            _LatestVisible(
+                arguments["dataset"],  # type: ignore[arg-type]
+                series=arguments["book_series"],  # type: ignore[arg-type]
+                instrument=self.run.instrument,
+            )
+            if self.nonurgent_triggers
+            else None
+        )
+        for trigger in self.nonurgent_triggers:
+            self._push_protective(trigger.trigger_time_ns, _CURRENT_PROTECTION)
+
+    # -- nonurgent children (schedule v10); inert without a declared nonurgent trigger --
+
+    def _nonurgent_opened(
+        self, protection: _Protection, time_ns: int
+    ) -> list[tuple[int, HistoricalExecutionNonurgentTriggerKind]]:
+        """The nonurgent obligations of this excursion opened at or before ``time_ns``, one per kind, by (instant, kind).
+
+        A KS3_CLOSE applies from its instant or, KS-3 being absorbing, from the instant the excursion opened; an
+        SS3_CLOSE applies only at an instant the excursion is open. A repeat of an opened kind opens nothing.
+        """
+
+        opened: dict[HistoricalExecutionNonurgentTriggerKind, int] = {}
+        for trigger in self.nonurgent_triggers:  # ordered by instant, kind and proof digest
+            kind = trigger.trigger_kind
+            start = (
+                max(trigger.trigger_time_ns, protection.opened_at)
+                if kind is HistoricalExecutionNonurgentTriggerKind.KS3_CLOSE
+                else trigger.trigger_time_ns
+            )
+            if start < protection.opened_at or start > time_ns or kind in opened:
+                continue
+            opened[kind] = start
+        return sorted(
+            ((start, kind) for kind, start in opened.items()),
+            key=lambda item: (item[0], _NONURGENT_KIND_ORDER[item[1]]),
+        )
+
+    def _nonurgent_state_of(self, protection: _Protection) -> _NonurgentState:
+        state = self.nonurgent_state
+        if state is None or state.protection_sequence != protection.sequence:
+            state = _NonurgentState(protection.sequence)
+            self.nonurgent_state = state
+        return state
+
+    def _push_nonurgent_next(self, time_ns: int, protection: _Protection) -> None:
+        """Schedule the evaluation of the next authenticated book instant after ``time_ns`` (once per instant)."""
+
+        index = bisect.bisect_right(self.book_instants, time_ns)
+        if index < len(self.book_instants):
+            following = (protection.sequence, self.book_instants[index])
+            if self.nonurgent_next != following:
+                self.nonurgent_next = following
+                self._push_protective(following[1], protection.sequence)
+
+    def _nonurgent_step(self, time_ns: int) -> None:
+        """At most one nonurgent child at ``time_ns``: on an open position schedule with a nonurgent obligation, never once
+        an integrity trigger halts exposure (IR-5), only at an authenticated book instant, with nothing in flight, no v1
+        obligation outstanding, outside the retry and refusal gates and every impact pause, and only when the exact
+        bounds leave a positive quantity on the scale-18 grid."""
+
+        protection = self.protection
+        if protection is None or self.position.quantity == 0 or self._halted(time_ns):
+            return
+        opened = self._nonurgent_opened(protection, time_ns)
+        if not opened:
+            return
+        self._push_nonurgent_next(time_ns, protection)
+        state = self._nonurgent_state_of(protection)
+        index = bisect.bisect_left(self.book_instants, time_ns)
+        if index == len(self.book_instants) or self.book_instants[index] != time_ns:
+            return
+        if self._busy(time_ns) or protection.obligation is not None:
+            return
+        if (
+            state.impact_unproven
+            or (state.resume_at is not None and time_ns < state.resume_at)
+            or (state.pause_until is not None and time_ns < state.pause_until)
+        ):
+            return
+        self._derive_nonurgent(state, opened, time_ns)
+
+    def _derive_nonurgent(
+        self,
+        state: _NonurgentState,
+        opened: list[tuple[int, HistoricalExecutionNonurgentTriggerKind]],
+        time_ns: int,
+    ) -> None:
+        anchor = opened[0][0]
+        anchor_quantity = abs(self._position_after(anchor))
+        closed = Fraction(0)
+        for item in self.ledgers.transitions:
+            if anchor < item.time_ns <= time_ns:
+                if item.transition_kind not in (
+                    HistoricalExecutionTransitionKind.REDUCE,
+                    HistoricalExecutionTransitionKind.CLOSE,
+                ):
+                    return  # an exposure increase after the anchor: the history is inconsistent
+                closed += Fraction(item.closed_quantity)
+        position = abs(self.position.quantity)
+        if anchor_quantity - closed != position:
+            return  # ANCHOR_Q0 - C(t) differs from the verified position
+        deadline = min(start + HISTORICAL_EXECUTION_NONURGENT_DEADLINE_NS[kind] for start, kind in opened)
+        target = historical_execution_nonurgent_target(
+            anchor_quantity=anchor_quantity, anchor_ns=anchor, deadline_ns=deadline, time_ns=time_ns
+        )
+        demand = max(Fraction(0), target - closed)
+        reading = historical_execution_participation_reading(
+            self.participation,
+            anchor_ns=anchor,
+            anchor_quantity=anchor_quantity,
+            time_ns=time_ns,
+            adv_cap_applies=any(kind is HistoricalExecutionNonurgentTriggerKind.KS3_CLOSE for _, kind in opened),
+            consumed=self._child_consumption(anchor, time_ns),
+        )
+        if reading.reason:
+            return  # an applicable cap or its applicability is unproven
+        terms: list[tuple[str, Fraction]] = [("DEMAND", demand), ("REMAINING", position)]
+        if reading.remaining is not None:
+            terms.append(("PARTICIPATION", reading.remaining))
+        if min(value for _, value in terms) <= 0:
+            return
+        book = self._decision_book(time_ns)
+        if book is None:  # no admissible authenticated book: the first book instant at least 30 seconds later
+            state.resume_at = _wire_int(time_ns + HISTORICAL_EXECUTION_NONURGENT_RETRY_NS, "nonurgent_retry_time_ns")
+            return
+        record, mid, depth_cap = book
+        terms.append(("DEPTH", depth_cap))
+        least = min(value for _, value in terms)
+        binding = next(name for name, value in terms if value == least)
+        requested, requested_text = _quantity_on_grid(least, "requested_quantity")
+        if requested <= 0:
+            return
+        quantity = self.position.quantity
+        long_position = quantity > 0
+        sequence = self.nonurgent_sequence
+        self.nonurgent_sequence += 1
+        child = HistoricalExecutionNonurgentChild(
+            child_id=_derived_id("nonurgent_child", self.run_digest, sequence),
+            child_sequence=sequence,
+            attempt_time_ns=time_ns,
+            anchor_time_ns=anchor,
+            anchor_quantity=_amount(anchor_quantity, "anchor_quantity"),
+            decision_book_record_digest=record.record_digest,
+            decision_mid_price=_rational_text(mid, "decision_mid_price"),
+            target_quantity=_rational_text(target, "target_quantity"),
+            closed_quantity=_amount(closed, "closed_quantity"),
+            demand_quantity=_rational_text(demand, "demand_quantity"),
+            remaining_quantity=_amount(position, "remaining_quantity"),
+            participation_allowance=None
+            if reading.remaining is None
+            else _rational_text(reading.remaining, "participation_allowance"),
+            depth_cap_quantity=_amount(depth_cap, "depth_cap_quantity"),
+            binding_term=binding,
+            position_quantity=_amount(quantity, "position_quantity"),
+            requested_quantity=requested_text,
+            action=HistoricalExecutionIntentAction.CLOSE_LONG
+            if long_position
+            else HistoricalExecutionIntentAction.CLOSE_SHORT,
+            side=HistoricalExecutionSide.SELL if long_position else HistoricalExecutionSide.BUY,
+            earliest_execution_time_ns=_wire_int(time_ns + self.latency, "earliest_execution_time_ns"),
+            child_digest="",
+        )
+        sealed: HistoricalExecutionNonurgentChild = _sealed(child, "child_digest")  # type: ignore[assignment]
+        self.ledgers.nonurgent_children.append(sealed)
+        refused = self._protective_admission(time_ns)  # DEC-1: a close-only child needs a protective window
+        if refused is not None:
+            self._fill_record(sealed, outcome=HistoricalExecutionFillOutcome.REJECTED, reason=refused)
+            state.resume_at = self._nonurgent_resume_after_refusal(time_ns)
+            return
+        execution, reason = self._select_protective_book(sealed)
+        self.attempt_in_flight = True  # until its fill resolves, or, without a book before the end, to the end
+        if execution is None:
+            self._unfilled(sealed, reason)
+            self.ledgers.pending_nonurgent_child = sealed
+            return
+        index = self.fill_index
+        self.fill_index += 1
+        self.nonurgent_fills[index] = (_NonurgentChild(sealed, requested, mid), execution)
+        heapq.heappush(self.events, (execution.visibility, _PRIORITY_FILL, index))
+
+    def _decision_book(self, time_ns: int) -> tuple[HistoricalPitRecord, Fraction, Fraction] | None:
+        """The latest authenticated book visible at ``time_ns`` when the fill model's book gates admit it (positive prices
+        and quantities, ask above bid, the governed maximum spread, positive visible depth on the closing side): the
+        record, its exact mid and the fill model's depth cap on that side; otherwise None."""
+
+        record = None if self.decision_books is None else self.decision_books.at(time_ns)
+        if record is None:
+            return None
+        policy = self.policy
+        bid = _value(record, policy.best_bid_price_name)
+        ask = _value(record, policy.best_ask_price_name)
+        bid_quantity = _value(record, policy.best_bid_quantity_name)
+        ask_quantity = _value(record, policy.best_ask_quantity_name)
+        if bid <= 0 or ask <= 0 or bid_quantity < 0 or ask_quantity < 0 or ask <= bid:
+            return None
+        mid = (bid + ask) / 2
+        if (ask - bid) / mid * _BPS > self.max_spread:
+            return None
+        depth = bid_quantity if self.position.quantity > 0 else ask_quantity  # a LONG closes against the bids
+        if depth <= 0:
+            return None
+        return record, mid, _quantity_on_grid(self.depth_cap * depth, "depth_cap_quantity")[0]
+
+    def _child_consumption(self, anchor: int, time_ns: int) -> Fraction:
+        """F(t): every verified v2 child fill quantity (nonurgent and flatten) executed after the anchor, each once."""
+
+        children = {item.child_id for item in self.ledgers.nonurgent_children} | {
+            item.child_id for item in self.ledgers.children
+        }
+        return sum(
+            (
+                Fraction(item.filled_quantity)
+                for item in self.ledgers.fills
+                if item.intent_id in children
+                and item.outcome
+                in (HistoricalExecutionFillOutcome.FILLED, HistoricalExecutionFillOutcome.PARTIALLY_FILLED)
+                and item.execution_time_ns is not None
+                and anchor < item.execution_time_ns <= time_ns
+            ),
+            Fraction(0),
+        )
 
     def _in_protective_window(self, time_ns: int) -> bool:
         index = bisect.bisect_right(self.protective_starts, time_ns) - 1
@@ -4588,6 +5372,7 @@ def canonical_historical_execution_admission_schedule(value: object) -> Historic
         _RISK_SCHEDULE_SCHEMA_VERSION,
         _KELLY_SCHEDULE_SCHEMA_VERSION,
         _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+        _NONURGENT_SCHEDULE_SCHEMA_VERSION,
     ):
         raise _fail("admission_schedule_malformed:schema_version")
     _canonical_protective_windows(value)
@@ -4595,6 +5380,7 @@ def canonical_historical_execution_admission_schedule(value: object) -> Historic
     _canonical_protective_ledger_bounds(value)
     _canonical_risk_bounds(value)
     _canonical_incubation_bounds(value)
+    _canonical_nonurgent_bounds(value)
     _require_text(value.schedule_id, "schedule_id")
     if type(value.windows) is not tuple:
         raise _fail("admission_schedule_malformed:windows")
@@ -4641,7 +5427,7 @@ def _canonical_incubation_bounds(value: HistoricalExecutionAdmissionSchedule) ->
     )
     if type(decisions) is not tuple or type(windows) is not tuple or type(covered) is not bool:
         raise _fail("admission_schedule_malformed:incubation_fields")
-    if value.schema_version != _INCUBATION_SCHEDULE_SCHEMA_VERSION and (decisions or windows or covered):
+    if value.schema_version not in _INCUBATION_SCHEDULES and (decisions or windows or covered):
         raise _fail("admission_schedule_malformed:incubation_fields_need_schema_v9")
     if any(not historical_execution_wire_int_is_valid(item, minimum=0) for item in decisions):
         raise _fail("admission_schedule_malformed:incubation_decision_sequences")
@@ -4661,6 +5447,94 @@ def _canonical_incubation_bounds(value: HistoricalExecutionAdmissionSchedule) ->
         if previous_end is not None and window.window_start_ns <= previous_end:
             raise _fail("admission_schedule_invalid:incubation_fill_windows_not_ordered_disjoint")
         previous_end = window.window_end_ns
+
+
+def _hex64(value: object) -> bool:
+    return type(value) is str and len(value) == 64 and all(char in "0123456789abcdef" for char in value)
+
+
+def _canonical_participation_source(source: object, name: str) -> None:
+    """One neutral participation source: wire-int instants, positive canonical decimal quantities, nonempty coverage
+    intervals and each tuple in its canonical order (trades and faults ordered, coverage ordered and unique)."""
+
+    if (
+        type(source) is not HistoricalExecutionParticipationSource
+        or type(source.trades) is not tuple
+        or type(source.coverage) is not tuple
+        or type(source.faults) is not tuple
+    ):
+        raise _fail(f"admission_schedule_malformed:participation_{name}")
+    trades: list[tuple[int, int, Fraction]] = []
+    for trade in source.trades:
+        if type(trade) is not HistoricalExecutionParticipationTrade:
+            raise _fail(f"admission_schedule_malformed:participation_{name}_trade")
+        for field_name in ("execution_time_ns", "known_from_ns"):
+            if not historical_execution_wire_int_is_valid(getattr(trade, field_name), minimum=0):
+                raise _fail(f"admission_schedule_malformed:participation_{name}_trade_{field_name}")
+        if not historical_execution_decimal_is_canonical(trade.quantity) or Fraction(trade.quantity) <= 0:
+            raise _fail(f"admission_schedule_malformed:participation_{name}_trade_quantity")
+        trades.append((trade.execution_time_ns, trade.known_from_ns, Fraction(trade.quantity)))
+    if any(later < earlier for earlier, later in zip(trades, trades[1:], strict=False)):
+        raise _fail(f"admission_schedule_invalid:participation_{name}_trades_not_ordered")
+    coverage: list[tuple[int, int, int]] = []
+    for item in source.coverage:
+        if type(item) is not HistoricalExecutionParticipationCoverage:
+            raise _fail(f"admission_schedule_malformed:participation_{name}_coverage")
+        for field_name in ("interval_start_ns", "interval_end_ns", "known_from_ns"):
+            if not historical_execution_wire_int_is_valid(getattr(item, field_name), minimum=0):
+                raise _fail(f"admission_schedule_malformed:participation_{name}_coverage_{field_name}")
+        if item.interval_end_ns <= item.interval_start_ns:
+            raise _fail(f"admission_schedule_invalid:participation_{name}_coverage_empty")
+        coverage.append((item.interval_start_ns, item.interval_end_ns, item.known_from_ns))
+    if any(later <= earlier for earlier, later in zip(coverage, coverage[1:], strict=False)):
+        raise _fail(f"admission_schedule_invalid:participation_{name}_coverage_not_ordered_unique")
+    faults: list[tuple[int, int]] = []
+    for fault in source.faults:
+        if type(fault) is not HistoricalExecutionParticipationFault:
+            raise _fail(f"admission_schedule_malformed:participation_{name}_fault")
+        for field_name in ("execution_time_ns", "known_from_ns"):
+            if not historical_execution_wire_int_is_valid(getattr(fault, field_name), minimum=0):
+                raise _fail(f"admission_schedule_malformed:participation_{name}_fault_{field_name}")
+        faults.append((fault.execution_time_ns, fault.known_from_ns))
+    if any(later <= earlier for earlier, later in zip(faults, faults[1:], strict=False)):
+        raise _fail(f"admission_schedule_invalid:participation_{name}_faults_not_ordered_unique")
+
+
+def _canonical_nonurgent_bounds(value: HistoricalExecutionAdmissionSchedule) -> None:
+    """Schema v10's nonurgent triggers (ordered by instant, kind and proof digest, unique) and participation facts (None,
+    or a positive window, a positive exact conversion and two canonical sources); none on another schema."""
+
+    triggers, participation = value.nonurgent_triggers, value.participation
+    if type(triggers) is not tuple:
+        raise _fail("admission_schedule_malformed:nonurgent_triggers")
+    if value.schema_version != _NONURGENT_SCHEDULE_SCHEMA_VERSION and (triggers or participation is not None):
+        raise _fail("admission_schedule_malformed:nonurgent_fields_need_schema_v10")
+    keys: list[tuple[int, int, str]] = []
+    for trigger in triggers:
+        if (
+            type(trigger) is not HistoricalExecutionNonurgentTrigger
+            or type(trigger.trigger_kind) is not HistoricalExecutionNonurgentTriggerKind
+            or not historical_execution_wire_int_is_valid(trigger.trigger_time_ns, minimum=0)
+            or not _hex64(trigger.proof_digest)
+        ):
+            raise _fail("admission_schedule_malformed:nonurgent_trigger")
+        keys.append((trigger.trigger_time_ns, _NONURGENT_KIND_ORDER[trigger.trigger_kind], trigger.proof_digest))
+    if any(later <= earlier for earlier, later in zip(keys, keys[1:], strict=False)):
+        raise _fail("admission_schedule_invalid:nonurgent_triggers_not_ordered_unique")
+    if participation is None:
+        return
+    if type(participation) is not HistoricalExecutionParticipationBounds:
+        raise _fail("admission_schedule_malformed:participation")
+    if not historical_execution_wire_int_is_valid(participation.admitted_from_ns, minimum=0):
+        raise _fail("admission_schedule_malformed:participation_admitted_from_ns")
+    if not historical_execution_wire_int_is_valid(participation.adv_window_days, minimum=1):
+        raise _fail("admission_schedule_malformed:participation_adv_window_days")
+    conversion = participation.native_per_engine_quantity
+    _canonical_rational(conversion, "native_per_engine_quantity", at_most_one=False)
+    if Fraction(conversion) <= 0:
+        raise _fail("admission_schedule_malformed:native_per_engine_quantity")
+    _canonical_participation_source(participation.daily, "daily")
+    _canonical_participation_source(participation.market, "market")
 
 
 def _canonical_protective_windows(value: HistoricalExecutionAdmissionSchedule) -> None:
@@ -4784,6 +5658,7 @@ def _governed_outcome(
     reasons: Sequence[str],
     protective: bool,
     ledger: bool = False,
+    nonurgent: bool = False,
 ) -> HistoricalExecutionGovernedPaperOutcome:
     refused = tuple(
         item.fill_digest
@@ -4811,8 +5686,18 @@ def _governed_outcome(
             pending_protective_child_time_ns=None if child is None else child.attempt_time_ns,
             pending_protective_child_digest=None if child is None else child.child_digest,
         )
+    if nonurgent:  # schedule v10 (on top of schedule v6's flatten children): the nonurgent children
+        pending_nonurgent = ledgers.pending_nonurgent_child
+        extension.update(
+            nonurgent_children=tuple(ledgers.nonurgent_children),
+            nonurgent_child_ledger_digest=_ledger_digest(ledgers.nonurgent_children),
+            pending_nonurgent_child_time_ns=None if pending_nonurgent is None else pending_nonurgent.attempt_time_ns,
+            pending_nonurgent_child_digest=None if pending_nonurgent is None else pending_nonurgent.child_digest,
+        )
     seed = HistoricalExecutionGovernedPaperOutcome(
-        schema_version=_PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION
+        schema_version=_NONURGENT_GOVERNED_SCHEMA_VERSION
+        if nonurgent
+        else _PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION
         if ledger
         else _PROTECTIVE_GOVERNED_SCHEMA_VERSION
         if protective
@@ -4905,6 +5790,7 @@ def _governed_run(
     ):
         raise _fail("admission_schedule_outside_evaluation_window")
     ledger = schedule.schema_version in _PROTECTIVE_LEDGER_SCHEDULES  # outcome v4: the flatten children
+    nonurgent = schedule.schema_version == _NONURGENT_SCHEDULE_SCHEMA_VERSION  # outcome v5: the nonurgent children
     try:
         simulation = _GovernedPaperSimulation(
             schedule=schedule,
@@ -4930,6 +5816,7 @@ def _governed_run(
             reasons=(_reason(failure.code),),
             protective=protective,
             ledger=ledger,
+            nonurgent=nonurgent,
         )
         return failed, (), (), (), ()
     outcome = _governed_outcome(
@@ -4941,6 +5828,7 @@ def _governed_run(
         reasons=(),
         protective=protective,
         ledger=ledger,
+        nonurgent=nonurgent,
     )
     # a close outside every event (none occurs) has no phase: its absence misaligns the closes, which then prove nothing
     return (
@@ -5081,6 +5969,7 @@ _RUN_DERIVED_FIELDS: dict[type, tuple[str, ...]] = {
     ),
     HistoricalExecutionProtectiveAttempt: ("attempt_id", "obligation_id", "attempt_digest"),
     HistoricalExecutionProtectiveChild: ("child_id", "child_digest"),
+    HistoricalExecutionNonurgentChild: ("child_id", "child_digest"),
 }
 _TRADE_DIGEST_LISTS = ("entry_fill_digests", "exit_fill_digests", "fee_digests", "funding_cashflow_digests")
 
@@ -5112,6 +6001,7 @@ def historical_execution_governed_paper_prefix_digest(
     excluded_decision_sequences: tuple[int, ...] = (),
     excluded_protective_attempt_times: tuple[int, ...] = (),
     excluded_protective_child_times: tuple[int, ...] = (),
+    excluded_nonurgent_child_times: tuple[int, ...] = (),
 ) -> str:
     """The content identity of every governed economic event strictly before ``before_ns``.
 
@@ -5129,6 +6019,11 @@ def historical_execution_governed_paper_prefix_digest(
     outcome recorded before it (at its execution, else its attempt instant), except those of an excluded child, which the
     shorter replay's end left pending. A child fill keeps its ``decision_digest``: the declared flatten authority, never a
     run-derived identifier.
+
+    Outcome v5 (a schedule v10 re-run) further adds the nonurgent children made before the instant and every nonurgent
+    child fill outcome recorded before it (at its execution, else its attempt instant), except those of an excluded child,
+    which the shorter replay's end left pending. A nonurgent child fill keeps its ``decision_digest``: its decision book's
+    record digest, never a run-derived identifier.
     """
 
     if type(outcome) is not HistoricalExecutionGovernedPaperOutcome or outcome.simulated is not True:
@@ -5147,18 +6042,30 @@ def historical_execution_governed_paper_prefix_digest(
         type(item) is not int for item in excluded_protective_child_times
     ):
         raise _fail("prefix_excluded_children_malformed")
+    if type(excluded_nonurgent_child_times) is not tuple or any(
+        type(item) is not int for item in excluded_nonurgent_child_times
+    ):
+        raise _fail("prefix_excluded_nonurgent_children_malformed")
     excluded = set(excluded_decision_sequences)
     excluded_attempts = set(excluded_protective_attempt_times)
     excluded_children = set(excluded_protective_child_times)
+    excluded_nonurgent = set(excluded_nonurgent_child_times)
     decided = {item.intent_id: item for item in outcome.intents}
     attempted = {item.attempt_id: item for item in outcome.protective_attempts}
     children = {item.child_id: item for item in outcome.protective_children}
+    nonurgent = {item.child_id: item for item in outcome.nonurgent_children}
     fills = []
     for item in outcome.fills:
         child = children.get(item.intent_id)
         if child is not None:
             instant = child.attempt_time_ns if item.execution_time_ns is None else item.execution_time_ns
             if child.attempt_time_ns not in excluded_children and instant < before_ns:
+                fills.append(_content(item))
+            continue
+        paced = nonurgent.get(item.intent_id)
+        if paced is not None:
+            instant = paced.attempt_time_ns if item.execution_time_ns is None else item.execution_time_ns
+            if paced.attempt_time_ns not in excluded_nonurgent and instant < before_ns:
                 fills.append(_content(item))
             continue
         attempt = attempted.get(item.intent_id)
@@ -5188,11 +6095,19 @@ def historical_execution_governed_paper_prefix_digest(
             and item.end_time_ns < before_ns
         ],
     }
-    if outcome.schema_version == _PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION:
+    if outcome.schema_version in (_PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION, _NONURGENT_GOVERNED_SCHEMA_VERSION):
         prefix["protective_children"] = [
             _content(item) for item in outcome.protective_children if item.attempt_time_ns < before_ns
         ]
-    if outcome.schema_version in (_PROTECTIVE_GOVERNED_SCHEMA_VERSION, _PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION):
+    if outcome.schema_version == _NONURGENT_GOVERNED_SCHEMA_VERSION:
+        prefix["nonurgent_children"] = [
+            _content(item) for item in outcome.nonurgent_children if item.attempt_time_ns < before_ns
+        ]
+    if outcome.schema_version in (
+        _PROTECTIVE_GOVERNED_SCHEMA_VERSION,
+        _PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION,
+        _NONURGENT_GOVERNED_SCHEMA_VERSION,
+    ):
         prefix["protective_attempts"] = [
             _content(item) for item in outcome.protective_attempts if item.attempt_time_ns < before_ns
         ]
@@ -5236,6 +6151,10 @@ class _LatestVisible:
     def at(self, at_ns: int) -> HistoricalPitRecord | None:
         index = bisect.bisect_right(self._visibility, at_ns)
         return self._best[index - 1] if index else None
+
+    @property
+    def visibilities(self) -> list[int]:
+        return self._visibility
 
 
 class HistoricalExecutionVisibleObservations:
@@ -5291,6 +6210,18 @@ class HistoricalExecutionVisibleObservations:
             raise _fail("visible_book_instant_invalid")
         best = None if self._books is None else self._books.at(at_ns)
         return None if best is None else (best.record_digest, best.event_time_ns)
+
+    def latest_book_record(self, at_ns: int) -> HistoricalPitRecord | None:
+        """The authenticated record of the latest order-book update visible at ``at_ns`` (the same rule), or None."""
+
+        if not historical_execution_wire_int_is_valid(at_ns, minimum=0):
+            raise _fail("visible_book_instant_invalid")
+        return None if self._books is None else self._books.at(at_ns)
+
+    def book_update_instants(self) -> tuple[int, ...]:
+        """Every distinct instant at which an order-book update of the governed series becomes visible, ascending."""
+
+        return () if self._books is None else tuple(sorted(set(self._books.visibilities)))
 
 
 def historical_execution_visible_observations(
@@ -6148,7 +7079,34 @@ __all__ = [
     "HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_SCHEMA_VERSION",
     "HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION",
     "HISTORICAL_EXECUTION_INCUBATION_EXPOSURE_CAP",
+    "HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS",
+    "HISTORICAL_EXECUTION_NONURGENT_ADMISSION_SCHEDULE_SCHEMA_VERSION",
+    "HISTORICAL_EXECUTION_NONURGENT_ADV_DAY_NS",
+    "HISTORICAL_EXECUTION_NONURGENT_DEADLINE_NS",
+    "HISTORICAL_EXECUTION_NONURGENT_GOVERNED_PAPER_OUTCOME_SCHEMA_VERSION",
+    "HISTORICAL_EXECUTION_NONURGENT_IMPACT_PAUSE_NS",
+    "HISTORICAL_EXECUTION_NONURGENT_IMPACT_THRESHOLD",
+    "HISTORICAL_EXECUTION_NONURGENT_LARGE_ORDER_DIVISOR",
+    "HISTORICAL_EXECUTION_NONURGENT_NORMAL_RATE",
+    "HISTORICAL_EXECUTION_NONURGENT_REDUCED_RATE",
+    "HISTORICAL_EXECUTION_NONURGENT_RETRY_NS",
     "HistoricalExecutionIncubationWindow",
+    "HistoricalExecutionLiquidityState",
+    "HistoricalExecutionNonurgentChild",
+    "HistoricalExecutionNonurgentTrigger",
+    "HistoricalExecutionNonurgentTriggerKind",
+    "HistoricalExecutionParticipationBounds",
+    "HistoricalExecutionParticipationCoverage",
+    "HistoricalExecutionParticipationFault",
+    "HistoricalExecutionParticipationReading",
+    "HistoricalExecutionParticipationSource",
+    "HistoricalExecutionParticipationTrade",
+    "historical_execution_nonurgent_impact",
+    "historical_execution_nonurgent_rate",
+    "historical_execution_nonurgent_target",
+    "historical_execution_participation_adv",
+    "historical_execution_participation_reading",
+    "historical_execution_participation_volume",
     "HISTORICAL_EXECUTION_KELLY_BLOCKS",
     "HISTORICAL_EXECUTION_KELLY_CAP",
     "HISTORICAL_EXECUTION_KELLY_DECAY",

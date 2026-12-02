@@ -167,6 +167,8 @@ class Path:
     book: Callable[[int, Fraction], dict[str, str] | None] = lambda _, mid: book_at(mid)
     slots: int = 4 * 96
     extra_marks: tuple[tuple[int, Fraction], ...] = ()  # (event instant, price), visible VISIBLE after the event
+    # (event instant, mid, half spread, depth): extra books, visible VISIBLE after the event (none: the slot books only)
+    extra_books: tuple[tuple[int, Fraction, Fraction, int], ...] = ()
 
 
 def records_of(path: Path) -> tuple:
@@ -190,14 +192,18 @@ def records_of(path: Path) -> tuple:
     marks = sorted([(event, price) for event, price in observed if price is not None] + list(path.extra_marks))
     for seq, (event, price) in enumerate(marks):
         rows.append(econ._record("mark", "mark_price", seq, event, {"mark_price": d(price)}, VISIBLE, VISIBLE))  # noqa: SLF001
-    books = 0
+    observed_books = []
     for j in range(path.slots):
         mid = path.mark(j)
         values = path.book(j, Fraction(100) if mid is None else mid)
         if values is not None:
-            event = slot(j) + BOOK_OFFSET
-            rows.append(econ._record("book", "order_book", books, event, values, VISIBLE, VISIBLE))  # noqa: SLF001
-            books += 1
+            observed_books.append((slot(j) + BOOK_OFFSET, values))
+    for event, mid, half_spread, depth in path.extra_books:
+        observed_books.append((event, book_at(mid, half_spread=half_spread, depth=depth)))
+    if path.extra_books:  # the extra books keep one sequence order with the slot books (by event instant)
+        observed_books.sort(key=lambda item: item[0])
+    for books, (event, values) in enumerate(observed_books):
+        rows.append(econ._record("book", "order_book", books, event, values, VISIBLE, VISIBLE))  # noqa: SLF001
     return tuple(rows)
 
 

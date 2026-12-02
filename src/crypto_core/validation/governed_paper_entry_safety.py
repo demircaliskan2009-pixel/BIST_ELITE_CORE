@@ -306,6 +306,12 @@ admitted before it (r1, HD-INC-AUTH-1 r2).
 Every v1-v11 check outcome, payload and digest stays byte-identical. Every S1 entry is still refused: the production table
 admits no row, basis, policy or C2 horizon, and SCALE-1's other terms are never proven.
 
+Protective nonurgent methods (``S1_PROTECTIVE_NONURGENT_UNIFIED_CONSTRUCTION_V1``, rule set v13). Rule set v13 is rule set
+v12 with one change: PROTECTIVE-LEDGER reads the successor protective ledger (rule v3, evidence v2), derived with the day
+seal's participation context, over the schedule v10 re-run that constructs the adopted HC-11c, HC-11f, HD-04 and PE-1
+methods. Its checks, their order and every other input are rule set v12's. Rule sets v1-v12 hold for every evaluation
+without the context, so every v1-v12 outcome, payload and digest stays byte-identical.
+
 The evidence is digest-bound and paper-only. It proves no venue fact, edge, profitability, readiness or Stage-4
 completion. Exact arithmetic, no float, no ``decimal`` context, and no IO, clock, randomness, network or environment.
 """
@@ -396,15 +402,20 @@ from crypto_core.validation.governed_paper_kill_switch import (
 )
 from crypto_core.validation.governed_paper_protective_ledger import (
     GOVERNED_PAPER_PROTECTIVE_LEDGER_CONTRACT_ID,
+    GOVERNED_PAPER_PROTECTIVE_LEDGER_NONURGENT_CONTRACT_ID,
+    GOVERNED_PAPER_PROTECTIVE_LEDGER_NONURGENT_RULE_DIGEST,
+    GOVERNED_PAPER_PROTECTIVE_LEDGER_NONURGENT_RULE_ID,
     GOVERNED_PAPER_PROTECTIVE_LEDGER_RULE_DIGEST,
     GOVERNED_PAPER_PROTECTIVE_LEDGER_RULE_ID,
     GovernedPaperProtectiveLedgerContext,
     GovernedPaperProtectiveLedgerError,
     GovernedPaperProtectiveLedgerEvidence,
+    GovernedPaperProtectiveLedgerNonurgentInputs,
     derive_governed_paper_protective_ledger,
     governed_paper_protective_ledger_halted_at,
     governed_paper_protective_ledger_open_at,
 )
+from crypto_core.validation.governed_paper_protective_nonurgent import GovernedPaperProtectiveNonurgentContext
 from crypto_core.validation.governed_paper_regime_state import (
     GOVERNED_PAPER_REGIME_CHECK_IDS,
     GOVERNED_PAPER_REGIME_CONTRACT_ID,
@@ -460,8 +471,9 @@ from crypto_core.validation.governed_paper_system_state import (
 )
 from crypto_core.validation.historical_decision_run import HistoricalDecisionRun
 from crypto_core.validation.historical_execution_economics import (
-    HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION,
+    HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS,
     HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_SCHEMA_VERSION,
+    HISTORICAL_EXECUTION_NONURGENT_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_POSITION_CONCENTRATION_CAP,
     HISTORICAL_EXECUTION_PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSIONS,
     HISTORICAL_EXECUTION_RISK_BOUND_SCHEDULE_SCHEMA_VERSIONS,
@@ -590,6 +602,7 @@ GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LEDGER_RULE_SET_ID = "governed-paper-entr
 GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID = "governed-paper-entry-safety.v10"
 GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID = "governed-paper-entry-safety.v11"
 GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID = "governed-paper-entry-safety.v12"
+GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_ID = "governed-paper-entry-safety.v13"
 
 GOVERNED_PAPER_ENTRY_SAFETY_NON_CLAIM_FLAGS: tuple[tuple[str, bool], ...] = (
     ("paper_only", True),
@@ -1034,6 +1047,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_ID,
     ):
         if evidence.kill_switch_ladder is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_kill_switch_ladder")
@@ -1046,6 +1060,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_ID,
     ):
         if evidence.regime_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_regime_evidence")
@@ -1057,6 +1072,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_ID,
     ):
         if evidence.system_state_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_system_state_evidence")
@@ -1067,6 +1083,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_ID,
     ):
         if evidence.sizing_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_sizing_evidence")
@@ -1076,6 +1093,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_ID,
     ):
         if evidence.protective_ledger_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_protective_ledger_evidence")
@@ -1084,6 +1102,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_ID,
     ):
         if evidence.risk_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_risk_evidence")
@@ -1091,11 +1110,15 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
     if evidence.rule_set_id not in (
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_ID,
     ):
         if evidence.kelly_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_kelly_evidence")
         del payload["kelly_evidence"]
-    if evidence.rule_set_id != GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID:
+    if evidence.rule_set_id not in (
+        GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_ID,
+    ):
         if evidence.incubation_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_an_incubation_evidence")
         del payload["incubation_evidence"]
@@ -2290,6 +2313,7 @@ def governed_paper_entry_safety_rule_set(  # noqa: PLR0913
     risk_measurement: bool = False,
     kelly: bool = False,
     incubation: bool = False,
+    protective_nonurgent: bool = False,
 ) -> dict[str, object]:
     """The rule set this module evaluates: every check, in order, with its PRDV4 clause and published threshold.
 
@@ -2315,9 +2339,13 @@ def governed_paper_entry_safety_rule_set(  # noqa: PLR0913
     ``kelly=True`` (only with ``risk_measurement=True``) is rule set v11: rule set v10 with SCALE-1's Kelly-fit term read on
     the RECORD A Kelly evidence (``S1_KELLY_DEFINED_READING_CONSTRUCTION_V1``). ``incubation=True`` (only with
     ``kelly=True``) is rule set v12: rule set v11 read under the one point-in-time incubation authority
-    (``S1_TEMPORAL_AUTHORITY_UNIFIED_CONSTRUCTION_V1``).
+    (``S1_TEMPORAL_AUTHORITY_UNIFIED_CONSTRUCTION_V1``). ``protective_nonurgent=True`` (only with ``incubation=True``) is
+    rule set v13: rule set v12 with PROTECTIVE-LEDGER read on the successor ledger (rule v3) that constructs the adopted
+    nonurgent methods (``S1_PROTECTIVE_NONURGENT_UNIFIED_CONSTRUCTION_V1``); its checks and their order are v12's.
     """
 
+    if protective_nonurgent and not incubation:
+        raise _fail("protective_nonurgent_rule_set_needs_the_incubation_rule_set")
     if incubation and not kelly:
         raise _fail("incubation_rule_set_needs_the_kelly_rule_set")
     if kelly and not risk_measurement:
@@ -2685,6 +2713,25 @@ def governed_paper_entry_safety_rule_set(  # noqa: PLR0913
                 "production": "the_production_table_admits_no_row_basis_policy_or_c2_horizon",
             },
         )
+    if protective_nonurgent:
+        rule_set.update(
+            rule_set_id=GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_ID,
+            contract_id=GOVERNED_PAPER_PROTECTIVE_LEDGER_NONURGENT_CONTRACT_ID,
+            protective_nonurgent_rule={
+                "approved_doctrine": "s1_protective_nonurgent_method_doctrine_adoption_v1 sections 2-3 (HC-11c, HC-11f) "
+                "with s1_hd04_pe1_method_doctrine_adoption_v1 sections 2-3 (HD-04, PE-1)",
+                "ledger_rule_id": GOVERNED_PAPER_PROTECTIVE_LEDGER_NONURGENT_RULE_ID,
+                "ledger_rule_digest": GOVERNED_PAPER_PROTECTIVE_LEDGER_NONURGENT_RULE_DIGEST,
+                "source": "the_successor_ledger_derived_from_the_one_engine_re_run_under_schedule_v10_its_ladder_the_"
+                "entries_readings_the_participation_context_and_the_archive_books_never_accepted",
+                "PROTECTIVE-LEDGER": "unchanged_fail_while_a_v2_obligation_is_open_or_a_halt_is_proven",
+                "fill": "the_engine_schedule_v10_derives_close_only_nonurgent_children_only_at_authenticated_book_"
+                "instants_and_never_an_exposure_increase",
+                "approval": "only_participation_artifacts_the_active_table_admits_the_production_table_admits_none",
+                "admission": "the_triggers_and_the_entry_refusals_settle_in_one_causal_fixed_point_with_the_incubation_"
+                "bounds",
+            },
+        )
     return rule_set
 
 
@@ -2708,6 +2755,7 @@ def governed_paper_entry_safety_rule_set_digest(  # noqa: PLR0913
     risk_measurement: bool = False,
     kelly: bool = False,
     incubation: bool = False,
+    protective_nonurgent: bool = False,
 ) -> str:
     return edge_sha256_text(
         edge_canonical_json(
@@ -2723,6 +2771,7 @@ def governed_paper_entry_safety_rule_set_digest(  # noqa: PLR0913
                 risk_measurement=risk_measurement,
                 kelly=kelly,
                 incubation=incubation,
+                protective_nonurgent=protective_nonurgent,
             )
         )
     )
@@ -2869,6 +2918,34 @@ GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_DIGEST = governed_paper_entry_sa
     risk_measurement=True,
     kelly=True,
     incubation=True,
+)
+GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET = governed_paper_entry_safety_rule_set(
+    protective=True,
+    portfolio=True,
+    market_data=True,
+    kill_switch=True,
+    regime=True,
+    system_safety=True,
+    sizing_chain=True,
+    protective_ledger=True,
+    risk_measurement=True,
+    kelly=True,
+    incubation=True,
+    protective_nonurgent=True,
+)
+GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_DIGEST = governed_paper_entry_safety_rule_set_digest(
+    protective=True,
+    portfolio=True,
+    market_data=True,
+    kill_switch=True,
+    regime=True,
+    system_safety=True,
+    sizing_chain=True,
+    protective_ledger=True,
+    risk_measurement=True,
+    kelly=True,
+    incubation=True,
+    protective_nonurgent=True,
 )
 
 
@@ -4165,6 +4242,7 @@ def build_governed_paper_entry_safety_evidence(
     risk: GovernedPaperRiskContext | None = None,
     kelly: bool = False,
     incubation: GovernedPaperIncubationContext | None = None,
+    protective_nonurgent: GovernedPaperProtectiveNonurgentContext | None = None,
 ) -> GovernedPaperEntrySafetyEvidence:
     """Evaluate every entry decision of ``run`` over the archive ``dataset`` it was built from (see the module docstring).
 
@@ -4196,8 +4274,11 @@ def build_governed_paper_entry_safety_evidence(
     SCALE-1's Kelly-fit term on it and binds the Kelly evidence. ``incubation`` (rule set v12, only with ``kelly``) is the
     incubation context the day seal supplies: the schedule under evaluation must be a schedule v9, the evaluation derives
     the one incubation authority of the genesis's lineage-edge key, evaluates the entries in decision order on it with the
-    attempts admitted before each, and binds the incubation evidence. A malformed or foreign input raises
-    ``GovernedPaperEntrySafetyError``. Pure.
+    attempts admitted before each, and binds the incubation evidence. ``protective_nonurgent`` (rule set v13, only with
+    ``incubation``) is the participation context the day seal supplies: the schedule under evaluation must be a schedule
+    v10, the evaluation derives the successor protective ledger (rule v3) from the same engine re-run, the archive and
+    the context, and PROTECTIVE-LEDGER reads it. A malformed or foreign input raises ``GovernedPaperEntrySafetyError``.
+    Pure.
     """
 
     if type(authority) is not GovernedPaperGenesisAuthority:
@@ -4240,6 +4321,10 @@ def build_governed_paper_entry_safety_evidence(
         raise _fail("incubation_context_malformed")
     if incubation is not None and not kelly:
         raise _fail("incubation_without_the_kelly_rule_set")
+    if protective_nonurgent is not None and type(protective_nonurgent) is not GovernedPaperProtectiveNonurgentContext:
+        raise _fail("protective_nonurgent_context_malformed")
+    if protective_nonurgent is not None and incubation is None:
+        raise _fail("protective_nonurgent_without_the_incubation_rule_set")
     genesis = authority.genesis
     protection = _canonical_protection(protection, instrument=genesis.instrument)
     if run.status is not EdgeEvidenceStatus.READY or run.gate_verdict is not EdgeGateVerdict.PASS:
@@ -4283,16 +4368,20 @@ def build_governed_paper_entry_safety_evidence(
             portfolio.schedule.schema_version  # type: ignore[union-attr]
             in (
                 HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_SCHEMA_VERSION,
-                HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION,
+                *HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS,
             )
         )
         is not kelly
     ):
         raise _fail("kelly_schedule_and_rule_set_mismatch")
     if governed is not None and (
-        portfolio.schedule.schema_version == HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION  # type: ignore[union-attr]
+        portfolio.schedule.schema_version in HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS  # type: ignore[union-attr]
     ) is not (incubation is not None):
         raise _fail("incubation_schedule_and_rule_set_mismatch")
+    if governed is not None and (
+        portfolio.schedule.schema_version == HISTORICAL_EXECUTION_NONURGENT_ADMISSION_SCHEDULE_SCHEMA_VERSION  # type: ignore[union-attr]
+    ) is not (protective_nonurgent is not None):
+        raise _fail("protective_nonurgent_schedule_and_rule_set_mismatch")
     risk_evidence: GovernedPaperRiskEvidence | None = None
     risk_readings: dict[int, GovernedPaperRiskReading] = {}
     kelly_evidence: GovernedPaperKellyEvidence | None = None
@@ -4476,6 +4565,9 @@ def build_governed_paper_entry_safety_evidence(
                 context=protective_ledger,
                 book_source_digest=dataset.source_manifest_digest,
                 depth_cap_fraction=policy.visible_depth_cap_fraction,
+                nonurgent=None
+                if protective_nonurgent is None
+                else GovernedPaperProtectiveLedgerNonurgentInputs(protective_nonurgent, dataset, policy),
             )
         except GovernedPaperProtectiveLedgerError as exc:
             raise _fail("protective_ledger_not_derivable") from exc
@@ -4505,7 +4597,9 @@ def build_governed_paper_entry_safety_evidence(
     protective, measured = protection is not None, snapshots is not None
     seed = GovernedPaperEntrySafetyEvidence(
         schema_version=_SCHEMA_VERSION,
-        rule_set_id=GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID
+        rule_set_id=GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_NONURGENT_RULE_SET_ID
+        if protective_nonurgent is not None
+        else GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID
         if incubation is not None
         else GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID
         if kelly
@@ -4540,6 +4634,7 @@ def build_governed_paper_entry_safety_evidence(
             risk_measurement=risk is not None,
             kelly=kelly,
             incubation=incubation is not None,
+            protective_nonurgent=protective_nonurgent is not None,
         ),
         genesis_id=genesis.genesis_id,
         genesis_digest=genesis.genesis_digest,

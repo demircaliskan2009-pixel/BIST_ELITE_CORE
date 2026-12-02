@@ -813,3 +813,28 @@ section 12 ledger construction is unchanged and reads none of these methods. No 
 artifact holds the 30-day window; DEC-1, HC-05d, HC-11a, HC-11b, HC-11e, C1–C9 and every source qualification remain
 pending, so no nonurgent protective child is derived. No entry is admitted by this record. REAL_PAPER_EXECUTION and
 Stage-4 remain blocked.
+
+## 25. S1 protective nonurgent unified construction — construction candidate (2026-12-01)
+
+`S1_PROTECTIVE_NONURGENT_UNIFIED_CONSTRUCTION_V1` constructs the methods adopted in sections 23 and 24 (HC-11c, HC-11f,
+HD-04 and PE-1) from accepted main `08ca2c4c`, inside the one governed paper engine, the independently reconstructing
+protective ledger and the incubation day-seal lineage. The [construction record](s1_protective_nonurgent_unified_construction_v1.md)
+maps every method, invariant and acceptance row. Pending protected independent audit, exact-head CI and human merge
+authorization:
+
+- schedule v10 is schedule v9 plus the declared nonurgent triggers and the neutral participation facts; its re-run's
+  outcome v5 adds the nonurgent children. At each authenticated book instant of an open nonurgent obligation, after
+  every v1 and flatten rule, the engine derives at most one close-only child: the scale-18 truncation of the least of
+  DEMAND (the cumulative target over the immutable anchor less C), the remaining position, the remaining HD-04
+  allowance (frozen 30-day ADV, V_market, strict ANCHOR_Q0 > ADV/20 applicability, r = 1/100 while no §1.17 producer
+  proves a regime, shared F) and the fill model's depth cap on the latest admissible authenticated book. A fill whose
+  impact against the decision mid exceeds 1/100 blocks derivation over [t_f, t_f + 300 s);
+- ledger rule v3 and evidence v2 re-derive the triggers, walk every book instant and reconstruct every child, refusal
+  and pause from the sealed inputs; any differing or missing child raises. Unconverged triggers are never sealable.
+  Entry rule set v13 reads PROTECTIVE-LEDGER on that ledger; day seal v14 and evidence v14 bind the append-only
+  participation context. Every schedule v2-v9, outcome v1-v4, ledger rule v2, rule set v1-v12 and seal v2-v13 stays
+  byte-identical;
+- admission effect: none. The production participation table admits no artifact and no DEC-1 production authority
+  exists, so no nonurgent child is derived in production. Sources, the S1 instrument and conversion, the policy
+  artifact, the §1.17 producer, DEC-1, HC-05d, HC-11a, HC-11b, HC-11e and C1–C9 remain pending. Every participation
+  artifact in the tests is synthetic. REAL_PAPER_EXECUTION and Stage-4 remain blocked.
