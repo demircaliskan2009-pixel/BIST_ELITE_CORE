@@ -173,6 +173,9 @@ def test_the_weekly_slow_suite_is_unchanged(workflow: dict):
     assert slow["if"] == "github.event_name == 'schedule'"
     assert slow["timeout-minutes"] == 60
     assert_standard_setup(slow)
+    # The explicit tests/crypto_core root is load-bearing: without it pytest.ini's `testpaths = tests` collects the
+    # legacy suites, whose collection errors abort the scheduled run before any crypto_core test executes.
     assert steps_by_name(slow)["Run full suite including slow tests"]["run"] == (
-        "set -euo pipefail\npython -m pytest -q --runslow --cov=src/crypto_core --cov-report=term --cov-fail-under=70\n"
+        "set -euo pipefail\n"
+        "python -m pytest -q --runslow --cov=src/crypto_core --cov-report=term --cov-fail-under=70 tests/crypto_core\n"
     )
