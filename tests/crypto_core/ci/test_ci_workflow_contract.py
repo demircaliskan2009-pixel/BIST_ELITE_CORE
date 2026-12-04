@@ -2,7 +2,8 @@
 
 The required contexts are ``tests`` (the attested gate), ``codeql`` (this workflow's CodeQL job) and the
 repository's ``CodeQL`` code-scanning check.  A change that weakens one of them, or lets the shard invocation,
-artifact names or producer job names drift from ``scripts/crypto_core/ci_shard_plan.py``, fails here.
+artifact names or producer job names drift from ``scripts/crypto_core/ci_shard_plan.py``, fails here, and so does any
+change to what the weekly slow suite executes.
 """
 
 from __future__ import annotations
@@ -37,11 +38,39 @@ SETUP_PYTHON = {
     "cache-dependency-path": "requirements.txt\nrequirements-dev.txt\npyproject.toml\n",
 }
 EVIDENCE_PATH = "${{ runner.temp }}/ci-shard-evidence"
+# The weekly slow suite, pinned whole: every key that could change what it runs, where, with which settings or whether
+# it runs at all is part of this structure, so an added, removed or altered key, step or step order fails the contract.
+SLOW_SUITE_JOB = {
+    "name": "slow-tests",
+    "if": "github.event_name == 'schedule'",
+    "runs-on": "ubuntu-latest",
+    "timeout-minutes": 60,
+    "env": JOB_ENV,
+    "steps": [
+        {"name": "Checkout", "uses": "actions/checkout@v4"},
+        {"name": "Setup Python", "uses": "actions/setup-python@v5", "with": SETUP_PYTHON},
+        {"name": "Install dependencies", "run": INSTALL},
+        # The explicit tests/crypto_core root is load-bearing: without it pytest.ini's `testpaths = tests` collects
+        # the legacy suites, whose collection errors abort the scheduled run before any crypto_core test executes.
+        {
+            "name": "Run full suite including slow tests",
+            "run": (
+                "set -euo pipefail\n"
+                "python -m pytest -q --runslow --cov=src/crypto_core --cov-report=term --cov-fail-under=70"
+                " tests/crypto_core\n"
+            ),
+        },
+    ],
+}
+
+
+def load_workflow() -> dict:
+    return yaml.safe_load(WORKFLOW.read_bytes().decode("utf-8"))
 
 
 @pytest.fixture(scope="module")
 def workflow() -> dict:
-    return yaml.safe_load(WORKFLOW.read_bytes().decode("utf-8"))
+    return load_workflow()
 
 
 def steps_by_name(job: dict) -> dict[str, dict]:
@@ -57,6 +86,14 @@ def assert_standard_setup(job: dict) -> None:
     assert steps["Install dependencies"] == {"name": "Install dependencies", "run": INSTALL}
     assert job["env"] == JOB_ENV
     assert job["runs-on"] == "ubuntu-latest"
+
+
+def assert_scheduled_slow_suite(workflow: dict) -> None:
+    # Nothing at workflow level for the job to inherit (no env, defaults or concurrency); PyYAML reads `on` as True.
+    assert set(workflow) == {"name", True, "permissions", "jobs"}
+    assert workflow["permissions"] == {"contents": "read"}
+    assert workflow[True].get("schedule") == [{"cron": "0 2 * * 0"}]
+    assert workflow["jobs"]["slow-tests"] == SLOW_SUITE_JOB
 
 
 def test_triggers_jobs_and_workflow_permissions(workflow: dict):
@@ -169,13 +206,75 @@ def test_codeql_runs_in_parallel_with_its_configuration_unchanged(workflow: dict
 
 
 def test_the_weekly_slow_suite_is_unchanged(workflow: dict):
-    slow = workflow["jobs"]["slow-tests"]
-    assert slow["if"] == "github.event_name == 'schedule'"
-    assert slow["timeout-minutes"] == 60
-    assert_standard_setup(slow)
-    # The explicit tests/crypto_core root is load-bearing: without it pytest.ini's `testpaths = tests` collects the
-    # legacy suites, whose collection errors abort the scheduled run before any crypto_core test executes.
-    assert steps_by_name(slow)["Run full suite including slow tests"]["run"] == (
-        "set -euo pipefail\n"
-        "python -m pytest -q --runslow --cov=src/crypto_core --cov-report=term --cov-fail-under=70 tests/crypto_core\n"
-    )
+    assert_scheduled_slow_suite(workflow)
+    assert_scheduled_slow_suite(yaml.safe_load(yaml.safe_dump(workflow, sort_keys=False)))  # the probes' round trip
+
+
+NOT_SLOW = "-m 'not slow'"
+
+
+def command(old: str, new: str):
+    return lambda wf, job, step: step.update({"run": step["run"].replace(old, new)})
+
+
+# Each probe weakens one execution-affecting setting of the weekly suite: its command, its pytest step, its ordered
+# steps, its job, or what it inherits from the workflow and its schedule.
+WEAKENED_SLOW_SUITES = {
+    "original-unscoped-collection": command(" tests/crypto_core\n", "\n"),
+    "legacy-collection-root": command(" tests/crypto_core\n", " tests\n"),
+    "runslow-removed": command(" --runslow", ""),
+    "slow-marker-deselected": command(" -q", f" -q {NOT_SLOW}"),
+    "coverage-floor-lowered": command("--cov-fail-under=70", "--cov-fail-under=60"),
+    "coverage-source-widened": command("--cov=src/crypto_core", "--cov=src"),
+    "coverage-report-dropped": command("--cov-report=term", "--cov-report="),
+    "warnings-ignored-in-command": command(" -q", " -q -W ignore"),
+    "failure-suppressed": command("tests/crypto_core\n", "tests/crypto_core || true\n"),
+    "pytest-step-false-condition": lambda wf, job, step: step.update({"if": "${{ false }}"}),
+    "pytest-step-slow-excluding-addopts": lambda wf, job, step: step.update({"env": {"PYTEST_ADDOPTS": NOT_SLOW}}),
+    "pytest-step-warnings-ignored": lambda wf, job, step: step.update({"env": {"PYTHONWARNINGS": "ignore"}}),
+    "pytest-step-working-directory": lambda wf, job, step: step.update({"working-directory": "src"}),
+    "pytest-step-shell": lambda wf, job, step: step.update({"shell": "bash {0}"}),
+    "pytest-step-timeout": lambda wf, job, step: step.update({"timeout-minutes": 1}),
+    "pytest-step-continue-on-error": lambda wf, job, step: step.update({"continue-on-error": True}),
+    "failing-step-before-pytest": lambda wf, job, step: job["steps"].insert(3, {"name": "Fail", "run": "exit 1"}),
+    "install-step-removed": lambda wf, job, step: job["steps"].pop(2),
+    "setup-steps-reordered": lambda wf, job, step: job["steps"].insert(1, job["steps"].pop(2)),
+    "python-version-changed": lambda wf, job, step: job["steps"][1]["with"].update({"python-version": "3.12"}),
+    "install-command-altered": lambda wf, job, step: job["steps"][2].update(
+        {"run": INSTALL + "python -m pip install pytest-randomly\n"}
+    ),
+    "checkout-of-another-ref": lambda wf, job, step: job["steps"][0].update({"with": {"ref": "stable"}}),
+    "job-condition-never-true": lambda wf, job, step: job.update({"if": "false"}),
+    "job-dependency-added": lambda wf, job, step: job.update({"needs": ["lint"]}),
+    "job-permissions-broadened": lambda wf, job, step: job.update({"permissions": "write-all"}),
+    "job-runner-changed": lambda wf, job, step: job.update({"runs-on": "windows-latest"}),
+    "job-timeout-shortened": lambda wf, job, step: job.update({"timeout-minutes": 5}),
+    "job-continue-on-error": lambda wf, job, step: job.update({"continue-on-error": True}),
+    "job-working-directory-default": lambda wf, job, step: job.update(
+        {"defaults": {"run": {"working-directory": "src"}}}
+    ),
+    "job-shell-default": lambda wf, job, step: job.update({"defaults": {"run": {"shell": "bash {0}"}}}),
+    "job-slow-excluding-addopts": lambda wf, job, step: job["env"].update({"PYTEST_ADDOPTS": NOT_SLOW}),
+    "job-warnings-ignored": lambda wf, job, step: job["env"].update({"PYTHONWARNINGS": "ignore"}),
+    "workflow-slow-excluding-addopts": lambda wf, job, step: wf.update({"env": {"PYTEST_ADDOPTS": NOT_SLOW}}),
+    "workflow-working-directory-default": lambda wf, job, step: wf.update(
+        {"defaults": {"run": {"working-directory": "src"}}}
+    ),
+    "workflow-concurrency-cancels": lambda wf, job, step: wf.update(
+        {"concurrency": {"group": "ci", "cancel-in-progress": True}}
+    ),
+    "workflow-permissions-broadened": lambda wf, job, step: wf.update({"permissions": "write-all"}),
+    "schedule-trigger-removed": lambda wf, job, step: wf[True].pop("schedule"),
+    "schedule-never-fires": lambda wf, job, step: wf[True].update({"schedule": [{"cron": "0 2 31 2 *"}]}),
+}
+
+
+@pytest.mark.parametrize("weaken", WEAKENED_SLOW_SUITES.values(), ids=list(WEAKENED_SLOW_SUITES))
+def test_the_weekly_slow_suite_contract_rejects_every_weakened_variant(weaken):
+    probe = load_workflow()  # an independent parse of the real workflow per probe
+    slow = probe["jobs"]["slow-tests"]
+    weaken(probe, slow, slow["steps"][-1])
+    weakened = yaml.safe_load(yaml.safe_dump(probe, sort_keys=False))  # read back through the YAML parser
+    assert weakened != load_workflow(), "the probe must change the parsed workflow"
+    with pytest.raises(AssertionError):
+        assert_scheduled_slow_suite(weakened)
