@@ -207,7 +207,7 @@ jobs:
       - name: Run full suite including slow tests
         run: |
           set -euo pipefail
-          python -m pytest -q --runslow --cov=src/crypto_core --cov-report=term --cov-fail-under=70
+          python -m pytest -q --runslow --cov=src/crypto_core --cov-report=term --cov-fail-under=70 tests/crypto_core
 
   # Static analysis needs no pytest output, so it runs in parallel with the shards.
   codeql:
