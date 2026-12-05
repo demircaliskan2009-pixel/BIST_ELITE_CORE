@@ -1,19 +1,19 @@
 # Claude Opus 5.5 Prompting Playbook (crypto_core, v4 — Opus 5.5 lane edition)
 
-How to prompt the one active Claude lane under `MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by
-`ASTRA_UNIFIED_AUDIT_CONTROL_PLANE_V1`, `CLAUDE_OPUS_5_5_CONTROL_PLANE_UPGRADE_V1` and
-`GPT61_SOL_UNIFIED_AUDIT_CONTROL_PLANE_V1`. The file name is kept
-for path stability; the active lane is the one named below. Authority:
-`docs/crypto_core/agent_workflow.md` section 24 — council 24.3, audit 24.4, prompt shape 24.6, lifecycle and
-budget 24.8, runtime proof 24.12. This playbook never overrides it; on any conflict, section 24 and the
-stricter safety rule win.
+How to prompt the Claude writer role under `MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by the
+amendments its header lists. The file name is kept for path stability; the role is the one named below. Authority:
+`docs/crypto_core/agent_workflow.md` section 24 — roles and routing 24.3, audit 24.4, grants 24.5, prompt shape and
+model-native profiles 24.6, lifecycle and execution accounting 24.8, runtime proof 24.12. This playbook never
+overrides it; on any conflict, section 24 and the stricter safety rule win.
 
-**Claude Opus 5.5** (`claude-opus-5-5`) is the primary deep semantic IMPLEMENTATION and REPAIR lane, and it
-carries the repo-native navigation, mechanical, static-inspection, test-generation, local validation and
-CI-diagnosis work of that same task. Claude Opus 5 is `SUPERSEDED_BY_OPUS_5_5`, Claude Sonnet
-5 is `NOT_IN_ACTIVE_COUNCIL`, Claude Opus 4.8 is `SUPERSEDED_BY_OPUS_5`, and Claude Fable 5 is
-`INACTIVE_EXPIRED_RETIRED`; none is a lane, fallback or dependency. Nothing here proves repository state,
-grants merge authority, or satisfies an independent or protected audit — and this lane never becomes the
+**Claude Opus 5.5** (`claude-opus-5-5`) is the `PRIMARY_WRITER`: primary deep semantic IMPLEMENTATION and REPAIR, and
+it carries the repo-native navigation, mechanical, static-inspection, test-generation, local validation and
+CI-diagnosis work of that same task. The dormant `SECONDARY_AUDITOR` candidate Claude Sonnet 5.5
+(`claude-sonnet-5-5`) is audit-only and is prompted under the audit-only profile of
+`docs/crypto_core/model_prompting_guide.md`, never with these writer templates. Claude Opus 5 is
+`SUPERSEDED_BY_OPUS_5_5`, Claude Sonnet 5 is `NOT_IN_ACTIVE_COUNCIL`, Claude Opus 4.8 is `SUPERSEDED_BY_OPUS_5`, and
+Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`; none is a lane, fallback or dependency. Nothing here proves repository
+state, grants merge authority, or satisfies an independent or protected audit — and this role never becomes the
 controller, a governance authority, or an independent or protected auditor.
 
 ---
@@ -22,8 +22,10 @@ controller, a governance authority, or an independent or protected auditor.
 
 - **Runtime proof before mutation.** Report the compact §24.12 runtime block from session evidence (runtime
   metadata, `/model`, `/status`, or an equivalent diagnostic); Claude is admitted on `PATH_A` only, never on the
-  human-attested `PATH_B` reserved for Sol audits. A selector, settings file, default, cache, request text or the bare
-  alias `opus` is not execution proof. `MODEL_ACTUAL` must positively be `claude-opus-5-5` and
+  human-attested `PATH_B` reserved for `PRIMARY_AUDITOR` stages. A selector, settings file, default, cache, request
+  text or the bare alias `opus` is not execution proof; a recorded human selection attestation is sufficient
+  selection evidence and is never re-demanded, but it is never execution proof (§24.12
+  `HUMAN_SELECTION_ATTESTATION`). `MODEL_ACTUAL` must positively be `claude-opus-5-5` and
   `THINKING_ACTUAL` positively `ENABLED`; either one `UNKNOWN` stops. Only `MODEL_EFFORT_ACTUAL` may be
   `UNKNOWN` when the host exposes no effort telemetry, and it is never restated from the request.
 - **Host selection.** In Claude Code, inspect the Opus 5.5 model picker or `/effort`. Organization limits can
@@ -35,11 +37,12 @@ controller, a governance authority, or an independent or protected auditor.
 - **Thinking.** Thinking is always enabled on Opus 5.5, and `THINKING_ACTUAL` is still reported from runtime
   evidence rather than assumed. Control cost through scope and context, never by suppressing reasoning.
 - **Stops.** A wrong or `UNKNOWN` model, `UNKNOWN` or disabled required thinking, or a known prohibited fallback
-  is `STOP_WITH_PROOF` before mutation. A proven execution-effort conflict also stops unless §24.12
-  `EFFORT_MISMATCH_WAIVER` applies: an explicit attributable one-task human waiver granted before mutation and bound
-  to the stage and session, with the controller's sufficiency judgement; the waiver and the true actual effort are
-  both recorded, and no waiver covers identity, thinking, an unsupported selection, missing capability or a
-  prohibited mode.
+  is `STOP_WITH_PROOF` before mutation. A proven execution-effort conflict never proceeds silently: it follows §24.12
+  `EFFORT_CONTRADICTION_POLICY` — a corrected selection, another supported literal the controller approves as
+  adequate, a route change, or `EFFORT_MISMATCH_WAIVER` (an explicit attributable one-task human waiver granted before
+  mutation and bound to the stage and session, with the controller's sufficiency judgement, recorded with the true
+  actual effort) — or it stops. No decision covers identity, thinking, an unsupported selection, missing capability
+  or a prohibited mode.
 - **De-escalation.** Effort follows the work: when the remaining work is narrower than expected, the controller
   can choose an appropriate offered setting for the next stage.
 
@@ -62,7 +65,8 @@ follows the section 24.6 serious prompt shape:
 9. **GITHUB_AUTHORIZATION** — commit, push, PR and merge stated separately.
 10. **FORBIDDEN** — actions outside the stage’s authority.
 11. **STOP_CONDITIONS** — evidence or scope failures that halt mutation.
-12. **HANDOFF** — `AGENT_OS_HANDOFF_V1`, compact, with the meaningful-prompt count and one next safe action.
+12. **HANDOFF** — `AGENT_OS_HANDOFF_V1`, compact, with the meaningful-prompt count, the lifecycle execution
+    accounting and one next safe action.
 
 ### What NOT to do
 
@@ -93,11 +97,11 @@ follows the section 24.6 serious prompt shape:
 - **Handoff ownership:** the stage ends at its authorized publication and exact-head handoff; the writer does not
   poll CI to terminal (§24.5 `HANDOFF_OWNERSHIP`). On an interruption or platform restriction, stop and report the
   safely available state as `INCOMPLETE` (§§24.6, 24.8).
-- **Independence:** a same-model self-review is `SELF_AUDIT_ONLY_NOT_INDEPENDENT`; the independent audit is
-  the `ACTIVE_SOL_AUDITOR` (§24.3) as PRIMARY, which for protected work is also the protected audit (section 24.4); the ChatGPT
-  controller is the recorded last-resort fallback for non-protected work only. GPT-6 Astra and Codex GPT-5.6 Sol
-  are superseded and are no fallback. The repo-native work that needs no independence stays inside the Claude
-  task and is never handed to the Sol audit lane.
+- **Independence:** a same-model self-review is `SELF_AUDIT_ONLY_NOT_INDEPENDENT`; the independent audit belongs to
+  an eligible auditor route (§§24.3, 24.4) — the `PRIMARY_AUDITOR`, or an activated `SECONDARY_AUDITOR` within its
+  qualified scope — which for protected work is also the protected audit; the ChatGPT controller is the recorded
+  last-resort fallback for non-protected work only. Superseded models are no fallback. The repo-native work that
+  needs no independence stays inside the Claude writer task and is never handed to an auditor route.
 
 ---
 
@@ -116,7 +120,8 @@ SEMANTIC_BOUNDARY: <one coherent contract, closed as the largest safe semantic c
 STATE_PIN: main @ <sha>; clean worktree; <n> open PRs; branch <name> absent; §24.5 approval source if applicable
 MODEL_RUNTIME_PROOF: MODEL_REQUESTED Claude Opus 5.5 | MODEL_ID_REQUIRED claude-opus-5-5 |
   MODEL_EFFORT_REQUESTED <literal host label> | MODEL_FALLBACK PROHIBITED | THINKING ENABLED | PATH_A only |
-  ROUTE_ADMISSION <§24.7 COMMON_AUDITOR_ROUTE_ADMISSION result: state, origin, resolved auditor; N/A before adoption> |
+  ROUTE_ADMISSION <§24.7 COMMON_AUDITOR_ROUTE_ADMISSION result: assignment state, origin, eligible auditor routes;
+  N/A before adoption> |
   report the compact §24.12 runtime block before mutation; MODEL_ACTUAL or THINKING_ACTUAL UNKNOWN ->
   STOP_WITH_PROOF; MODEL_EFFORT_ACTUAL may be UNKNOWN
 ALLOWED_FILES: <exact files>
@@ -137,11 +142,13 @@ HANDOFF: AGENT_OS_HANDOFF_V1; MEANINGFUL_PROMPT_COUNT_THIS_PR: 1; one next safe 
 
 ### 3.2 `OPUS5_ONE_CONSOLIDATED_REPAIR`
 
-Use only for the single consolidated repair after an exhaustive independent audit (meaningful prompt 3).
-Never for a candidate under `FIXED_POINT_STOP`, never for a second repair, never for one finding at a time.
+The template id is kept for path stability; the rule it applies is §24.8 `CONSOLIDATED_REPAIR`.
+Use for the consolidated repair after an exhaustive independent audit (meaningful prompt 3), or for a further one
+only under an applicable human `ADDITIONAL_REPAIR_AND_REAUDIT` grant (§24.8), whose binding the prompt cites. Never for
+a candidate under `FIXED_POINT_STOP` outside such a grant, never as a repair loop, never for one finding at a time.
 
 ```text
-TASK_INTENT: REPAIR (the ONE consolidated repair of this candidate)
+TASK_INTENT: REPAIR (the consolidated repair of this candidate; for an additional one, its grant and binding)
 SEMANTIC_BOUNDARY: repair the complete set by root cause in one change on branch <branch> at head <sha>;
   the original contract is unchanged except for the defects; no opportunistic cleanup
 STATE_PIN: PR <n> OPEN; head <sha> == local == origin; base <sha>; current §24.5 approval source if applicable
@@ -158,8 +165,8 @@ GITHUB_AUTHORIZATION: one normal same-branch commit and push AUTHORIZED; new PR 
 FORBIDDEN: <as 3.1>; any change beyond the blocker set
 STOP_CONDITIONS: a blocker cannot be reproduced; the repair needs files or authority outside the prompt; the
   finding disputes accepted design; head moved
-HANDOFF: AGENT_OS_HANDOFF_V1 with before/after evidence per blocker; MEANINGFUL_PROMPT_COUNT_THIS_PR: 3;
-  next = the ONE whole-contract re-audit
+HANDOFF: AGENT_OS_HANDOFF_V1 with before/after evidence per blocker; MEANINGFUL_PROMPT_COUNT_THIS_PR: <n>;
+  next = the whole-contract re-audit of the repaired head
 ```
 
 ---
@@ -192,13 +199,15 @@ evidence invalidated it.
 This playbook changes prompt construction only. It does not weaken any gate: one repository writer and one
 open PR at a time; no direct `main` push; standard merge only; no self-approval and no auto-merge; explicit
 per-PR, exact-head human merge authorization; pending CI is `NOT_READY`; current valid material P1/P2 threads
-block; protected work always gets the GPT-6.1 Sol audit, which no Claude lane, controller review, superseded lane
-or self-review satisfies; post-merge verification precedes the next action; crypto_core scope only — no BIST, live
-or private API, credentials, orders, scheduler/auto-loop, shadow/live execution, or capital mutation.
+block; protected work always gets an independent audit by an eligible protected route (§24.3
+`PROTECTED_AUDIT_ROUTES`), which no Claude writer session, controller review, superseded lane or self-review
+satisfies; post-merge verification precedes the next action; crypto_core scope only — no BIST, live or private API,
+credentials, orders, scheduler/auto-loop, shadow/live execution, or capital mutation.
 
 **Temporary availability is never durable routing.** Model quota, rate limits or short-term unavailability are
-transient operational facts: record them in the controller handoff for that one task, where a Sol auditor
-outage may justify the section 24.4 non-protected audit fallback for that task only, and a current attributable
-human statement that Claude is quota-blocked satisfies §24.3 gate A for the applicable unstarted stages. Never write
-a temporary availability state into this playbook or into `agent_workflow.md`, and never infer from a quota event
-that a lane has been retired. When the active Sol auditor is unavailable, the protected gate waits.
+transient operational facts: record them in the controller handoff for that one task. An auditor outage with no
+eligible auditor route may justify the section 24.4 non-protected audit fallback for that task only, and Claude's
+own limit message, a current attributable human statement that Claude is quota-blocked or an applicable human
+secondary-route grant satisfies §24.3 gate A for the unstarted stages it covers. Never write a temporary availability
+state into this playbook or into `agent_workflow.md`, and never infer from a quota event that a role assignment has
+been retired. When no eligible protected route is available, the protected gate waits.

@@ -1,14 +1,14 @@
 # crypto_core Agent Lessons Ledger
 
 > Durable, evidence-backed lessons distilled from real `crypto_core` PR failures and repairs. Canonical
-> doctrine is `AGENTS.md` + `docs/crypto_core/agent_workflow.md` + `.codex/skills/crypto-core-max-safe/SKILL.md`;
-> this file is the **lessons companion** they reference. Every lesson cites the PR / commit / failure mode
+> doctrine is section 24 of `docs/crypto_core/agent_workflow.md`, reached through `AGENTS.md` and applied by the
+> role adapters; this file is the **lessons companion** they reference. Every lesson cites the PR / commit / failure mode
 > that proves it. No secrets, credentials, API keys, or live-trading instructions. crypto_core only — BIST is
 > historical context.
 
 ## How this ledger is maintained (controlled self-improvement loop)
 
-1. **Emit.** Each real P1/P2 (Codex finding, CI failure, or post-merge defect) emits a `LESSON_CANDIDATE`
+1. **Emit.** Each real P1/P2 (independent-audit finding, CI failure, or post-merge defect) emits a `LESSON_CANDIDATE`
    in the task's ChatGPT handoff block, with evidence: `PR #<n>`, `commit <sha>`, and the exact failure mode
    / asserting test.
 2. **Triage.** The ChatGPT controller decides whether the candidate is **durable, generalizable, and
@@ -17,7 +17,9 @@
    never mixed into a feature PR.
 4. **Constraints.** No lesson may weaken a safety gate (§ Hard Rules in `agent_workflow.md`). Stale or
    conflicting instructions are removed or repointed to canonical doctrine. No automatic self-modification
-   during feature PRs.
+   during feature PRs. One failure never becomes a universal rigid rule: a recurring material root cause improves
+   architecture, prompts, validation or repair completeness through existing mechanisms, and model-specific
+   lessons stay model-specific (§24.13 `PERFORMANCE_AND_LEARNING`, `CONTROL_PLANE_CLAIM_MINIMIZATION`).
 
 `LESSON_CANDIDATE` shape (emit in the handoff block):
 
@@ -101,11 +103,24 @@ commit `1890d2b`; repair commits `1cd2799` scope-binding, `ec95c4e` lossy-contai
   gates.** Use it for external/current facts (exchange/API/funding/fees/limits/microstructure/custody/
   regulation/security, Deribit/readiness/live/shadow), PRD/roadmap-vs-external-benchmark questions, and
   overengineering detection; not for local repo/PR/CI state, merge authority, local repair, or to
-  replace Codex review. In connector chat it must separate `REPO_EVIDENCE` / `EXTERNAL_EVIDENCE` /
+  replace the independent audit. In connector chat it must separate `REPO_EVIDENCE` / `EXTERNAL_EVIDENCE` /
   `INFERENCE` / `UNKNOWN` and never infer live repo state without GitHub evidence. **Strictly read-only /
   advisory: it never executes a repo/GitHub mutation (branch/file/commit/push/PR/comment/thread-resolve/
   workflow-rerun/merge/auto-merge), even when the underlying work is authorized — it may only recommend a
-  mutation task, and the controller routes any authorized mutation to Claude/`gh`, the connector, or
-  Codex.** Never an executor lane, never a merge or safety-gate waiver. Full protocol:
+  mutation task, and the controller routes any authorized mutation to the routed writer, `gh` or the
+  connector.** Never an executor lane, never a merge or safety-gate waiver. Full protocol:
   `docs/crypto_core/deep_research_protocol.md`
   (`agent_workflow.md` §19).
+- **Validation claims cite the full authoritative log, and each evidence surface proves only itself.** PR #462
+  (scheduled-CI scope repair; merge commit `553761c`, commits `5b65905` and `7af2742`): the schedule-gated weekly
+  slow-tests job invoked pytest without a collection root, so `pytest.ini` collected the legacy suites and seven
+  legacy collection errors aborted scheduled run 46249389633 with exit code 2 before any crypto_core test executed.
+  The repair passes the explicit `tests/crypto_core` root and pins the whole scheduled job in the workflow contract
+  test. The same lifecycle's validation reporting also recorded a wrapper stdout-tail counting error. Durable
+  lesson: cite the full authoritative log rather than a truncated stdout tail; keep a literal summary line distinct
+  from counts derived from progress output; keep interpreter, command, environment, log and exact tree attributable;
+  report the wrapper's exit separately from the test runner's exit; leave unknown skip reasons `UNKNOWN`; never
+  present an incomplete capture as the complete suite; and treat local full-suite, collection-only, targeted, hosted
+  PR CI and actually executed scheduled runs as distinct evidence — a scheduled job that has not run is `NOT_RUN` or
+  `UNKNOWN`, never inferred green. Encoded procedurally in `agent_workflow.md` §24.5
+  `VALIDATION_EVIDENCE_INTEGRITY`; no accepted CI workflow or wrapper changes merely to encode it.

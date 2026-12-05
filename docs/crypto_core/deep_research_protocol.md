@@ -1,14 +1,15 @@
 # crypto_core Deep Research Protocol (Agent OS edition, 2026-07-10)
 
 > Canonical, complete usage protocol for **Deep Research** in `crypto_core` under `CRYPTO_CORE_AGENT_OS_V1`
-> (`docs/crypto_core/agent_workflow.md` section 24; section 24.9 points here). Deep Research is
-> **controller-orchestrated**: ChatGPT GPT-5.6 Thinking decides whether research runs, frames the exact
-> question, binds it to pinned GitHub-connector evidence, and verifies the result before anything is acted
-> on. Deep Research is **strictly read-only / advisory** — it never mutates repo or GitHub state (even when
-> the underlying work is authorized), never authorizes a merge, a live/order/scheduler surface, or a
-> weakening of any fail-closed gate. Canonical doctrine precedence is unchanged: `AGENTS.md` →
-> `agent_workflow.md` → `.codex/skills/crypto-core-max-safe/SKILL.md` → `CLAUDE.md`; on conflict the
-> **stricter safety rule wins**. This document contains **no secrets, credentials, API keys, or
+> (`docs/crypto_core/agent_workflow.md` section 24; section 24.9 points here and governs on any conflict).
+> Deep Research is the `EXTERNAL_RESEARCH` role of the section 24.3 matrix and is **controller-orchestrated**: the
+> ChatGPT controller decides whether research runs, frames the exact question, binds it to pinned
+> GitHub-connector evidence, and verifies the result before anything is acted on. Deep Research is **strictly
+> read-only / advisory** — it never mutates repo or GitHub state (even when the underlying work is authorized),
+> never authorizes a merge, a live/order/scheduler surface, or a weakening of any fail-closed gate. Doctrine
+> precedence: section 24 of `agent_workflow.md` is the single canonical authority, reached through `AGENTS.md`;
+> the role adapters (`CLAUDE.md`, the `.codex/skills/` adapters) and this protocol apply it by reference; on
+> conflict the **stricter safety rule wins**. This document contains **no secrets, credentials, API keys, or
 > live-trading instructions**. Deep Research is orchestrated by the ChatGPT read-only-first controller
 > (`CONTROLLER_READONLY_FIRST_POLICY`, `agent_workflow.md` section 24.10) and is advisory only. Claude
 > Fable 5 is `INACTIVE_EXPIRED_RETIRED` and is neither a research lane nor a routable executor; external
@@ -20,16 +21,19 @@ The build is broad and mature; the dominant risks are **artifact proliferation v
 **PRD/roadmap drift**, and **stale external assumptions**. Deep Research is the high-leverage tool for
 current / external / high-stakes facts that are not provable from the repo, and — paired with the GitHub
 connector — for combined repo+external architecture review that keeps PR sequencing honest against a top-1
-external standard. It is never a substitute for local proof, Class-C Codex audit, the connector
-source-of-truth gate, or explicit human merge authorization.
+external standard. It is never a substitute for local proof, the independent (protected Class-C) audit by
+an eligible auditor route, the connector source-of-truth gate, or explicit human merge authorization.
 
 ## 2. Controller orchestration (who runs research, and how)
 
-ChatGPT GPT-5.6 Thinking owns the research lifecycle end to end:
+The ChatGPT controller owns the research lifecycle end to end:
 
-1. **Trigger decision** — is research REQUIRED / RECOMMENDED / NOT_REQUIRED (section 5)? Executors (Claude/
-   Codex/Copilot) never run web research inside repo tasks; they emit `DEEP_RESEARCH_REQUIRED` with the
-   exact question and stop.
+1. **Trigger decision** — is research REQUIRED / RECOMMENDED / NOT_REQUIRED (section 5)? Writer and auditor
+   sessions (Claude, Codex) never run web research inside repo tasks; they emit `DEEP_RESEARCH_REQUIRED` with the
+   exact question and stop. Routine, non-load-bearing external questions that a few primary sources settle may be
+   served by Dot or the controller with the same evidence buckets (section 24.9); a limited Dot answer is never
+   presented as meeting this protocol's standard, and a sufficient Dot result is not repeated here. Load-bearing
+   current external facts use this protocol.
 2. **Packet construction** — every major run starts from a `CONTROLLER_TO_DEEP_RESEARCH` packet (section 6)
    with pinned repo evidence from the GitHub connector. Deep Research never infers repo state from memory.
 3. **Execution** — Deep Research runs in the selected XR submode (section 4), read-only, primary-source
@@ -52,7 +56,8 @@ research on backtest risk, safe execution, agentic trading.
 **Do NOT use Deep Research for (repo-native or controller-owned):** local repo state (git/`gh`/connector);
 PR state; CI polling; review threads; branch hygiene; Ruff/pytest failures; ordinary local implementation
 or repair; already-documented internal doctrine; internal deterministic module contracts with no external
-fact; replacing Class-C Codex audit, the connector final gate, tests/CI, or post-merge verification.
+fact; replacing the independent (protected Class-C) audit, the connector final gate, tests/CI, or post-merge
+verification.
 
 ## 4. XR submodes
 
@@ -199,8 +204,8 @@ authorization through the normal Agent OS chain.
 
 Deep Research must never: mutate repo or GitHub state (no branch/file/commit/push/PR-open/PR-close/comment/
 review/thread-resolve/workflow-rerun/merge/auto-merge — even when the underlying work is authorized);
-justify skipping tests/CI/audit; replace the connector final gate, Class-C Codex audit, tests/CI, or local
-post-merge verification; authorize live/private API/order routing or any forbidden surface; weaken a
+justify skipping tests/CI/audit; replace the connector final gate, the independent (protected Class-C) audit,
+tests/CI, or local post-merge verification; authorize live/private API/order routing or any forbidden surface; weaken a
 fail-closed gate; replace explicit per-PR merge authorization; produce broad PRD rewrites unless the
 controller explicitly asks; or claim readiness/live/order/capital authority. It may recommend a mutation
 task; the controller routes any authorized mutation to the correct executor lane. On any conflict the

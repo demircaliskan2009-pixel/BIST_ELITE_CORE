@@ -33,9 +33,11 @@ stops; emit one bounded PR contract; decide whether Deep Research is required. N
 map, exact allowed files, invariants, forbidden surfaces, protected-risk class, exact tests, validation
 ladder, branch/commit/PR contract, stop conditions.
 
-`LANE:CONTROLLER_PRE_CODEX_TRIAGE` - verify PR/base/head/files/patches/dependencies/CI/threads; run the
-protected-trigger matrix; strip questions already proven; emit the narrow Codex packet (pinned head, exact
-changes, direct dependencies, unresolved semantic questions, adversarial cases, report contract).
+`LANE:CONTROLLER_PRE_CODEX_TRIAGE` (lane id kept for path stability; it serves every eligible auditor route) -
+verify PR/base/head/files/patches/dependencies/CI/threads; run the protected-trigger matrix; strip questions already
+proven; emit the narrow audit packet for the routed auditor (§24.4 `SOL_AUDIT_PREFLIGHT_PACKET`: pinned head, exact
+changes, direct dependencies, unresolved semantic questions, adversarial cases, report contract) with no acceptance
+expectation.
 
 `LANE:CONTROLLER_REPORT_VERIFY` - check every executor claim against live PR metadata, pinned head/base,
 exact files, commits, runs/jobs, tests, CodeQL, reviews, threads, open-PR count, merge state, pinned file
@@ -48,15 +50,17 @@ current valid unresolved P1/P2, exactly one open PR, no forbidden scope, correct
 Output READY_FOR_MERGE_AUTHORIZATION | NOT_READY | UNKNOWN. Never merges.
 
 `LANE:CONTROLLER_AUTHORIZED_ACTION` - execute ONLY an explicitly human-named GitHub action (standard merge,
-metadata, label, reviewer, draft/ready, comment, guarded thread closeout, bounded workflow rerun): re-prove
-state immediately before, perform only the named action, re-read the result, report proof. Never direct main
-push, force push, squash/rebase, self-approval, blind retry, or opportunistic adjacent mutation.
+metadata, label, reviewer, draft/ready, comment, guarded thread closeout, bounded workflow rerun) that §24.5
+`STANDING_OPERATIONAL_AUTHORIZATION` does not already cover; merge and ready-for-review always need their own
+explicit grant: re-prove state immediately before, perform only the named action, re-read the result, report proof.
+Never direct main push, force push, squash/rebase, self-approval, blind retry, or opportunistic adjacent mutation.
 
 ## 3. Executor handoff
 
 Name the local checkout and exact head/tree, changed paths, validation results, scoped commit and publication
-result. Include the runtime and setup fields, inherited blockers, specialist count and next action required by
-§24.6. Refer to the controller's exact-head remote evidence when available. Pending remote checks stay pending.
+result. Include the runtime and setup fields, inherited blockers, every authoring model id, the lifecycle execution
+accounting and the next action required by §24.6. Refer to the controller's exact-head remote evidence when
+available. Pending remote checks stay pending.
 
 ## 4. Research lanes (controller-orchestrated; read-only)
 

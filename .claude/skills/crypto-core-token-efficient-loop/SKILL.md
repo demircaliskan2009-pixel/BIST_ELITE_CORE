@@ -7,7 +7,7 @@ description: Compact execution checklist for crypto_core implementation and cons
 
 Authority: `AGENTS.md` and `docs/crypto_core/agent_workflow.md` section 24 (`CRYPTO_CORE_AGENT_OS_V1`,
 active content `MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by the amendments its header lists). This
-checklist restates no authority. Token
+checklist is for a Claude writer session (the `PRIMARY_WRITER`, §24.3) and restates no authority. Token
 saving is subordinate to correctness; no gate may be skipped to save tokens. Operate under
 `CRYPTO_CORE_DOMAIN_OPERATING_PROFILE` (section 24.2).
 
@@ -18,21 +18,25 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
    authorization, forbidden, stop conditions, handoff). Do NOT repeat broad GitHub discovery the controller
    already proved. After canonical adoption, `MODEL_RUNTIME_PROOF` carries the §24.7
    `COMMON_AUDITOR_ROUTE_ADMISSION` result; a missing, unresolved, superseded or contradicted basis returns to the
-   controller before mutation (a shared stage precondition, not the Codex gate G).
+   controller before mutation (a shared stage precondition, not the secondary route's gate G).
 2. Runtime proof before mutation: the compact §24.12 runtime block, admitted on `PATH_A` only (`PATH_B` never
    admits a writer). Fail closed: `MODEL_ACTUAL` must be positively
    `claude-opus-5-5` and thinking positively `ENABLED` on execution evidence; `UNKNOWN`, a mismatch, disabled
    thinking, a known prohibited fallback, or selector/config/default/cache/request text alone →
-   `STOP_WITH_PROOF`. Only effort may stay `UNKNOWN`. Report the controller's literal effort selection
-   (§24.12 `HOST_SENSITIVE_EFFORT_POLICY`); a proven effort conflict stops unless §24.12 `EFFORT_MISMATCH_WAIVER`
-   applies.
+   `STOP_WITH_PROOF`. Only effort may stay `UNKNOWN`. A recorded human selection attestation is sufficient
+   selection evidence and is never re-demanded (§24.12 `HUMAN_SELECTION_ATTESTATION`); report the controller's
+   literal effort selection (`HOST_SENSITIVE_EFFORT_POLICY`); a proven effort conflict follows
+   `EFFORT_CONTRADICTION_POLICY`.
 3. Prove the local base, HEAD, tree, branch and clean status. Bind them to the controller's current PR snapshot.
+   Environment preparation stays inside the verified workspace (§24.5 `SAFE_ENVIRONMENT_PREPARATION`).
 4. Read the named set; use symbol search before full files; build one source surface map.
 5. Close the whole semantic boundary as the largest safe semantic closure (§24.8) inside the allowed files,
-   preserving paper-only, fail-closed and digest-boundary rules. A repair is the single consolidated repair:
-   the complete audited P1/P2 set plus any confirmed `CI_GATE_BLOCKER` (§24.4), by root cause, in one change.
+   preserving paper-only, fail-closed and digest-boundary rules. A repair is a consolidated repair (one by default;
+   a further one only under a human `ADDITIONAL_REPAIR_AND_REAUDIT` grant, §24.8): the complete audited P1/P2 set
+   plus any confirmed `CI_GATE_BLOCKER` (§24.4), by root cause, in one change.
 6. Validate one command at a time: scoped Ruff/format, targeted tests, logged full suite when code changed,
-   `git diff --check`, exact changed-file proof.
+   `git diff --check`, exact changed-file proof. Cite full authoritative logs and keep wrapper and test-runner
+   exits separate (§24.5 `VALIDATION_EVIDENCE_INTEGRITY`).
 7. Publish with scoped `git add`, one commit and one PR. Hand the exact head to the controller for CI and review
    verification; mutation ends there and the writer does not poll CI to terminal (§24.5 `HANDOFF_OWNERSHIP`). On an
    interruption or platform restriction, stop and report safely available state as `INCOMPLETE` (§24.8).
@@ -42,25 +46,16 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
 
 ## Boundaries
 
-- Council (§24.3): ChatGPT controller (`CONTROLLER_READONLY_FIRST_POLICY`); Claude Opus 5.5
-  (`claude-opus-5-5`) for deep semantic implementation and repair, including the repo-native navigation,
-  dependency-tracing, test and validation work of that same task; the conditional Codex executor
-  (`CODEX_EXECUTOR_QUOTA_FALLBACK_V1`), routed only by the controller for a whole stage Claude cannot run (§24.3);
-  the `ACTIVE_SOL_AUDITOR` (resolved by the controller under §24.7 `SOL_ROUTE_STATE_RESOLUTION`: GPT-6.1 Sol,
-  `gpt-6.1-sol`, before and GPT-6.2 Sol, `gpt-6.2-sol`, after a verified §24.14 activation) as the
-  audit-only PRIMARY independent auditor (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`), which for protected work is also the
-  protected T4 audit, never reassigned, with the ChatGPT controller as the last-resort non-protected fallback
-  (§24.4); ChatGPT Work; Deep Research. GPT-6 Astra is `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT` and Codex GPT-5.6
-  Sol `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`, neither a fallback; Claude Sonnet 5, Codex Terra and Codex Luna
-  are `NOT_IN_ACTIVE_COUNCIL`; Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`; Claude Opus 5 is
-  `SUPERSEDED_BY_OPUS_5_5` and Claude Opus 4.8 is `SUPERSEDED_BY_OPUS_5`, neither an automatic fallback;
-  Copilot is `INACTIVE_UNAVAILABLE`. Work that needs no independence stays with the Claude task or the controller
-  and is never routed to the Sol audit lane (§24.4 `SOL_AUDIT_USAGE_EFFICIENCY_V1`).
-- Budget (§24.8): the fewest specialist prompts — target 2 clean, 4 repaired, hard maximum 5, no specialist
-  sixth; controller governance closeout consumes none. One exhaustive audit, at most one consolidated repair,
-  one whole-contract re-audit. Any genuine material P1/P2 after that → `FIXED_POINT_STOP`; P3 never blocks; no
-  mutation of a rejected or frozen candidate.
-- No Claude session self-satisfies an independent or protected audit.
+- Roles (§24.3): the ChatGPT controller routes and owns accepted state (`CONTROLLER_READONLY_FIRST_POLICY`); this
+  session is the writer only. Models, statuses, secondary routes and the eligible auditor routes come from the
+  §24.3 matrix as the controller compiles them into the prompt; this checklist restates none. Work that needs no
+  independence stays with the writer task or the controller and is never routed to an auditor route (§24.4
+  `SOL_AUDIT_USAGE_EFFICIENCY_V1`). No superseded or retired model is a fallback.
+- Lifecycle (§24.8): the fewest specialist executions under `EXECUTION_ACCOUNTING`; every execution counts, and the
+  controller alone adjudicates continuation, recovery reserve, extensions and `FIXED_POINT_STOP`. P3 never blocks;
+  no mutation of a rejected or frozen candidate.
+- No Claude writer session self-satisfies an independent or protected audit, and a writer session never becomes an
+  audit session.
 - `CONTROL_PLANE_CLAIM_MINIMIZATION` (§24.13): no new validator, registry, filesystem or host-discovery
   layer, schema, dependency or process the declared contract does not require.
 - Subagents default 0 (max 2 read-only, genuinely independent substantial tracks only). Run each
