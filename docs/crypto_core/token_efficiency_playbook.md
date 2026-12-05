@@ -12,8 +12,9 @@ blocker set and every mandatory gate still apply.
    GitHub discovery.
 2. The CONTROLLER_TO_IMPLEMENTER packet carries the exact read set, symbol map, allowed files, invariants,
    protected-risk class, validation ladder, and stops — implementers start from it.
-3. Pre-Codex triage: the controller removes state/metadata/mechanical questions before an audit prompt and
-   supplies the §24.4 packet with the exact changes and unresolved semantic questions.
+3. Pre-audit triage: the controller removes state/metadata/mechanical questions before an audit prompt on any
+   auditor route and supplies the §24.4 `SOL_AUDIT_PREFLIGHT_PACKET` with the exact changes and unresolved semantic
+   questions.
 4. Handoff reuse: downstream lanes consume the prior `AGENT_OS_HANDOFF_V1` packet instead of re-deriving it;
    accepted state lives with the controller, never re-proved by memory.
 5. Executors still prove their own LOCAL facts (git state, clean tree, tests) — controller packets never
@@ -32,7 +33,10 @@ blocker set and every mandatory gate still apply.
 Reports are `AGENT_OS_HANDOFF_V1` packets: fixed fields, verdict first, failure tails only, evidence vs
 inference separated, missing facts `UNKNOWN`/`N/A`, exactly one next safe action. Use the runtime and setup fields
 in workflow §§24.12 and 24.7.
-The controller uses §24.3 for routing, §24.4 for the independent audit and §24.8 for specialist accounting.
+The controller uses §24.3 for routing, §24.4 for the independent audit and §24.8 for execution accounting.
+Attributable final-tree validation and unchanged accepted evidence are reused where §24.4 permits rather than
+regenerated; a change of relevant bytes, authority or environment assumptions, or a material trust question, requires
+revalidation (§24.5).
 
 ## 8. Deep Research economy and freshness
 
@@ -47,18 +51,23 @@ UNKNOWN findings, and its refresh trigger. Research savings never outrank factua
 ## 9. Anti-patterns
 
 - Full-file reads where a symbol search answers the question; duplicate discovery already in the packet.
-- Sol/Opus status polling, implementer self-review, unavailable-model claims, unproven Sonnet 5 routing.
-- Requesting `max` without the technical trigger required by §24.12.
+- Writer or auditor status polling, implementer self-review, unavailable-model claims, routing to a model the §24.3
+  matrix does not make routable (Claude Sonnet 5, or the dormant secondary-auditor candidate before its activation).
+- Requesting `max` without the technical trigger required by §24.12; re-demanding a recorded human selection
+  attestation or optional effort telemetry (§24.12 `HUMAN_SELECTION_ATTESTATION`).
 - Generic re-verification loops ("double-check everything") in place of the deterministic gate ladder;
   rerunning a passed gate on an unchanged head; subagents for polling, routine commands or small patches.
-- Spending Codex on questions the connector already answered; broad Codex repo reads without justification.
+- Spending a specialist route on questions the connector already answered; broad auditor repo reads or context
+  archaeology without justification; re-asking a grant that is still valid in scope (§24.5
+  `AUTHORIZATION_CONTINUITY`).
 - Broad scans, full logs, duplicate doctrine, `product/*` branch templates, per-PR reflex research.
 
 ## 10. Non-regression checks
 
 One open PR; one repository writer at a time; no direct `main` push; standard merge only; no merge without
-explicit human authorization; pending CI = `NOT_READY`; current valid P1/P2 threads block; Class-C
-independent Codex audits where required; connector final gate never waived; postmerge verification before
+explicit human authorization; pending CI = `NOT_READY`; current valid P1/P2 threads block; the independent
+protected (Class-C) audit by an eligible protected route where required (§24.3 `PROTECTED_AUDIT_ROUTES`); connector
+final gate never waived; postmerge verification before
 next work; crypto_core-only; no BIST, live/private API, orders, scheduler, readiness transition,
 shadow/live, or capital mutation.
 

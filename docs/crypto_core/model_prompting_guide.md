@@ -2,18 +2,19 @@
 
 Durable authoring guide for the active council of `MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by the
 amendments listed in its header (`docs/crypto_core/agent_workflow.md` section 24 — the authority; this guide
-teaches how to WRITE prompts for it and never overrides it). Claude prompt templates:
-`docs/crypto_core/agent_prompts/opus5_prompting_playbook.md`. Codex executor adapter:
+teaches how to WRITE prompts for it under section 24.6 `MODEL_NATIVE_PROMPT_PROFILES` and never overrides it). Claude
+writer templates: `docs/crypto_core/agent_prompts/opus5_prompting_playbook.md`. Secondary writer adapter:
 `.codex/skills/crypto-core-executor-fallback/SKILL.md`. Research protocol:
 `docs/crypto_core/deep_research_protocol.md`. On any conflict, section 24 and the stricter safety rule win. Nothing
 in this guide proves repository state or authorizes a merge.
 
-Active council (section 24.3): ChatGPT controller (read-only first, `CONTROLLER_READONLY_FIRST_POLICY`),
-Claude Opus 5.5 (`claude-opus-5-5`), the conditional Codex executor (`CODEX_EXECUTOR_QUOTA_FALLBACK_V1`, adopted id
-`gpt-6.2-astra`, routed only by an explicit controller selection), the `ACTIVE_SOL_AUDITOR` (resolved under section
-24.7 `SOL_ROUTE_STATE_RESOLUTION`: GPT-6.1 Sol, `gpt-6.1-sol`, for a verified pre-activation state; GPT-6.2 Sol,
-`gpt-6.2-sol`, for a verified post-activation state after the named activation of section 24.14; no route if unknown),
-ChatGPT Work, Deep Research. GPT-6.1 Terra (`gpt-6.1-terra`) is `EVALUATION_ONLY`. Not routable, and never an automatic fallback: GPT-6 Astra
+Roles (section 24.3 `MODEL_ASSIGNMENT_MATRIX`, the only assignment source): the ChatGPT controller (read-only first,
+`CONTROLLER_READONLY_FIRST_POLICY`); the `PRIMARY_WRITER` Claude Opus 5.5 (`claude-opus-5-5`); the `SECONDARY_WRITER`
+GPT-6.2 Astra (`gpt-6.2-astra`), routed only by an explicit controller selection; the `PRIMARY_AUDITOR` GPT-6.2 Sol
+(`gpt-6.2-sol`); the dormant `SECONDARY_AUDITOR` candidate Claude Sonnet 5.5 (`claude-sonnet-5-5`), not routable
+until its section 24.14 qualification and activation complete; Dot as advisory `PERSISTENT_INTELLIGENCE`; ChatGPT
+Work; Deep Research. GPT-6.1 Terra (`gpt-6.1-terra`) is `EVALUATION_ONLY`. Not routable, and never an automatic
+fallback: GPT-6.1 Sol (`gpt-6.1-sol`, the superseded primary auditor); GPT-6 Astra
 (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`); Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`); Claude
 Sonnet 5, Codex GPT-5.6 Terra and Codex GPT-5.6 Luna (`NOT_IN_ACTIVE_COUNCIL`); Claude Opus 5
 (`SUPERSEDED_BY_OPUS_5_5`); Claude Opus 4.8 (`SUPERSEDED_BY_OPUS_5`); Claude Fable 5 (`INACTIVE_EXPIRED_RETIRED`);
@@ -24,175 +25,233 @@ Copilot-era repository files are inactive compatibility material and never enter
 
 Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TASK_INTENT`,
 `SEMANTIC_BOUNDARY`, `STATE_PIN`, `MODEL_RUNTIME_PROOF`, `ALLOWED_FILES`, `INVARIANTS`, `BLOCKER_INVENTORY`,
-`VALIDATION_MATRIX`, `GITHUB_AUTHORIZATION`, `FORBIDDEN`, `STOP_CONDITIONS`, `HANDOFF`. Authoring notes:
+`VALIDATION_MATRIX`, `GITHUB_AUTHORIZATION`, `FORBIDDEN`, `STOP_CONDITIONS`, `HANDOFF`. The controller returns ONE
+best prompt, model and effort combination per stage, never competing variants. Authoring notes:
 
 - `TASK_INTENT` comes first, one per prompt; never an implementation together with its own independent audit.
 - `SEMANTIC_BOUNDARY` names the one contract the PR closes as the largest safe semantic closure (section
   24.8) — never a file-count or LOC target.
 - `STATE_PIN` carries exact SHAs, branch, PR and open-PR count; the writer binds its local base/head/tree and clean status to the controller’s remote proof.
-- `MODEL_RUNTIME_PROOF` carries the compact section 24.12 runtime block and requirements (`MODEL_ID_REQUIRED`,
-  required thinking, the fixed literal effort, the admission path), with the host label written literally. Writers
-  are admitted on `PATH_A` only; an authorized Sol audit or qualification may use `PATH_B` with the human selection
-  attestation and the controller's admission decision. Required thinking fails closed on `UNKNOWN`, and only
-  optional effort, speed and usage telemetry may stay `UNKNOWN`.
-- `BLOCKER_INVENTORY` names inherited blockers by semantic defect (identity survives renames) and, for a repair
-  or re-audit, the complete audited P1/P2 set.
-- `VALIDATION_MATRIX` is exact; the full crypto_core suite runs only via `run_full_tests_logged.ps1`.
-- `GITHUB_AUTHORIZATION` lists authorized and not-authorized actions separately; merge is never implied.
-- `HANDOFF` requires `AGENT_OS_HANDOFF_V1` with the meaningful-prompt count and exactly one next safe action.
+- `MODEL_RUNTIME_PROOF` carries the routing header — role, model id, host, effort literal, fresh or retained
+  context — and the compact section 24.12 runtime block and requirements (`MODEL_ID_REQUIRED`, required thinking,
+  the fixed literal effort, the admission path), with the host label written literally. Writers and the secondary
+  auditor are admitted on `PATH_A` only; an authorized `PRIMARY_AUDITOR` stage may use `PATH_B` with the human
+  selection attestation and the controller's admission decision. A recorded human selection attestation is
+  sufficient selection evidence and is never re-demanded (`HUMAN_SELECTION_ATTESTATION`). Required thinking fails
+  closed on `UNKNOWN`, and only optional effort, speed and usage telemetry may stay `UNKNOWN`.
+- `BLOCKER_INVENTORY` names inherited blockers by semantic defect (identity survives renames and model changes)
+  and, for a repair or re-audit, the complete audited P1/P2 set.
+- `VALIDATION_MATRIX` is exact; the full crypto_core suite runs only via `run_full_tests_logged.ps1`, and claims cite
+  the full authoritative log (`VALIDATION_EVIDENCE_INTEGRITY`, section 24.5).
+- `GITHUB_AUTHORIZATION` lists authorized and not-authorized actions separately, citing the applicable grants by
+  source and scope; merge is never implied.
+- `HANDOFF` requires `AGENT_OS_HANDOFF_V1` with the meaningful-prompt count, the lifecycle execution accounting and
+  exactly one next safe action.
 - Carry the domain profile (`CRYPTO_CORE_DOMAIN_OPERATING_PROFILE`, section 24.2) and every standing rail;
   shortening a prompt never drops a stop condition, invariant, permission boundary or validation gate.
 - Compact by reference (`PROMPT_COMPACTION_V1`, section 24.6): cite the repository doctrine instead of pasting
   it; keep the twelve top-level fields in their canonical order, with every required dynamic value inside its own
   field (state in `STATE_PIN`, runtime requests in `MODEL_RUNTIME_PROOF`, blocker identities in
   `BLOCKER_INVENTORY`); keep each field to the task-specific material it needs — no history replay, no giant logs
-  (failure tails only), no redundant prose. Cache friendliness comes from stable doctrine and template references
-  and minimal repeated prose, never from moving a required field; no prompt or report claims a cache hit or a
-  measured saving.
+  (failure tails only), no redundant prose. Include a load-bearing rule verbatim only where the routed model cannot
+  read the canon. Cache friendliness comes from stable doctrine and template references and minimal repeated
+  prose, never from moving a required field; no prompt or report claims a cache hit or a measured saving.
 
-## 2. Lane-by-lane rules
+## 2. Role-by-role rules
 
 ### 2.1 ChatGPT controller
 
 - **Owns:** routing; architecture adjudication; serious prompt compilation; evidence judgement and
-  contradiction detection against live GitHub/terminal proof; `CONTROLLER_ACCEPTED_STATE`; merge-readiness
-  judgement; exactly one next action.
-- **Budget duty:** target the fewest specialist prompts (2 clean, 4 repaired, hard maximum 5) and count them
-  per PR lifecycle (governance operations — state proof, CI/status
+  contradiction detection against live GitHub/terminal proof; `CONTROLLER_ACCEPTED_STATE` with the
+  execution-ownership record; merge-readiness judgement; exactly one next action.
+- **Accounting duty (section 24.8 `EXECUTION_ACCOUNTING`):** target the fewest specialist executions (normal targets
+  2 clean and 4 repaired, one normal recovery reserve, normal ceiling 5 — operational defaults, not a universal
+  ceiling) and count every substantive execution per PR lifecycle (governance operations — state proof, CI/status
   reads, adjudication, merge-readiness, the authorization request, merge, post-merge verification, fresh-chat
-  acceptance — do not count); never issue a specialist sixth; never hide specialist work inside governance; adjudicate a
-  disputed severity under `AUDIT_MATERIALITY_BOUNDARY_V1` before applying `FIXED_POINT_STOP`; open a new attempt only through a `TASK_INTENT=ARCHITECTURE` `ROOT_CAUSE_ESCAPE` decision.
-- **Audit routing and last-resort fallback:** route every independent audit to the `ACTIVE_SOL_AUDITOR` (sections
-  24.3 and 24.4) with the compact `SOL_AUDIT_PREFLIGHT_PACKET`, resolving which id that is only under section 24.7
-  `SOL_ROUTE_STATE_RESOLUTION` (never from memory, a missing record or model availability) and carrying the
-  resolved state and its record origin in `MODEL_RUNTIME_PROOF`; apply section 24.7 `COMMON_AUDITOR_ROUTE_ADMISSION`
-  to every new candidate stage, writer stages included, so an unresolved state holds them all after one bounded
-  recovery attempt and is no fallback reason. For a non-protected candidate only, when GPT-6.1 Sol is
-  unavailable, quota-blocked or stopped by runtime proof — reason recorded — the controller audits as the last
-  resort: the controller, including through ChatGPT Work, neither implemented nor repaired the candidate; fresh
-  pinned-head READ_ONLY; complete blocker collection with evidence; zero mutation; never a protected audit.
-  Protected work waits for GPT-6.1 Sol on the frozen exact head; GPT-6 Astra and Codex GPT-5.6 Sol are no fallback.
-  No independent eligible reviewer → `STOP_WITH_PROOF`. Exception: the change that introduces this routing is
-  audited under section 24 and the adapters of its base — the final legacy GPT-6 Astra audit — not its own text
-  (section 24.14 `GPT61_SOL_AUDIT_TRANSITION`); the change that introduces
-  `CRYPTO_CORE_FINAL_CONTROL_PLANE_STABILIZATION_V1` is accepted by the incumbent GPT-6.1 Sol at `Ultra` under its
-  base as modified only by the external human decisions that `FINAL_CONTROL_PLANE_STABILIZATION_TRANSITION` names.
+  acceptance — do not count); never hide specialist work inside governance; admit work beyond the normal ceiling
+  only under one attributable `BOUNDED_LIFECYCLE_EXTENSION` grant; adjudicate a disputed severity under
+  `AUDIT_MATERIALITY_BOUNDARY_V1` before applying `FIXED_POINT_STOP`; classify a surviving blocker before asking
+  for an `ADDITIONAL_REPAIR_AND_REAUDIT` grant, and never for a repeated root cause, growing complexity or inadequate
+  architecture; open a new attempt only through a `TASK_INTENT=ARCHITECTURE` `ROOT_CAUSE_ESCAPE` decision.
+- **Audit routing and last-resort fallback:** route every independent audit to an eligible auditor route (sections
+  24.3 and 24.4) — the `PRIMARY_AUDITOR` with the compact `SOL_AUDIT_PREFLIGHT_PACKET`, or an activated
+  `SECONDARY_AUDITOR` within its qualified scope under `SECONDARY_ROUTE_SELECTION` and an applicable auditor grant —
+  deciding independence before availability from the candidate's authorship set. Apply section 24.7
+  `COMMON_AUDITOR_ROUTE_ADMISSION` to every new candidate stage, writer stages included: it establishes route
+  authority, never availability, and an unresolved assignment state holds the stages after one bounded recovery
+  attempt and is no fallback reason. Protected work goes only to an eligible protected route at its required
+  literal and otherwise holds on the frozen exact head (`PROTECTED_AUDIT_ROUTES`). For a non-protected candidate
+  only, when no eligible auditor route can run — reason recorded — the controller audits as the last resort: the
+  controller, including through ChatGPT Work, neither implemented nor repaired the candidate; fresh pinned-head
+  READ_ONLY; complete blocker collection with evidence; zero mutation; never a protected audit. A replacement audit
+  receives neutral evidence and no earlier verdict pressure (`REPLACEMENT_AUDIT`, `NO_VERDICT_SHOPPING`). No
+  independent eligible reviewer → `STOP_WITH_PROOF`. An introducing control-plane candidate is audited under section
+  24 and the adapters of its base, modified only by the external human decisions of its `APPROVAL_SOURCE_PACKET`,
+  never under its own text (section 24.14 `RESILIENT_DUAL_ROUTE_TRANSITION`); completed transitions are historical
+  and never cited for another candidate.
 - **Audit admission:** for a `PATH_B` audit, record the human selection attestation and an explicit admission
   decision naming the residual assurance limitation (section 24.12). Classify every failing required check
   (`CANDIDATE_SEMANTIC_DEFECT`, `CI_GATE_BLOCKER`, `INFRASTRUCTURE_FAILURE`, `UNCONFIRMED_OR_UNCLASSIFIED`) and admit a
   first `REPAIR_ONLY` audit only on the ten section 24.4 eligibility conditions; otherwise wait for terminal green CI.
-- **Successor activation:** follow the steps of section 24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION` exactly; issue the
-  activation decision only on complete adjudicated qualification evidence and at a proven
-  `QUIESCENT_ACTIVATION_BOUNDARY` (no open candidate PR and no active candidate execution on your execution-ownership
-  record), publish its record in the accepted handoff chain and the Project Instructions, dispatch no candidate stage
-  until a fresh context has verified the effective route, carry `SOL_ROUTE_STATE` in every accepted handoff, and
-  report the upgrade incomplete when qualification fails or stops.
+- **Qualification and activation (section 24.14 `MODEL_ROLE_QUALIFICATION_AND_ACTIVATION`):** obtain the human's
+  separate qualification authority first; fix the evaluation boundary, known defects, reference findings, negative
+  controls and criteria before the run and withhold the reference answers; classify a failed or interrupted run
+  under `QUALIFICATION_FAILURE_CLASSES`; issue an activation decision only on complete adjudicated qualification
+  evidence and at a proven `QUIESCENT_ACTIVATION_BOUNDARY` (no open candidate PR and no active or resumable
+  candidate execution on your execution-ownership record); publish its record in the accepted handoff chain and the
+  Project Instructions; route to the new role only after a fresh context has verified it; carry the
+  `DUAL_ROUTE_STATE_MODEL` record in every accepted handoff; and report a failed, stopped or deferred upgrade as
+  incomplete without invalidating the incumbent routes.
+- **Grants and continuity (section 24.5):** recover a grant's source, scope, expiry and revocation before asking
+  again (`AUTHORIZATION_CONTINUITY`); record every grant with `HUMAN_GRANT_FIELDS`; keep a per-candidate exception
+  per-candidate (`EXCEPTION_SCOPE_AND_EXPIRY`); resolve ownership before any takeover (`EXECUTION_OWNERSHIP_TRANSFER`);
+  after a lost context reconstruct state under section 24.7 `FRESH_CONTROLLER_RECONSTRUCTION`, never by transcript
+  replay.
 - **Prompt safety (`CONTROLLER_PROMPT_SAFETY_AND_SCOPE_V1`, section 24.6):** compile legitimate, explicitly scoped
   tasks with stable authority references; never request hidden reasoning, credentials or unrelated session data;
   on a platform restriction, collect only safely reportable state, mark the work `INCOMPLETE` and never rephrase,
   obfuscate or switch models to get around it.
-- **Usage duty (`SOL_AUDIT_USAGE_EFFICIENCY_V1`):** spend Sol allowance on independent judgment only — do every
-  status read, CI poll, thread enumeration and preflight step around an audit yourself; never inflate an audit
-  prompt; never narrow, shorten or fragment an audit to save allowance.
-- **Executor routing.** Put the attributable §24.3 A–G decisions in `MODEL_RUNTIME_PROOF` for this stage. For gate A,
-  a current attributable firsthand human statement that Claude is quota-blocked or unavailable suffices; reuse it
-  while current and refresh it only on a passed reset, changed applicability or contradiction.
-  For F, explain why the named writer can finish this scope and validation. For G, record the verified route state,
-  its origin and the resolved `ACTIVE_SOL_AUDITOR` from §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION`; G fails while the route
-  is unresolved, whatever A–F or a waiver show. Leave executing-session confirmation
-  to the writer before mutation. A proven effort conflict proceeds only under §24.12 `EFFORT_MISMATCH_WAIVER`: record
-  the human waiver's binding and your sufficiency judgement with F before mutation; it never fills D or E. Preserve
-  the stage boundary, slot and interrupted-stage rules of §24.3.
+- **Usage duty (`SOL_AUDIT_USAGE_EFFICIENCY_V1`):** spend auditor allowance on independent judgment only — do every
+  status read, CI poll, thread enumeration and preflight step around an audit yourself, with Dot's evidence
+  preparation where it helps; never inflate an audit prompt; never narrow, shorten or fragment an audit to save
+  allowance.
+- **Secondary writer routing.** Put the attributable §24.3 A–G decisions in `MODEL_RUNTIME_PROOF` for this stage.
+  For gate A, record the reason and the authority: the primary's limitation evidence (Claude's own limit message or
+  a current attributable firsthand human statement suffices) or the applicable human `SECONDARY_ROUTE_GRANT`, reused
+  while current and refreshed only on a passed reset or expiry, revocation, changed applicability or contradiction;
+  a human preference is recorded as a grant, never as a failure, and no repeated primary attempt is required. For F,
+  explain why the named writer can finish this scope and validation. For G, record the verified assignment state,
+  its origin and the eligible auditor routes from §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION`; G fails while the state is
+  unresolved, whatever A–F, a grant or a waiver show. Leave executing-session confirmation to the writer before
+  mutation. A proven effort conflict follows §24.12 `EFFORT_CONTRADICTION_POLICY`; a waiver records its binding and
+  your sufficiency judgement with F before mutation and never fills D or E. Preserve the stage boundary, slot and
+  interrupted-stage rules of §24.3.
 - **Never:** product implementation; any protected audit; an independent audit outside that fallback or of
   its own implementation or repair; a substitute for local tests; memory as repository state; GitHub mutation
   without an exact human action authorization; merge authority.
 - **Anti-patterns:** trusting a report because it is detailed; merging on `mergeable` alone; issuing two
-  writers at once; accepting one finding at a time from an auditor.
+  writers at once; accepting one finding at a time from an auditor; shopping for an `ACCEPT`; asking again for a
+  grant that is still valid; treating Dot memory as state.
 
 ### 2.2 ChatGPT Work
 
 - **Best tasks:** substantial multi-step execution that genuinely needs a cloud browser/computer, many files,
   apps, or broad evidence collection.
 - **Rules:** runs from a serious prompt with the same gates; its output is a claim until the controller
-  verifies it; it never holds governance, accepted-state or merge authority.
+  verifies it; its delegated execution counts as authorship of what it produced; it never holds governance,
+  accepted-state or merge authority and never runs a model the matrix does not assign.
 
 ### 2.3 Deep Research — external/current facts
 
 - **Best tasks:** current exchange/Deribit APIs, fees, rate limits, funding, margin, liquidation,
   microstructure, custody/security/regulation, current framework or model/tool behavior,
-  readiness/shadow/live standards, architecture benchmarks.
-- **Bad tasks:** repo/PR/CI state, threads, local tests, branch hygiene, routine implementation.
-- **Rules:** controller-orchestrated, read-only, advisory, primary sources first with dates;
-  REPO_EVIDENCE / EXTERNAL_EVIDENCE / INFERENCE / UNKNOWN kept separate; never a gate waiver.
+  readiness/shadow/live standards, architecture benchmarks — load-bearing external facts.
+- **Bad tasks:** repo/PR/CI state, threads, local tests, branch hygiene, routine implementation, and research Dot or
+  the controller already answered to the needed standard.
+- **Rules:** controller-orchestrated, read-only, advisory, primary sources first with dates and versions;
+  conflicting facts and uncertainty stated; REPO_EVIDENCE / EXTERNAL_EVIDENCE / INFERENCE / UNKNOWN kept separate;
+  never a gate waiver.
 
-### 2.4 Claude Opus 5.5 — deep semantic implementation and repair
+### 2.4 Dot — persistent intelligence (advisory)
+
+- **Best tasks:** recovering a past decision and its source, evidence and preflight preparation for the controller,
+  obligation and contradiction tracking, bounded non-load-bearing research and efficiency observations (section 24.9).
+- **Prompt:** objective, purpose, relevant sources, authorized access (exact folders, files or connectors), depth,
+  evidence standard, deliverable, completion condition and escalation. Bounded background work states its
+  completion; recurring monitoring, a new connector, broad local access or external transmission needs separate
+  authority.
+- **Rules:** findings are advisory inputs the controller verifies; Dot memory is a pointer, never authority or
+  repository state, and stores no volatile state as a durable fact. Dot never dispatches a stage, mutates the
+  repository, accepts, merges or formally audits (`DOT_FORMAL_AUDITOR=NO`, `DOT_PROTECTED_AUDITOR=NO`), and a claim
+  about its backend model stays `UNPROVEN`. Its unavailability blocks no execution.
+
+### 2.5 Claude Opus 5.5 — `PRIMARY_WRITER`
 
 - **Best tasks:** complex semantic implementation, fail-closed artifact design, cross-module integration,
-  forensic debugging with long validation loops, the `ROOT_CAUSE_ESCAPE` implementation and the single
-  consolidated repair of a candidate, together with the repo-native navigation, mechanical, static-inspection,
-  test-generation, local validation and CI-diagnosis work of that same task.
+  mathematical contracts, producer-consumer-verifier closure, forensic debugging with long validation loops, the
+  `ROOT_CAUSE_ESCAPE` implementation and a consolidated repair of a candidate, together with the repo-native
+  navigation, mechanical, static-inspection, test-generation, local validation and CI-diagnosis work of that same
+  task.
 - **Prompt:** name the contract, affected entry points, invariants and negative cases. Give the validation ladder
   and publication authority. Fix an offered Opus 5.5 literal under §24.12 (`xhigh` where offered and appropriate,
-  otherwise an adequate native literal, no equivalence claim). Use the existing Opus playbook for implementation or
-  the single consolidated repair.
+  `max` only on a named trigger, otherwise an adequate native literal, no equivalence claim). Use the existing Opus
+  playbook for implementation or a consolidated repair.
 
-### 2.5 GPT-6.2 Astra — conditional whole-stage executor
+### 2.6 GPT-6.2 Astra — `SECONDARY_WRITER`
 
 - **Prompt:** name the dependency chain, financial or authority boundary, and the negative case that would
   expose a broken link. For difficult repairs, supply the complete blocker set and require root-cause and
   regression evidence. Supply the same complete contract and validation, plus the §24.3 A–G controller record inside
-  `MODEL_RUNTIME_PROOF`. Prefer `xhigh`, `max` only on a named critical trigger, never `ultra`; a different supported
-  native literal may be selected explicitly without an equivalence claim. For a CLI writer, name the literal config
-  option and require proof this execution accepted it. For desktop, name the actual selector label and the §24.12
-  evidence path. Ask for the writer's
+  `MODEL_RUNTIME_PROOF`. For a continuation or takeover, give the exact starting state, the recorded ownership
+  transfer (§24.5), the completed and remaining construction and the validation already done. Prefer `xhigh`, `max`
+  only on a named critical trigger, never `ultra`; a different supported native literal may be selected explicitly
+  without an equivalence claim. For a CLI writer, name the literal config option and require proof this execution
+  accepted it. For desktop, name the actual selector label and the §24.12 evidence path. Ask for the writer's
   separate session and checkout proof, then a scoped commit and exact-head handoff where authorized.
   [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
 
-### 2.6 Active Sol auditor (GPT-6.1 Sol; GPT-6.2 Sol after activation) — primary independent auditor (audit-only lane)
+### 2.7 GPT-6.2 Sol — `PRIMARY_AUDITOR` (audit-only)
 
-- **Best tasks:** the exhaustive fresh-context whole-contract audit and the one whole-contract re-audit of every
-  serious candidate (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`); for protected work, including control-plane
+- **Best tasks:** the exhaustive fresh-context whole-contract audit and the whole-contract re-audit of every
+  serious candidate (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1` standard); for protected work, including control-plane
   changes, the same execution is the protected T4 `CLASS_C_CROSS_CONTRACT` audit and terminal decision.
 - **Bad tasks:** implementation, repair, routine GitHub status, CI polling, thread enumeration, repository
-  archaeology and mechanical work — they belong to Claude or the controller and spend the allowance that buys
+  archaeology and mechanical work — they belong to a writer or the controller and spend the allowance that buys
   independent judgment.
-- **Rules:** `MODEL_ID_REQUIRED` is the active Sol auditor's id and thinking `ENABLED`, admitted on `PATH_A` or, where
-  authorized, `PATH_B` (section 24.12); host labels written literally and never mapped
-  (`Ultra` is never written as `max`). A protected audit requires `Ultra`, and an unexposed `Ultra` stops it for the
-  controller to re-prove the host vocabulary; a non-protected audit requests `Ultra` by default and otherwise the
-  available literal label the controller supplies, without that stop; `SPEED_MODE_DEFAULT=STANDARD`, Fast only on
-  a recorded time-critical authorization and never as a correctness upgrade; `SOL_SUBAGENTS_DEFAULT=0`; runtime
-  proof before substantive audit; never mutates; independence by lane and executing model id; complete material
-  P1/P2 collection under `AUDIT_MATERIALITY_BOUNDARY_V1` and `FINITE_AUDIT_RULE`. A first-audit P1/P2, or a confirmed
-  `CI_GATE_BLOCKER` from a `REPAIR_ONLY` first audit, opens the one consolidated repair; a genuine P1/P2 remaining
-  after the one re-audit rejects the candidate. Unavailability makes
-  a protected gate wait on the frozen exact head; it never reassigns T4.
-- **Efficiency (`SOL_AUDIT_USAGE_EFFICIENCY_V1`):** the prompt carries the controller's preflight packet inside its
-  canonical fields; the
-  auditor re-proves its head once, reads from the changed files outward, reuses green exact-head evidence instead
-  of rerunning the full suite for duplication, runs the one re-audit delta-aware but whole-contract, and returns
-  the `COMPACT_AUDIT_HANDOFF` with speed and usage telemetry when the host exposes them (`UNKNOWN` otherwise).
+- **Rules:** `MODEL_ID_REQUIRED=gpt-6.2-sol` and thinking `ENABLED`, admitted on `PATH_A` or, where authorized,
+  `PATH_B` (section 24.12); host labels written literally and never mapped (`Ultra` is never written as `max`). A
+  protected audit requires `Ultra`, and an unexposed `Ultra` stops it for the controller to re-prove the host
+  vocabulary; a non-protected audit requests `Ultra` by default and otherwise the available literal label the
+  controller supplies, without that stop; `SPEED_MODE_DEFAULT=STANDARD`, Fast only on a recorded time-critical
+  authorization and never as a correctness upgrade; `SOL_SUBAGENTS_DEFAULT=0`; runtime proof before substantive
+  audit; never mutates; independence by authorship set and executing model id; complete material P1/P2 collection
+  under `AUDIT_MATERIALITY_BOUNDARY_V1` and `FINITE_AUDIT_RULE`. A first-audit P1/P2, or a confirmed
+  `CI_GATE_BLOCKER` from a `REPAIR_ONLY` first audit, opens the consolidated repair; a genuine P1/P2 remaining after
+  the re-audit leads to `FIXED_POINT_STOP` unless the controller records an applicable additional-repair grant. Its
+  unavailability holds a protected gate on the frozen exact head unless an activated eligible secondary auditor is
+  routed.
+- **Efficiency (`SOL_AUDIT_USAGE_EFFICIENCY_V1`):** the prompt carries the controller's neutral preflight packet
+  inside its canonical fields; the auditor re-proves its head once, reads from the changed files outward, reuses
+  green exact-head evidence instead of rerunning the full suite for duplication, runs the re-audit delta-aware but
+  whole-contract, and returns the `COMPACT_AUDIT_HANDOFF` with speed and usage telemetry when the host exposes them
+  (`UNKNOWN` otherwise).
+
+### 2.8 Claude Sonnet 5.5 — `SECONDARY_AUDITOR` candidate (dormant, audit-only)
+
+- **Status:** not routable — `SECONDARY_AUDITOR_QUALIFICATION=UNPROVEN`, `SECONDARY_AUDITOR_ACTIVATION=NOT_COMPLETED`
+  — until section 24.14 `MODEL_ROLE_QUALIFICATION_AND_ACTIVATION` completes. Never prompt it for a candidate audit
+  before then, and never for its own introducing amendment.
+- **Qualification prompt (step 3, separately authorized):** frozen read-only representative examples outside every
+  candidate lifecycle; the controller's evaluation boundary; no reference answers; one fresh-context
+  whole-contract verdict per example with evidence for every blocker; `PATH_A` runtime proof on the Claude host;
+  the selected supported literal (`xhigh` where the host offers it, §24.12 `SECONDARY_AUDITOR_EFFORT_POLICY`);
+  `STANDARD` speed; no write tools or authorship.
+- **Audit prompt (after activation, within its qualified scope):** the same twelve fields and the same complete
+  audit contract as the primary, with the full doctrine references, the neutral preflight packet, the exact head and
+  the formal blocker inventory; emphasis on mathematical and temporal correctness, provenance, replay,
+  engine-verifier equivalence and materiality. Never pass a writer's reasoning or an acceptance expectation. The
+  effort is the literal its activation record qualified, never mapped to `Ultra`; a stage outside its qualified scope
+  is not routed to it.
 
 ### Evaluation profiles outside the council
 
-The controller may use these profiles to design a separate evaluation under §24.3. Each uses the same twelve
-fields. Name fixed inputs, a verifiable outcome and allowed tools. These examples grant no candidate role.
-Effort and speed for an evaluation must be supported on the exact host, with the selected literals and
-runtime/thinking evidence reported separately. A prospective profile cannot authorize an evaluation run.
+The controller may use these profiles to design a separate evaluation under §24.3 or a §24.14 qualification. Each
+uses the same twelve fields. Name fixed inputs, a verifiable outcome and allowed tools. These examples grant no
+candidate role. Effort and speed for an evaluation must be supported on the exact host, with the selected literals
+and runtime/thinking evidence reported separately. A prospective profile cannot authorize an evaluation run.
 
 | Model and question | What to put in the prompt |
 |---|---|
-| GPT-6.2 Sol (`gpt-6.2-sol`), successor auditor qualification (§24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION`, step 5) | Frozen read-only representative examples with independently established material defects, negative controls and clean paths; at least one whole-contract review. Withhold the source-grounded reference inventory. Literal `Ultra`, `STANDARD` speed, runtime admission under §24.12. Request one fresh-context whole-contract verdict per example with evidence for every blocker. Score misses and false findings, exclude every implementing/repairing ID, examine shared-family misses, and use comparable usage only where available. No executor profile exists for any Sol id. |
+| Claude Sonnet 5.5 (`claude-sonnet-5-5`), secondary auditor qualification (§24.14 `MODEL_ROLE_QUALIFICATION_AND_ACTIVATION`, step 3) | Frozen read-only representative examples covering the §24.14 coverage list, with independently established material defects, negative controls and clean paths; at least one whole-contract review. Withhold the source-grounded reference inventory. The selected supported literal, `STANDARD` speed, `PATH_A` admission under §24.12. Request one fresh-context whole-contract verdict per example with evidence for every blocker. Score misses and false findings for independent adjudication, exclude every implementing/repairing ID, and use comparable usage only where available. No writer profile exists for this id. |
 | GPT-6.1 Terra (`gpt-6.1-terra`), mechanical or visual evidence | Supply an exact image or UI state, permitted observations/actions, expected output and independently checkable reference. Require a stop on ambiguous or missing inputs. Keep ordinary GitHub verification with the controller. Exclude repository writing, governance and audit. |
 
-### 2.7 Superseded lanes
+### 2.9 Superseded lanes
 
-GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`) and Codex GPT-5.6 Sol
-(`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`) are no crypto_core lane, default, fallback or dependency, and their
-dated records are HISTORICAL. GPT-6.2 Astra (`gpt-6.2-astra`) is a different model id, routable only as the
-conditional executor of section 2.5. The change that introduces GPT-6.1 Sol is accepted by the final legacy GPT-6
-Astra audit under its accepted base (section 24.14 `GPT61_SOL_AUDIT_TRANSITION`). Neither superseded model ID
-receives a new audit prompt.
+GPT-6.1 Sol (`gpt-6.1-sol`, the superseded primary auditor), GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`)
+and Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`) are no crypto_core lane, default, fallback or
+dependency, and their dated records are HISTORICAL. GPT-6.2 Astra (`gpt-6.2-astra`) is a different model id, routable
+only as the secondary writer of section 2.6. The transitions that introduced earlier lanes are HISTORICAL records of
+section 24.14. No superseded model ID receives a new prompt.
 
 ## 3. Shared serious prompt
 
@@ -202,28 +261,30 @@ Use one instance of this template. Put stage-specific inputs in their existing f
 TASK_INTENT: <one routed stage>
 SEMANTIC_BOUNDARY: <contract, supported paths and completion condition>
 STATE_PIN: <repository, base, head/tree, PR state and source of the snapshot>
-MODEL_RUNTIME_PROOF: <route, §24.7 route admission for a candidate stage, host selection, required id/thinking,
-  execution proof per §24.12>
+MODEL_RUNTIME_PROOF: <routing header (role, model id, host, effort literal, fresh or retained context), §24.7 route
+  admission for a candidate stage, host selection, required id/thinking, execution proof per §24.12>
 ALLOWED_FILES: <exact scope or READ_ONLY>
 INVARIANTS: <task-specific invariants and standing rails by reference>
 BLOCKER_INVENTORY: <inherited identities and exact evidence, or NONE>
 VALIDATION_MATRIX: <required local checks, remote gates and owners>
-GITHUB_AUTHORIZATION: <exact actions and limits>
+GITHUB_AUTHORIZATION: <exact actions, limits and applicable grants by source>
 FORBIDDEN: <standing rails and stage-specific exclusions>
 STOP_CONDITIONS: <evidence failures, scope and authority boundaries>
-HANDOFF: <§24.6 packet, specialist count and one next safe action>
+HANDOFF: <§24.6 packet, execution accounting and one next safe action>
 ```
 
-- **Conditional implementation or repair:** under `MODEL_RUNTIME_PROOF` give the stage-specific A–G record,
-  including F's basis. Ask for both that source and the actual pre-mutation proof in `HANDOFF`.
+- **Secondary implementation or repair:** under `MODEL_RUNTIME_PROOF` give the stage-specific A–G record,
+  including A's reason and authority and F's basis. Ask for both that source and the actual pre-mutation proof in
+  `HANDOFF`.
 - **External decision:** put the §24.5 `APPROVAL_SOURCE_PACKET` in `STATE_PIN` and carry it into `HANDOFF`.
   Keep the direct grant and its limits in `GITHUB_AUTHORIZATION`. Link the exact accessible source to avoid
   replaying the surrounding conversation.
-- **Audit:** place the §24.4 packet's check/thread snapshot in `STATE_PIN` and known findings in
-  `BLOCKER_INVENTORY`. Request the complete material P1/P2 set in one read-only pass. For a `REPAIR_ONLY` first
-  audit, add the eligibility record and failure classification and request `CI_GATE_BLOCKERS` separately.
+- **Audit:** place the §24.4 packet's check/thread snapshot and the authorship set in `STATE_PIN` and known findings
+  in `BLOCKER_INVENTORY`. Request the complete material P1/P2 set in one read-only pass. For a `REPAIR_ONLY` first
+  audit, add the eligibility record and failure classification and request `CI_GATE_BLOCKERS` separately. A
+  replacement audit receives the same neutral packet and no earlier verdict.
 - **Consolidated repair:** supply that entire blocker set, including confirmed `CI_GATE_BLOCKERS`, with the expected
-  regression proof per defect.
+  regression proof per defect; an additional repair also cites its grant and the stable blocker identities.
 - **Whole-contract re-audit:** supply both heads and inherited identities. Inspect the delta first, then the
   whole contract. Apply §24.8 to the result.
 - **Root-cause escape:** the controller's architecture decision names the failed invariant, changed boundary
@@ -243,7 +304,7 @@ at most one bounded next-PR proposal — never merge authorization.
 
 This guide changes prompting ergonomics only. It does not alter: one open PR; one repository writer; no
 direct `main` push; standard merge only; explicit per-PR, exact-head human merge authorization; pending CI =
-`NOT_READY`; current valid material P1/P2 threads block; the GPT-6.1 Sol audit for protected work;
+`NOT_READY`; current valid material P1/P2 threads block; an eligible independent protected audit for protected work;
 post-merge verification; crypto_core-only scope; paper-first/fail-closed/deterministic rails; and the
-validity of any open blocker until its own gates close it. The conditional Codex executor changes none of these:
-it takes the replaced Claude stage's slot, never adds a slot or a repair, and never audits.
+validity of any open blocker until its own gates close it. A secondary route changes none of these: it takes the
+replaced primary stage's slot, never adds a slot or a repair, and a writer never audits.

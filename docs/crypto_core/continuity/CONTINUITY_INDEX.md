@@ -8,9 +8,10 @@ never what the current state is.
 
 1. `AGENTS.md` — entrypoint and durable rails.
 2. `docs/crypto_core/agent_workflow.md` section 24 — the canonical active kernel.
-3. The relevant host adapter: `CLAUDE.md` + `.claude/skills/crypto-core-token-efficient-loop/SKILL.md` for
-   Claude, `.codex/skills/crypto-core-executor-fallback/SKILL.md` for a routed Codex writer, or
-   `.codex/skills/crypto-core-max-safe/SKILL.md` for an independent Codex audit (§24.7).
+3. The relevant role adapter (§24.7): `CLAUDE.md` + `.claude/skills/crypto-core-token-efficient-loop/SKILL.md`
+   for a Claude writer, `CLAUDE.md`'s secondary-auditor profile for an activated Claude audit,
+   `.codex/skills/crypto-core-max-safe/SKILL.md` for a `PRIMARY_AUDITOR` audit, or
+   `.codex/skills/crypto-core-executor-fallback/SKILL.md` for a secondary writer stage.
 4. This index.
 5. The latest accepted bounded handoff or continuity pointer, if one exists (below).
 6. Fresh local repository proof and live GitHub proof.
@@ -23,13 +24,20 @@ never what the current state is.
   it is accessible (section 24.7).
 - Repository and GitHub state: without an accepted handoff, reconstruct it from live evidence alone: `git fetch`,
   `git rev-parse origin/main`, `gh pr list --state open`, and the relevant PR's checks and review threads.
-- External governance decisions — human approvals and the `ACTIVE_SOL_AUDITOR` route state (section 24.3) — are not
-  recorded in Git or GitHub. Live repository evidence never reconstructs them, and a missing record never implies
-  one; they need attributable current decision evidence. The route state is resolved only by
-  `SOL_ROUTE_STATE_RESOLUTION` (section 24.7) from the accepted handoff chain and the Project Instructions; while it
-  is unresolved, `COMMON_AUDITOR_ROUTE_ADMISSION` (section 24.7) holds every new candidate stage, writer stages
-  included. The controller's execution-ownership record of dispatched specialist executions also lives only in the
-  accepted handoffs (section 24.5).
+- External governance decisions — human approvals and grants (section 24.5) and the effective role assignments
+  with their qualification and activation states (`DUAL_ROUTE_STATE_MODEL`, section 24.14) — are not recorded in Git
+  or GitHub. Live repository evidence never reconstructs them, and a missing record never implies one; they need
+  attributable current decision evidence. The assignment state is resolved only by
+  `ROUTE_ASSIGNMENT_STATE_RESOLUTION` (section 24.7) from the accepted handoff chain and the Project Instructions;
+  while it is unresolved, `COMMON_AUDITOR_ROUTE_ADMISSION` (section 24.7) holds the candidate stages its table names —
+  it establishes route authority, never availability. The controller's execution-ownership record of dispatched
+  specialist executions, and any recorded ownership transfer, also live only in the accepted handoffs (section 24.5
+  `EXECUTION_OWNERSHIP_TRANSFER`).
+- A fresh controller context recovers authority and state under `FRESH_CONTROLLER_RECONSTRUCTION` (section 24.7):
+  only focused material gaps, from exact sources, never by transcript replay. A new chat ends no valid grant: its
+  source, scope, expiry and revocation are checked before anything is asked again (section 24.5
+  `AUTHORIZATION_CONTINUITY`). Optional Dot recovery may help locate a decision or its source (section 24.9); Dot's
+  memory is a pointer, never the authority, and fresh evidence prevails over it.
 - When sources disagree (`LIVE_STATE_PRECEDENCE`, section 24.7): fresh local/terminal → live GitHub/CI →
   accepted bounded state/handoff → exact repository source → canonical doctrine → continuity → archives →
   memory. Fresh evidence overrides a stale handoff. This order ranks evidence about state only: no source in
@@ -41,10 +49,11 @@ never what the current state is.
 
 ## Setup status
 
-`SETUP_STATUS` is derived from live evidence and never written here: it is `CLOSED_FROZEN` once the
-minimal-kernel setup PR is proven independently accepted, merged, post-merge verified and fresh-chat accepted
-(section 24.14). While frozen, the setup reopens only for a legal reopen reason, and the default next action is
-product work.
+`SETUP_STATUS` is derived by the controller from live evidence and never written here: it is `CLOSED_FROZEN` once
+the governing setup amendment is proven independently accepted, merged by standard merge, remote post-merge
+verified, matched by the synchronized external Project Instructions and fresh-context accepted, with no mandatory
+declared completion obligation of it outstanding (section 24.14). While frozen, the setup reopens only for a legal
+reopen reason (section 24.14), and the default next action is product work (`PRODUCT_DEFAULT`).
 
 ## Archives
 
