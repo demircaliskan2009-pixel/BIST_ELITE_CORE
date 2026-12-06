@@ -25,8 +25,11 @@ defaults, and no human grant or exception changes a hard invariant (section 24.1
 ## Fresh Bootstrap
 
 A fresh chat or session without an accepted packet (`FRESH_CHAT_BOOTSTRAP`, section 24.7) reads `AGENTS.md` →
-section 24 → the relevant host adapter → `docs/crypto_core/continuity/CONTINUITY_INDEX.md` → the latest accepted
-bounded handoff or continuity pointer, if one exists → fresh local repository proof and live GitHub proof. Fresh
+the active policy of section 24 (up to its 24.14 historical transition records, `ACTIVE_POLICY_LOAD_BOUNDARY`) → the
+relevant host adapter → `docs/crypto_core/continuity/CONTINUITY_INDEX.md` → the latest accepted bounded handoff or
+continuity pointer, if one exists → fresh local repository proof and live GitHub proof. Historical transition
+records and archives are read only when materially needed to resolve authority, provenance, disputed continuity,
+supersession or a contradiction. Fresh
 evidence overrides a stale handoff, a memory note or a stale host mirror, and never grants a permission
 (`LIVE_STATE_PRECEDENCE`). No transcript replay unless the repository plus continuity genuinely cannot reconstruct
 material operational state. A valid grant is never requested again merely because a new conversation started.

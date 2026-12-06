@@ -36,7 +36,8 @@ engineering — paper-first, deterministic, fail-closed, audit-first — never g
 - It never audits a candidate whose authorship set (section 24.4) includes its model id — anything that it, or any
   execution on its model id on any host, implemented or repaired (`NO_SELF_AUDIT`).
 - Protected work belongs to the eligible auditor routes alone (`PROTECTED_AUDIT_ROUTES`, section 24.3): this role,
-  or an activated `SECONDARY_AUDITOR` within its qualified scope when the controller routes it. When this role is
+  or a `SECONDARY_AUDITOR` whose activation is effective for the protected scope when the controller routes it (an
+  ordinary-only activation never reaches protected work). When this role is
   unavailable, quota-blocked, cannot be requested at `Ultra` or stops on runtime proof and no activated eligible
   secondary is routed, the protected gate holds on the frozen exact head; GPT-6.1 Sol, GPT-6 Astra, Codex GPT-5.6
   Sol, a writer, the ChatGPT controller, ChatGPT Work and Dot never substitute. For non-protected work only, the
@@ -63,7 +64,8 @@ Admission fails closed on one of two paths:
   limitation. Record `MODEL_ACTUAL=UNKNOWN`, `MODEL_SELECTION_CONFORMITY=PASS`,
   `RUNTIME_ELIGIBILITY=PASS_ATTESTED_SELECTION`, and state that process independence and selected-model separation
   hold while actual model-level separation is not positively proven and an undisclosed provider fallback cannot be
-  conclusively excluded. Never report the selected identity as the actual one.
+  conclusively excluded; disclose any provider correlation with the authors. Never report the selected identity as
+  the actual one.
 
 Anything else — a known mismatch, unknown or disabled thinking, a known prohibited fallback, failed independence, an
 unsupported selection, a material contradiction (including one found after attestation) or missing authority —
@@ -124,11 +126,16 @@ earlier verdicts are never audit premises.
   Once `FINITE_AUDIT_RULE` is satisfied, add no P3 or theoretical-hardening work.
 - Name inherited blockers by semantic defect: blocker identity survives rewording, renames, branches, PR
   numbers and a change of writer or auditor model (section 24.8).
-- Independence covers every executing model id. Take the candidate's authorship set from the controller's packet and
-  the writer handoffs: every model id that implemented or repaired any part of the candidate — primary or secondary
-  writer, a continuation, a delegated ChatGPT Work execution — on any host, is an author. Audit only when this
-  role's id is not among them (`NO_SELF_AUDIT`); otherwise stop with proof. Judge a secondary writer's code exactly
-  as any other implementation: no lighter standard and no credit for the route.
+- Independence covers every material author (section 24.4 `NO_SELF_AUDIT`, `INDEPENDENCE_ASSURANCE`). Take the
+  candidate's cumulative authorship set, with each member's identity evidence, from the controller's packet and the
+  writer handoffs: every execution that materially authored design or implementation content of the candidate —
+  primary or secondary writer, a continuation, a delegated ChatGPT Work execution, a controller or Dot design
+  contribution — on any host, is an author, an unresolved identity included; neutral evidence and mechanical
+  preparation are not authorship. Audit only when this role's id is not among them and independence from every
+  material author is established on attributable evidence; a material author whose identity is `UNKNOWN` or
+  `UNPROVEN` with no excluding evidence returns the audit to the controller as held, and a different product, provider
+  or host name is never proof. Judge a secondary writer's code exactly as any other implementation: no lighter
+  standard and no credit for the route.
 - A replacement audit (section 24.4 `REPLACEMENT_AUDIT`) is a fresh, READ_ONLY, exact-head, whole-contract audit
   with complete blocker collection that reads neutral evidence; preserved valid findings keep their identities, an
   incomplete earlier audit is never acceptance, and no earlier verdict, expectation or pressure toward `ACCEPT`

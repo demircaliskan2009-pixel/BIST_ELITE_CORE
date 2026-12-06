@@ -17,8 +17,8 @@ blocker set and every mandatory gate still apply.
    questions.
 4. Handoff reuse: downstream lanes consume the prior `AGENT_OS_HANDOFF_V1` packet instead of re-deriving it;
    accepted state lives with the controller, never re-proved by memory.
-5. Executors still prove their own LOCAL facts (git state, clean tree, tests) — controller packets never
-   replace local proof.
+5. Executors still prove their own LOCAL facts (git state, the clean tree or the transferred state their §24.5
+   `WRITER_PREFLIGHT_KINDS` kind admits, tests) — controller packets never replace local proof.
 
 ## 3. Context intake protocol (executors)
 
@@ -41,7 +41,9 @@ revalidation (§24.5).
 ## 8. Deep Research economy and freshness
 
 Event-triggered only (triggers in `deep_research_protocol.md`); never mechanical per-PR or calendar-driven
-research; never for repo-native facts. Reuse a prior result only when the question is materially unchanged,
+research; never for repo-native facts. The evidence standard decides, not the tool name (§24.9
+`RESEARCH_EVIDENCE_STANDARD`): a sufficient verified packet from Dot or the controller is reused under the same
+conditions. Reuse a prior result only when the question is materially unchanged,
 relevant repo state is unchanged or accounted for, source versions are current, the research date is
 acceptable for the fact class, and no conflicting evidence appeared. Refresh immediately on API/pricing/
 regulation/framework changes, phase or question changes, load-bearing `UNKNOWN`s, or before authorizing a

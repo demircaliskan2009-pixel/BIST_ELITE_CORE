@@ -8,7 +8,8 @@ proof come from §§24.3 and 24.12. Use the shared template in `docs/crypto_core
 `LANE:ENV-STD` - set noninteractive pager/color variables.
 
 `LANE:PRECHECK-STD(expect_main_at=<sha>)` - prove repo, clean main, expected HEAD, and open PR count. Stop
-on dirty state, head mismatch, open-PR conflict, or unavailable GitHub proof.
+on dirty state, head mismatch, open-PR conflict, or unavailable GitHub proof. This is the `FIRST_START`
+preflight; a continuation, repair or publication-handoff recovery uses its §24.5 `WRITER_PREFLIGHT_KINDS` kind.
 
 `LANE:VALIDATE-STD(files=<paths>)` - one command at a time: scoped Ruff/format where code exists, targeted
 validation, logged full suite when required, `git diff --check`, exact changed-file proof.

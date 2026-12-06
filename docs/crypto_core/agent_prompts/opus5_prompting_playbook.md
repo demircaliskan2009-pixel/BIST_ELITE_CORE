@@ -98,8 +98,9 @@ follows the section 24.6 serious prompt shape:
   poll CI to terminal (§24.5 `HANDOFF_OWNERSHIP`). On an interruption or platform restriction, stop and report the
   safely available state as `INCOMPLETE` (§§24.6, 24.8).
 - **Independence:** a same-model self-review is `SELF_AUDIT_ONLY_NOT_INDEPENDENT`; the independent audit belongs to
-  an eligible auditor route (§§24.3, 24.4) — the `PRIMARY_AUDITOR`, or an activated `SECONDARY_AUDITOR` within its
-  qualified scope — which for protected work is also the protected audit; the ChatGPT controller is the recorded
+  an eligible auditor route (§§24.3, 24.4) — the `PRIMARY_AUDITOR`, or a `SECONDARY_AUDITOR` within its effectively
+  activated scope (protected work only when that scope is protected) — which for protected work is also the
+  protected audit; the ChatGPT controller is the recorded
   last-resort fallback for non-protected work only. Superseded models are no fallback. The repo-native work that
   needs no independence stays inside the Claude writer task and is never handed to an auditor route.
 
@@ -111,7 +112,11 @@ Placeholders are `<angle-bracketed>`.
 
 ### 3.1 `OPUS5_IMPLEMENTATION`
 
-Use for the first implementation prompt of a PR lifecycle (meaningful prompt 1).
+Use for the first implementation prompt of a PR lifecycle (meaningful prompt 1). An authorized continuation of an
+interrupted writer stage keeps this shape but pins the §24.5 `WRITER_PREFLIGHT_KINDS` `AUTHORIZED_CONTINUATION` state
+instead of a clean main — the recorded transfer, the existing branch at the transferred head, the inherited in-scope
+diff and any existing draft PR — and its stop conditions reject only dirt outside that transferred state, an active
+or resumable predecessor, a duplicate branch or a second PR.
 
 ```text
 TASK_INTENT: IMPLEMENTATION
@@ -131,8 +136,9 @@ VALIDATION_MATRIX: <exact changed files, git diff --check, scope-specific checks
   <for product changes: scoped Ruff/format, targeted tests via scripts/crypto_core/run_logged_command.ps1,
   required full suite via scripts/crypto_core/run_full_tests_logged.ps1 with PYTEST_EXIT=0>
   <for Markdown-only changes: applicable setup checks, affected rules, references and negative cases>
-GITHUB_AUTHORIZATION: <explicit branch, exact-path stage, commit, push and PR grants, including draft status>;
-  merge NOT AUTHORIZED
+GITHUB_AUTHORIZATION: <explicit branch, exact-path stage, commit and push grants>; one DRAFT PR AUTHORIZED
+  (gh pr create --draft --base main --head <topic-branch>); ready-for-review NOT AUTHORIZED unless separately
+  granted; merge NOT AUTHORIZED
 FORBIDDEN: scope widening; product surfaces outside scope; direct main push; force-push; broad git add;
   self-approval; auto-merge; live/private API; orders; scheduler; BIST
 STOP_CONDITIONS: runtime-proof failure; dirty tree; head mismatch; open-PR collision; out-of-scope failure;
@@ -206,8 +212,9 @@ credentials, orders, scheduler/auto-loop, shadow/live execution, or capital muta
 
 **Temporary availability is never durable routing.** Model quota, rate limits or short-term unavailability are
 transient operational facts: record them in the controller handoff for that one task. An auditor outage with no
-eligible auditor route may justify the section 24.4 non-protected audit fallback for that task only, and Claude's
-own limit message, a current attributable human statement that Claude is quota-blocked or an applicable human
-secondary-route grant satisfies §24.3 gate A for the unstarted stages it covers. Never write a temporary availability
+eligible auditor route may justify the section 24.4 non-protected audit fallback for that task only. Claude's own
+limit message or a current attributable human statement that Claude is quota-blocked is gate A reason evidence only;
+§24.3 gate A also needs an applicable human secondary-route grant for the unstarted stages it covers
+(`SECONDARY_ROUTE_AUTHORITY_REQUIRED`). Never write a temporary availability
 state into this playbook or into `agent_workflow.md`, and never infer from a quota event that a role assignment has
 been retired. When no eligible protected route is available, the protected gate waits.

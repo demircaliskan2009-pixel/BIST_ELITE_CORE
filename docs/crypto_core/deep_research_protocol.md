@@ -31,9 +31,12 @@ The ChatGPT controller owns the research lifecycle end to end:
 1. **Trigger decision** — is research REQUIRED / RECOMMENDED / NOT_REQUIRED (section 5)? Writer and auditor
    sessions (Claude, Codex) never run web research inside repo tasks; they emit `DEEP_RESEARCH_REQUIRED` with the
    exact question and stop. Routine, non-load-bearing external questions that a few primary sources settle may be
-   served by Dot or the controller with the same evidence buckets (section 24.9); a limited Dot answer is never
-   presented as meeting this protocol's standard, and a sufficient Dot result is not repeated here. Load-bearing
-   current external facts use this protocol.
+   served by Dot or the controller with the same evidence buckets (section 24.9). Load-bearing current external facts
+   need evidence meeting this protocol's standard (section 24.9 `RESEARCH_EVIDENCE_STANDARD`): a current,
+   sufficiently complete, version-applicable packet that already meets it for the same question — from Dot, the
+   controller or an earlier run — is reused after controller verification and not repeated; a limited, stale,
+   contradicted, incomplete or unverified packet never counts as meeting it, and this protocol runs while the fact
+   stays unproven. Repository-only questions need no research.
 2. **Packet construction** — every major run starts from a `CONTROLLER_TO_DEEP_RESEARCH` packet (section 6)
    with pinned repo evidence from the GitHub connector. Deep Research never infers repo state from memory.
 3. **Execution** — Deep Research runs in the selected XR submode (section 4), read-only, primary-source

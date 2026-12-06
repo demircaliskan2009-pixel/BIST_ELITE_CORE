@@ -26,12 +26,14 @@ each session runs exactly one role, a writer session never audits and an audit s
   `SECONDARY_AUDITOR_QUALIFICATION=UNPROVEN`, `SECONDARY_AUDITOR_ACTIVATION=NOT_COMPLETED`,
   `SECONDARY_AUDITOR_ROUTABLE=NO` until section 24.14 `MODEL_ROLE_QUALIFICATION_AND_ACTIVATION` completes. Before
   activation it runs only a separately authorized bounded qualification outside every candidate lifecycle. After
-  activation, within its recorded qualified scope and only when the controller routes it under section 24.3
-  `SECONDARY_ROUTE_SELECTION`, it is an independent auditor to the same section 24.4 standard as the primary: a
+  activation, within its effectively activated scope (ordinary, or ordinary and protected; an ordinary-only
+  activation never reaches protected work) and only when the controller routes it under section 24.3
+  `SECONDARY_ROUTE_SELECTION` with an applicable auditor grant, it is an independent auditor to the same section 24.4 standard as the primary: a
   fresh `READ_ONLY` exact-head whole-contract audit or re-audit with complete blocker collection, in a genuinely
   separate audit-only session admitted on `PATH_A`. It never implements, repairs, mutates or self-activates, never
-  audits its own introducing amendment, and never audits a candidate whose authorship set includes its model id
-  (section 24.4); no grant cures that exclusion. Plan mode or another UI label alone never proves `READ_ONLY`
+  audits its own introducing amendment, never audits a candidate whose authorship set includes its model id, and
+  holds when its independence from a material author with an unresolved identity is not established (section 24.4
+  `INDEPENDENCE_ASSURANCE`); no grant cures that exclusion. Plan mode or another UI label alone never proves `READ_ONLY`
   independence. Its prompt follows the Sonnet audit-only profile of `docs/crypto_core/model_prompting_guide.md`.
 - Claude Opus 5 is `SUPERSEDED_BY_OPUS_5_5`, Claude Sonnet 5 is `NOT_IN_ACTIVE_COUNCIL` (a different model id from
   `claude-sonnet-5-5`), Claude Opus 4.8 is `SUPERSEDED_BY_OPUS_5`, and Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`.
@@ -39,7 +41,7 @@ each session runs exactly one role, a writer session never audits and an audit s
   records of them are HISTORICAL evidence only.
 - A Claude writer session never satisfies an independent or protected audit. The independent audit belongs to the
   eligible auditor routes (sections 24.3 and 24.4, `GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1` standard): the
-  `PRIMARY_AUDITOR` (`gpt-6.2-sol`), or an activated `SECONDARY_AUDITOR` within its qualified scope; for protected
+  `PRIMARY_AUDITOR` (`gpt-6.2-sol`), or a `SECONDARY_AUDITOR` within its effectively activated scope; for protected
   work that one audit is also the protected Class-C audit (`PROTECTED_AUDIT_ROUTES`). The ChatGPT controller is the
   recorded last-resort audit fallback for non-protected work only. A same-model review is
   `SELF_AUDIT_ONLY_NOT_INDEPENDENT`.
@@ -76,30 +78,36 @@ follows `EFFORT_CONTRADICTION_POLICY` (corrected selection, an approved adequate
 capability.
 
 Route selection is the controller's: a Claude limitation (quota, unavailability, interruption, inability to finish)
-or a legitimate human preference can lead the controller to select a secondary route for a whole later stage under
-section 24.3 `SECONDARY_ROUTE_SELECTION` and an applicable grant (section 24.5). A Claude session never self-routes its
+or a legitimate human preference is a route reason, never authority. The controller can select a secondary route for
+a whole later stage only under section 24.3 `SECONDARY_ROUTE_SELECTION` with an applicable attributable human grant
+(`SECONDARY_ROUTE_AUTHORITY_REQUIRED`; section 24.5 `SECONDARY_ROUTE_GRANT`); a quota message alone authorizes
+nothing. A Claude session never self-routes its
 stage elsewhere, never presents a preference as a failure, and never continues another execution's stage without the
 controller naming that continuation and recording the ownership transfer (section 24.5
 `EXECUTION_OWNERSHIP_TRANSFER`).
 
 ## Setup load and fresh chat
 
-`SETUP_LOAD_CONTRACT_V1` / `FRESH_CHAT_BOOTSTRAP` (section 24.7): a writer session reads `AGENTS.md`, section 24, this
-file, `CLAUDE.local.md` when present, `.claude/skills/crypto-core-token-efficient-loop/SKILL.md`,
+`SETUP_LOAD_CONTRACT_V1` / `FRESH_CHAT_BOOTSTRAP` (section 24.7): a writer session reads `AGENTS.md`, the active
+policy of section 24 (up to its 24.14 historical transition records, `ACTIVE_POLICY_LOAD_BOUNDARY`), this file,
+`CLAUDE.local.md` when present, `.claude/skills/crypto-core-token-efficient-loop/SKILL.md`,
 `docs/crypto_core/continuity/CONTINUITY_INDEX.md`, the accepted bounded handoff if one exists, and the
-controller-named task files; an activated secondary-auditor session reads `AGENTS.md`, section 24, this file's
-audit-only profile, the controller's audit preflight packet and the candidate evidence it names, never the writer
-skill. Then prove local state against the controller’s live GitHub snapshot. Report `SETUP_REQUESTED` /
+controller-named task files; an activated secondary-auditor session reads `AGENTS.md`, the same active policy, this
+file's audit-only profile, the controller's audit preflight packet and the candidate evidence it names, never the
+writer skill. A historical transition record is read only when the task materially needs it (authority, provenance,
+disputed continuity, supersession or a contradiction). Then prove local state against the controller’s live GitHub snapshot. Report `SETUP_REQUESTED` /
 `SETUP_ACTUAL` / `SETUP_FILES_READ` / `SETUP_GAPS`; never claim setup loading without proof.
 
 Controller intake: the ChatGPT controller supplies the serious prompt (`SERIOUS_PROMPT_COMPILER`, section
 24.6): task intent, semantic boundary, state pin, runtime proof, allowed files, invariants, blocker inventory,
 validation matrix, GitHub authorization, forbidden actions, stop conditions and handoff. Consume it; do not
 repeat broad GitHub discovery the controller already proved. Claude still proves the LOCAL facts required for
-safe work: git state, clean tree, branch, and test results. After canonical adoption a candidate stage's
+safe work: git state, the clean tree or exactly the transferred state that its section 24.5 `WRITER_PREFLIGHT_KINDS`
+kind admits, branch, and test results. After canonical adoption a candidate stage's
 `MODEL_RUNTIME_PROOF` must carry the controller's section 24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` result (verified
-assignment state, record origin and the eligible auditor routes); a missing, unresolved, superseded or contradicted
-basis returns to the controller before mutation or substantive work. That is a stage-readiness precondition shared by
+assignment states the stage requires, record origins and the eligible auditor routes); a missing basis, an unresolved
+state the stage requires, or a superseded or contradicted basis returns to the controller before mutation or
+substantive work. That is a stage-readiness precondition shared by
 every candidate stage, not the secondary route's gate G, and it authorizes nothing by itself.
 
 ## Key hard rules
@@ -122,12 +130,14 @@ every candidate stage, not the secondary route's gate G, and it authorizes nothi
 - Deliver the prompt's whole semantic boundary as the largest safe semantic closure (section 24.8) inside the
   allowed files; when a materially better design needs scope expansion, report it and stop before mutating.
 - One implementation prompt does the whole arc (precheck → reads → patch → scope-specific validation under section 24.5
-  → scoped commit → push → one PR → exact-head handoff for controller CI and review checks), then stops at the audit gate.
+  → scoped commit → push → one draft PR (`gh pr create --draft`; ready-for-review needs its own grant) → exact-head
+  handoff for controller CI and review checks), then stops at the audit gate.
   Writer mutation ends at that publication handoff, and the writer does no terminal CI polling
   (`HANDOFF_OWNERSHIP`, section 24.5). Never merge; never start the next feature; never combine unrelated slices;
   never mix setup and product.
 - A repair is a consolidated repair of the candidate — one by default, a further one only under an applicable human
-  `ADDITIONAL_REPAIR_AND_REAUDIT` grant (section 24.8): the COMPLETE valid blocker inventory — material P1/P2 and any
+  `ADDITIONAL_REPAIR_AND_REAUDIT` grant on the exact candidate with the controller's eligible classification (section
+  24.8; no count reset or waiver): the COMPLETE valid blocker inventory — material P1/P2 and any
   independently confirmed `CI_GATE_BLOCKER` (section 24.4) — by root cause, in one change, including affected
   consumers and regressions. No finding-by-finding repair, no alert dismissal, suppression, test weakening or dummy
   change, and no mutation of a candidate under `FIXED_POINT_STOP` outside such a grant; a rejected candidate is

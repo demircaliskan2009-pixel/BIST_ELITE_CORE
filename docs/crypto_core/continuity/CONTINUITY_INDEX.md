@@ -7,7 +7,8 @@ never what the current state is.
 ## Order of reconstruction
 
 1. `AGENTS.md` — entrypoint and durable rails.
-2. `docs/crypto_core/agent_workflow.md` section 24 — the canonical active kernel.
+2. `docs/crypto_core/agent_workflow.md` section 24 — the canonical active kernel, loaded up to its 24.14
+   **Completed transitions (HISTORICAL)** heading (`ACTIVE_POLICY_LOAD_BOUNDARY`, section 24.7).
 3. The relevant role adapter (§24.7): `CLAUDE.md` + `.claude/skills/crypto-core-token-efficient-loop/SKILL.md`
    for a Claude writer, `CLAUDE.md`'s secondary-auditor profile for an activated Claude audit,
    `.codex/skills/crypto-core-max-safe/SKILL.md` for a `PRIMARY_AUDITOR` audit, or
@@ -57,5 +58,7 @@ reopen reason (section 24.14), and the default next action is product work (`PRO
 
 ## Archives
 
-HISTORICAL/ARCHIVAL only — never current state or routing: `docs/crypto_core/agent_workflow.md` sections 20-23
-and its dated changelog; `docs/crypto_core/fable_exit_contract_index.md`.
+HISTORICAL/ARCHIVAL only — never current state or routing: `docs/crypto_core/agent_workflow.md` sections 20-23,
+the completed transition records of section 24.14 and its dated changelog; `docs/crypto_core/fable_exit_contract_index.md`.
+They are read only when materially needed to resolve authority, adoption provenance, disputed continuity,
+supersession or an active contradiction (`ACTIVE_POLICY_LOAD_BOUNDARY`, section 24.7), and stay unchanged.

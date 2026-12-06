@@ -17,8 +17,9 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
    state pin, runtime proof, allowed files, invariants, blocker inventory, validation matrix, GitHub
    authorization, forbidden, stop conditions, handoff). Do NOT repeat broad GitHub discovery the controller
    already proved. After canonical adoption, `MODEL_RUNTIME_PROOF` carries the §24.7
-   `COMMON_AUDITOR_ROUTE_ADMISSION` result; a missing, unresolved, superseded or contradicted basis returns to the
-   controller before mutation (a shared stage precondition, not the secondary route's gate G).
+   `COMMON_AUDITOR_ROUTE_ADMISSION` result; a missing basis, an unresolved state the stage requires, or a superseded
+   or contradicted basis returns to the controller before mutation (a shared stage precondition, not the secondary
+   route's gate G).
 2. Runtime proof before mutation: the compact §24.12 runtime block, admitted on `PATH_A` only (`PATH_B` never
    admits a writer). Fail closed: `MODEL_ACTUAL` must be positively
    `claude-opus-5-5` and thinking positively `ENABLED` on execution evidence; `UNKNOWN`, a mismatch, disabled
@@ -27,7 +28,10 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
    selection evidence and is never re-demanded (§24.12 `HUMAN_SELECTION_ATTESTATION`); report the controller's
    literal effort selection (`HOST_SENSITIVE_EFFORT_POLICY`); a proven effort conflict follows
    `EFFORT_CONTRADICTION_POLICY`.
-3. Prove the local base, HEAD, tree, branch and clean status. Bind them to the controller's current PR snapshot.
+3. Run the writer preflight of the stage's kind (§24.5 `WRITER_PREFLIGHT_KINDS`: first start, authorized
+   continuation, repair or publication-handoff recovery): prove the local base, HEAD, tree, branch and clean status —
+   or exactly the transferred in-scope state a continuation admits — and bind them to the controller's current PR
+   snapshot. Unrelated dirt, a wrong head or branch, or an active or resumable predecessor stops before mutation.
    Environment preparation stays inside the verified workspace (§24.5 `SAFE_ENVIRONMENT_PREPARATION`).
 4. Read the named set; use symbol search before full files; build one source surface map.
 5. Close the whole semantic boundary as the largest safe semantic closure (§24.8) inside the allowed files,
@@ -37,7 +41,9 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
 6. Validate one command at a time: scoped Ruff/format, targeted tests, logged full suite when code changed,
    `git diff --check`, exact changed-file proof. Cite full authoritative logs and keep wrapper and test-runner
    exits separate (§24.5 `VALIDATION_EVIDENCE_INTEGRITY`).
-7. Publish with scoped `git add`, one commit and one PR. Hand the exact head to the controller for CI and review
+7. Publish with scoped `git add`, one commit and, for an implementation, one draft PR (`gh pr create --draft --base
+   main --head <topic-branch>`; ready-for-review needs its own grant; a repair pushes to the existing draft PR, never a
+   second PR). Hand the exact head to the controller for CI and review
    verification; mutation ends there and the writer does not poll CI to terminal (§24.5 `HANDOFF_OWNERSHIP`). On an
    interruption or platform restriction, stop and report safely available state as `INCOMPLETE` (§24.8).
 8. End with an `AGENT_OS_HANDOFF_V1` handoff: runtime proof, setup fields (`SETUP_REQUESTED`/`SETUP_ACTUAL`/
@@ -52,8 +58,11 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
   independence stays with the writer task or the controller and is never routed to an auditor route (§24.4
   `SOL_AUDIT_USAGE_EFFICIENCY_V1`). No superseded or retired model is a fallback.
 - Lifecycle (§24.8): the fewest specialist executions under `EXECUTION_ACCOUNTING`; every execution counts, and the
-  controller alone adjudicates continuation, recovery reserve, extensions and `FIXED_POINT_STOP`. P3 never blocks;
-  no mutation of a rejected or frozen candidate.
+  controller alone adjudicates continuation, recovery reserve, extensions and `FIXED_POINT_STOP`. P3 never blocks.
+  No mutation of a rejected or frozen candidate, except an additional repair the controller admits under §24.8
+  `ADDITIONAL_REPAIR_AND_REAUDIT` — a valid, current exact-candidate human grant plus an eligible classification —
+  which resets no count, waives no finding and reaches only the named blocker inventory; a repeated root cause,
+  inadequate architecture or unsafe continuation stays frozen or goes to `ROOT_CAUSE_ESCAPE`.
 - No Claude writer session self-satisfies an independent or protected audit, and a writer session never becomes an
   audit session.
 - `CONTROL_PLANE_CLAIM_MINIMIZATION` (§24.13): no new validator, registry, filesystem or host-discovery
@@ -61,7 +70,8 @@ saving is subordinate to correctness; no gate may be skipped to save tokens. Ope
 - Subagents default 0 (max 2 read-only, genuinely independent substantial tracks only). Run each
   deterministic gate once per unchanged head; no generic re-verification loops. Deliver exactly the
   authorized semantic boundary — report and stop instead of widening.
-- External/current facts route to controller-orchestrated Deep Research (read-only, advisory) — never local
-  web research, never a gate waiver.
+- External/current facts route to the controller, which reuses a sufficient verified evidence packet or orchestrates
+  Deep Research (§24.9 `RESEARCH_EVIDENCE_STANDARD`; read-only, advisory) — never local web research, never a gate
+  waiver.
 - One repository writer at a time; one open PR; maximum safe work per prompt, then stop at the gate.
 - No BIST, live/order/capital/readiness surface, direct main push, non-standard merge, or unproven claim.

@@ -31,7 +31,9 @@ best prompt, model and effort combination per stage, never competing variants. A
 - `TASK_INTENT` comes first, one per prompt; never an implementation together with its own independent audit.
 - `SEMANTIC_BOUNDARY` names the one contract the PR closes as the largest safe semantic closure (section
   24.8) — never a file-count or LOC target.
-- `STATE_PIN` carries exact SHAs, branch, PR and open-PR count; the writer binds its local base/head/tree and clean status to the controller’s remote proof.
+- `STATE_PIN` carries exact SHAs, branch, PR, open-PR count and the writer preflight kind (§24.5
+  `WRITER_PREFLIGHT_KINDS`); the writer binds its local base/head/tree and clean status — or exactly the transferred
+  state a continuation admits — to the controller’s remote proof.
 - `MODEL_RUNTIME_PROOF` carries the routing header — role, model id, host, effort literal, fresh or retained
   context — and the compact section 24.12 runtime block and requirements (`MODEL_ID_REQUIRED`, required thinking,
   the fixed literal effort, the admission path), with the host label written literally. Writers and the secondary
@@ -44,7 +46,8 @@ best prompt, model and effort combination per stage, never competing variants. A
 - `VALIDATION_MATRIX` is exact; the full crypto_core suite runs only via `run_full_tests_logged.ps1`, and claims cite
   the full authoritative log (`VALIDATION_EVIDENCE_INTEGRITY`, section 24.5).
 - `GITHUB_AUTHORIZATION` lists authorized and not-authorized actions separately, citing the applicable grants by
-  source and scope; merge is never implied.
+  source and scope; an implementation's PR is created as a draft (`gh pr create --draft --base main --head
+  <topic-branch>`), ready-for-review is a separate grant, and merge is never implied.
 - `HANDOFF` requires `AGENT_OS_HANDOFF_V1` with the meaningful-prompt count, the lifecycle execution accounting and
   exactly one next safe action.
 - Carry the domain profile (`CRYPTO_CORE_DOMAIN_OPERATING_PROFILE`, section 24.2) and every standing rail;
@@ -75,14 +78,18 @@ best prompt, model and effort combination per stage, never competing variants. A
   architecture; open a new attempt only through a `TASK_INTENT=ARCHITECTURE` `ROOT_CAUSE_ESCAPE` decision.
 - **Audit routing and last-resort fallback:** route every independent audit to an eligible auditor route (sections
   24.3 and 24.4) — the `PRIMARY_AUDITOR` with the compact `SOL_AUDIT_PREFLIGHT_PACKET`, or an activated
-  `SECONDARY_AUDITOR` within its qualified scope under `SECONDARY_ROUTE_SELECTION` and an applicable auditor grant —
-  deciding independence before availability from the candidate's authorship set. Apply section 24.7
-  `COMMON_AUDITOR_ROUTE_ADMISSION` to every new candidate stage, writer stages included: it establishes route
-  authority, never availability, and an unresolved assignment state holds the stages after one bounded recovery
-  attempt and is no fallback reason. Protected work goes only to an eligible protected route at its required
+  `SECONDARY_AUDITOR` within its effectively activated scope under `SECONDARY_ROUTE_SELECTION` and an applicable
+  auditor grant — deciding independence before availability from the candidate's cumulative authorship set with each
+  material author's identity evidence: an unresolved material author that no attributable evidence excludes holds
+  the dependent route, and neutral evidence is no authorship (section 24.4 `INDEPENDENCE_ASSURANCE`). Apply section
+  24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` to every new candidate stage, writer stages included: it establishes route
+  authority, never availability; an unresolved role holds only the stages that require it, after one bounded
+  recovery attempt, verified incumbent routes stay usable for the others, and an unresolved state is no fallback
+  reason. Protected work goes only to an eligible protected route at its required
   literal and otherwise holds on the frozen exact head (`PROTECTED_AUDIT_ROUTES`). For a non-protected candidate
   only, when no eligible auditor route can run — reason recorded — the controller audits as the last resort: the
-  controller, including through ChatGPT Work, neither implemented nor repaired the candidate; fresh pinned-head
+  controller, including through ChatGPT Work, materially authored no part of the candidate and its independence from
+  every material author is established; fresh pinned-head
   READ_ONLY; complete blocker collection with evidence; zero mutation; never a protected audit. A replacement audit
   receives neutral evidence and no earlier verdict pressure (`REPLACEMENT_AUDIT`, `NO_VERDICT_SHOPPING`). No
   independent eligible reviewer → `STOP_WITH_PROOF`. An introducing control-plane candidate is audited under section
@@ -94,14 +101,17 @@ best prompt, model and effort combination per stage, never competing variants. A
   (`CANDIDATE_SEMANTIC_DEFECT`, `CI_GATE_BLOCKER`, `INFRASTRUCTURE_FAILURE`, `UNCONFIRMED_OR_UNCLASSIFIED`) and admit a
   first `REPAIR_ONLY` audit only on the ten section 24.4 eligibility conditions; otherwise wait for terminal green CI.
 - **Qualification and activation (section 24.14 `MODEL_ROLE_QUALIFICATION_AND_ACTIVATION`):** obtain the human's
-  separate qualification authority first; fix the evaluation boundary, known defects, reference findings, negative
-  controls and criteria before the run and withhold the reference answers; classify a failed or interrupted run
-  under `QUALIFICATION_FAILURE_CLASSES`; issue an activation decision only on complete adjudicated qualification
-  evidence and at a proven `QUIESCENT_ACTIVATION_BOUNDARY` (no open candidate PR and no active or resumable
-  candidate execution on your execution-ownership record); publish its record in the accepted handoff chain and the
-  Project Instructions; route to the new role only after a fresh context has verified it; carry the
-  `DUAL_ROUTE_STATE_MODEL` record in every accepted handoff; and report a failed, stopped or deferred upgrade as
-  incomplete without invalidating the incumbent routes.
+  separate qualification authority for a named scope (ordinary, or ordinary and protected) first; fix the evaluation
+  boundary, known defects, reference findings, negative controls and criteria before the run and withhold the
+  reference answers; classify a failed or interrupted run under `QUALIFICATION_FAILURE_CLASSES` and charge it by its
+  actual substantive activity (a pre-substance stop consumes nothing); issue an activation decision only for a
+  qualified scope, on its decision preconditions — complete adjudicated qualification, current authority and a
+  proven `QUIESCENT_ACTIVATION_BOUNDARY` (no open candidate PR and no active or resumable candidate execution on your
+  execution-ownership record) — never on its own publication or verification; then publish its record in the
+  accepted handoff chain and the Project Instructions without claiming an effective route; route to the scope only
+  after a fresh context has verified it; stop the activation if its authority is revoked or expires before that
+  verification; carry the `DUAL_ROUTE_STATE_MODEL` record, per scope, in every accepted handoff; and report a
+  failed, stopped, deferred or ordinary-only upgrade as incomplete without invalidating the incumbent routes.
 - **Grants and continuity (section 24.5):** recover a grant's source, scope, expiry and revocation before asking
   again (`AUTHORIZATION_CONTINUITY`); record every grant with `HUMAN_GRANT_FIELDS`; keep a per-candidate exception
   per-candidate (`EXCEPTION_SCOPE_AND_EXPIRY`); resolve ownership before any takeover (`EXECUTION_OWNERSHIP_TRANSFER`);
@@ -116,13 +126,17 @@ best prompt, model and effort combination per stage, never competing variants. A
   preparation where it helps; never inflate an audit prompt; never narrow, shorten or fragment an audit to save
   allowance.
 - **Secondary writer routing.** Put the attributable §24.3 A–G decisions in `MODEL_RUNTIME_PROOF` for this stage.
-  For gate A, record the reason and the authority: the primary's limitation evidence (Claude's own limit message or
-  a current attributable firsthand human statement suffices) or the applicable human `SECONDARY_ROUTE_GRANT`, reused
-  while current and refreshed only on a passed reset or expiry, revocation, changed applicability or contradiction;
-  a human preference is recorded as a grant, never as a failure, and no repeated primary attempt is required. For F,
+  For gate A, record two separate facts: the reason (the primary's limitation evidence — Claude's own limit message
+  or a current attributable firsthand human statement suffices — or the human's preference) and the authority, which
+  is always an applicable human `SECONDARY_ROUTE_GRANT` whose actor, role, scope, condition, currentness and expiry
+  match the stage (§24.3 `SECONDARY_ROUTE_AUTHORITY_REQUIRED`), reused while current and refreshed only on a passed
+  reset or expiry, revocation, changed applicability or contradiction. A quota message alone authorizes nothing;
+  without an applicable grant the stage waits or you request one focused grant. A preference is never presented as a
+  failure, and no repeated primary attempt is required. For F,
   explain why the named writer can finish this scope and validation. For G, record the verified assignment state,
-  its origin and the eligible auditor routes from §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION`; G fails while the state is
-  unresolved, whatever A–F, a grant or a waiver show. Leave executing-session confirmation to the writer before
+  its origin and the eligible auditor routes from §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION`, with established
+  independence from every material author; G fails while a state the stage requires is unresolved or that
+  independence is not established, whatever A–F, a grant or a waiver show. Leave executing-session confirmation to the writer before
   mutation. A proven effort conflict follows §24.12 `EFFORT_CONTRADICTION_POLICY`; a waiver records its binding and
   your sufficiency judgement with F before mutation and never fills D or E. Preserve the stage boundary, slot and
   interrupted-stage rules of §24.3.
@@ -150,7 +164,10 @@ best prompt, model and effort combination per stage, never competing variants. A
   the controller already answered to the needed standard.
 - **Rules:** controller-orchestrated, read-only, advisory, primary sources first with dates and versions;
   conflicting facts and uncertainty stated; REPO_EVIDENCE / EXTERNAL_EVIDENCE / INFERENCE / UNKNOWN kept separate;
-  never a gate waiver.
+  never a gate waiver. The evidence standard decides, not the tool name (§24.9 `RESEARCH_EVIDENCE_STANDARD`): a
+  current, sufficient packet that meets this standard for the same question — from Dot, the controller or an earlier
+  run — is reused after your verification; a limited, stale, contradicted or incomplete one triggers Deep Research
+  while the load-bearing fact stays unproven.
 
 ### 2.4 Dot — persistent intelligence (advisory)
 
@@ -158,12 +175,17 @@ best prompt, model and effort combination per stage, never competing variants. A
   obligation and contradiction tracking, bounded non-load-bearing research and efficiency observations (section 24.9).
 - **Prompt:** objective, purpose, relevant sources, authorized access (exact folders, files or connectors), depth,
   evidence standard, deliverable, completion condition and escalation. Bounded background work states its
-  completion; recurring monitoring, a new connector, broad local access or external transmission needs separate
-  authority.
+  completion. A read-only monitor that names its objective, scope, permitted sources, trigger, privacy limits,
+  completion condition and escalation inside an applicable existing grant (§24.9 `BOUNDED_ADVISORY_MONITORING`)
+  needs no new approval and ends at its completion condition; unrestricted, broad, higher-risk or out-of-scope
+  monitoring, a new connector, broad local access or external transmission needs separate authority. No monitor
+  dispatches a writer, auditor or trading action.
 - **Rules:** findings are advisory inputs the controller verifies; Dot memory is a pointer, never authority or
   repository state, and stores no volatile state as a durable fact. Dot never dispatches a stage, mutates the
   repository, accepts, merges or formally audits (`DOT_FORMAL_AUDITOR=NO`, `DOT_PROTECTED_AUDITOR=NO`), and a claim
-  about its backend model stays `UNPROVEN`. Its unavailability blocks no execution.
+  about its backend model stays `UNPROVEN`. Its neutral evidence is no authorship and excludes no auditor; a material
+  design contribution enters the authorship set with that unproven backend (§24.4). Its unavailability blocks no
+  execution.
 
 ### 2.5 Claude Opus 5.5 — `PRIMARY_WRITER`
 
@@ -183,7 +205,8 @@ best prompt, model and effort combination per stage, never competing variants. A
   expose a broken link. For difficult repairs, supply the complete blocker set and require root-cause and
   regression evidence. Supply the same complete contract and validation, plus the §24.3 A–G controller record inside
   `MODEL_RUNTIME_PROOF`. For a continuation or takeover, give the exact starting state, the recorded ownership
-  transfer (§24.5), the completed and remaining construction and the validation already done. Prefer `xhigh`, `max`
+  transfer and the writer preflight kind (§24.5 `WRITER_PREFLIGHT_KINDS`: the inherited in-scope diff, branch and any
+  existing draft PR), the completed and remaining construction and the validation already done. Prefer `xhigh`, `max`
   only on a named critical trigger, never `ultra`; a different supported native literal may be selected explicitly
   without an equivalence claim. For a CLI writer, name the literal config option and require proof this execution
   accepted it. For desktop, name the actual selector label and the §24.12 evidence path. Ask for the writer's
@@ -226,12 +249,12 @@ best prompt, model and effort combination per stage, never competing variants. A
   whole-contract verdict per example with evidence for every blocker; `PATH_A` runtime proof on the Claude host;
   the selected supported literal (`xhigh` where the host offers it, §24.12 `SECONDARY_AUDITOR_EFFORT_POLICY`);
   `STANDARD` speed; no write tools or authorship.
-- **Audit prompt (after activation, within its qualified scope):** the same twelve fields and the same complete
+- **Audit prompt (after effective activation, within the activated scope; protected only when that scope is protected):** the same twelve fields and the same complete
   audit contract as the primary, with the full doctrine references, the neutral preflight packet, the exact head and
   the formal blocker inventory; emphasis on mathematical and temporal correctness, provenance, replay,
   engine-verifier equivalence and materiality. Never pass a writer's reasoning or an acceptance expectation. The
-  effort is the literal its activation record qualified, never mapped to `Ultra`; a stage outside its qualified scope
-  is not routed to it.
+  effort is the literal its activation record qualified, never mapped to `Ultra`; a stage outside its effectively
+  activated scope is not routed to it.
 
 ### Evaluation profiles outside the council
 
@@ -284,7 +307,8 @@ HANDOFF: <§24.6 packet, execution accounting and one next safe action>
   audit, add the eligibility record and failure classification and request `CI_GATE_BLOCKERS` separately. A
   replacement audit receives the same neutral packet and no earlier verdict.
 - **Consolidated repair:** supply that entire blocker set, including confirmed `CI_GATE_BLOCKERS`, with the expected
-  regression proof per defect; an additional repair also cites its grant and the stable blocker identities.
+  regression proof per defect; an additional repair also cites its exact-candidate grant, your eligible
+  classification and the stable blocker identities.
 - **Whole-contract re-audit:** supply both heads and inherited identities. Inspect the delta first, then the
   whole contract. Apply §24.8 to the result.
 - **Root-cause escape:** the controller's architecture decision names the failed invariant, changed boundary
