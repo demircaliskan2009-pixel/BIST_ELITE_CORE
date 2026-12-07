@@ -28,15 +28,19 @@ an eligible auditor route, the connector source-of-truth gate, or explicit human
 
 The ChatGPT controller owns the research lifecycle end to end:
 
-1. **Trigger decision** — is research REQUIRED / RECOMMENDED / NOT_REQUIRED (section 5)? Writer and auditor
+1. **Trigger decision** — the controller applies the one section 24.9 `RESEARCH_EVIDENCE_STANDARD` sufficiency
+   decision to the exact question, and every mode, trigger, phase gate, checkpoint and refresh rule below consumes
+   it: (1) is the fact load-bearing? (2) does an existing packet — from Dot, the controller or an earlier run — meet
+   the standard for that exact question: authoritative primary-source quality, the applicable version and currentness
+   for the fact class at the time of the decision, complete coverage of the question, controller verification, no
+   material contradiction or known staleness, and applicability to this repository? (3) only a load-bearing fact
+   with no sufficient packet requires research, and then only for the missing, stale, contradicted or unverified
+   part. A sufficient packet is reused and not repeated; a limited, stale, contradicted, incomplete or unverified
+   packet never counts as meeting the standard, and research stays mandatory while a load-bearing fact stays
+   unproven. Routine, non-load-bearing external questions that a few primary sources settle may be served by Dot or
+   the controller with the same evidence buckets, and repository-only questions need no research. Writer and auditor
    sessions (Claude, Codex) never run web research inside repo tasks; they emit `DEEP_RESEARCH_REQUIRED` with the
-   exact question and stop. Routine, non-load-bearing external questions that a few primary sources settle may be
-   served by Dot or the controller with the same evidence buckets (section 24.9). Load-bearing current external facts
-   need evidence meeting this protocol's standard (section 24.9 `RESEARCH_EVIDENCE_STANDARD`): a current,
-   sufficiently complete, version-applicable packet that already meets it for the same question — from Dot, the
-   controller or an earlier run — is reused after controller verification and not repeated; a limited, stale,
-   contradicted, incomplete or unverified packet never counts as meeting it, and this protocol runs while the fact
-   stays unproven. Repository-only questions need no research.
+   exact question — a request for this decision, never a research execution — and stop.
 2. **Packet construction** — every major run starts from a `CONTROLLER_TO_DEEP_RESEARCH` packet (section 6)
    with pinned repo evidence from the GitHub connector. Deep Research never infers repo state from memory.
 3. **Execution** — Deep Research runs in the selected XR submode (section 4), read-only, primary-source
@@ -75,13 +79,15 @@ verification.
   resilience, venue abstraction. Compare capabilities and evidence — never stars or marketing; distinguish
   architectural intent from implemented proof; compare against current official documentation; produce
   bounded repo-relevant recommendations; respect license/IP.
-- **`XR_PHASE_GATE_REVIEW`** — MANDATORY before material phase transitions involving external/current
-  assumptions: declaring paper-trading DONE; machine-time provenance when external time-source semantics
-  matter; first venue connector/readiness design; Deribit readiness; shadow-readiness; live-readiness; real
-  execution architecture; custody/security design; regulatory-sensitive design; production operational
-  resilience; any phase-completion claim dependent on current industry standards. Also triggered after a
-  major phase bundle is implemented, before roadmap changes based on external capability assumptions, when
-  prior external evidence may be stale, and when official exchange/framework behavior changes.
+- **`XR_PHASE_GATE_REVIEW`** — a MANDATORY evidence obligation before material phase transitions involving
+  external/current assumptions: declaring paper-trading DONE; machine-time provenance when external time-source
+  semantics matter; first venue connector/readiness design; Deribit readiness; shadow-readiness; live-readiness;
+  real execution architecture; custody/security design; regulatory-sensitive design; production operational
+  resilience; any phase-completion claim dependent on current industry standards. The obligation is never skipped:
+  it is met by evidence that is sufficient for the exact transition question under the section 24.9 decision, and
+  otherwise the review runs for what is missing. The same obligation arises after a major phase bundle is
+  implemented, before roadmap changes based on external capability assumptions, when prior external evidence may be
+  stale (its currentness re-checked) and when official exchange/framework behavior changes.
 - **`XR_OVERENGINEERING_AUDIT`** — at milestone boundaries: artifact proliferation vs end-to-end wiring;
   duplicate validation contracts; unused modules; excessive governance layers; missing integration paths;
   freeze-new-artifacts / consolidate / delete decisions; whether the next PR should be integration rather
@@ -90,21 +96,26 @@ verification.
 
 ## 5. Trigger policy (event-triggered, never calendar-driven)
 
-**`DEEP_RESEARCH_REQUIRED`** when correctness depends on: current exchange or Deribit facts; fees / rate
-limits / funding / margin / liquidation; current market microstructure; custody / security / regulation;
-current framework comparison; paper/live parity benchmarks; readiness / live / shadow gate standards;
-overengineering-vs-underbuilding external comparison; top-1 capability benchmarking; current model/tool
-behavior; externally sourced machine-time semantics.
+Each mode is the outcome of the section 2 sufficiency decision for the exact question, never of a fact class
+alone.
 
-**`DEEP_RESEARCH_RECOMMENDED`** at: major architecture phase start; major phase closeout; roadmap reorder;
-material connector/execution/risk design; every top-level readiness claim; after a substantial group of
-merged PRs where architecture drift is plausible; when artifact count grows without clear end-to-end
-capability gain.
+**`DEEP_RESEARCH_REQUIRED`** when correctness depends on a load-bearing fact of one of these classes and no
+sufficient verified packet answers the exact question — research then covers only the missing, stale,
+contradicted or unverified part: current exchange or Deribit facts; fees / rate limits / funding / margin /
+liquidation; current market microstructure; custody / security / regulation; current framework comparison;
+paper/live parity benchmarks; readiness / live / shadow gate standards; overengineering-vs-underbuilding
+external comparison; top-1 capability benchmarking; current model/tool behavior; externally sourced
+machine-time semantics.
+
+**`DEEP_RESEARCH_RECOMMENDED`** (advisory, under the same sufficiency test) at: major architecture phase start;
+major phase closeout; roadmap reorder; material connector/execution/risk design; every top-level readiness claim;
+after a substantial group of merged PRs where architecture drift is plausible; when artifact count grows without
+clear end-to-end capability gain.
 
 **`DEEP_RESEARCH_NOT_REQUIRED`** for: local repo state; PR state; CI polling; review threads; branch
 hygiene; Ruff/pytest failures; ordinary local implementation; already-documented internal doctrine; direct
 deterministic module contracts needing no external facts; SM-5/SM-6 repo-internal semantics unless an
-external comparator/venue assumption appears.
+external comparator/venue assumption appears; and any question a sufficient verified packet already answers.
 
 Do not use arbitrary calendar frequency; do not research merely because the tool is available.
 
@@ -181,13 +192,18 @@ only — the stricter safety rule wins.
 A prior result may be reused only when: the exact question is materially unchanged; relevant repo state is
 unchanged or differences are accounted for; source versions are still current; the research date remains
 acceptable for the fact class; no official documentation update is known; no conflicting repo or external
-evidence appeared. Refresh immediately when: exchange/API docs changed; pricing/fees/rate limits changed;
-regulation/security guidance changed; framework architecture materially changed; the repo phase or design
-question changed; the prior report contains UNKNOWN on a load-bearing fact; a current external decision is
-being authorized. Output always states: research date; repo commit/PR head used; source versions/update
+evidence appeared. Refresh — only the affected, stale, contradicted, missing or UNKNOWN part — when:
+exchange/API docs changed; pricing/fees/rate limits changed; regulation/security guidance changed; framework
+architecture materially changed; the design question materially changed (a phase boundary alone is no trigger);
+the prior report contains UNKNOWN on a load-bearing fact. When a current external decision is being authorized,
+the controller re-checks the evidence's currentness for that decision under the section 24.9 sufficiency decision
+and refreshes only what fails; adequate current evidence is reused. Output always states: research date; repo commit/PR head used; source versions/update
 dates where available; reusable findings; stale findings; UNKNOWN findings; exact refresh trigger.
 
 ## 10. Mandatory upcoming checkpoints (event-triggered; they authorize research only, never implementation)
+
+Each checkpoint is a mandatory evidence obligation met by sufficient verified evidence for its question or else by
+research for what is missing (section 2 sufficiency decision).
 
 1. **After the Agent OS PR is independently audited, merged, and postverified:** top-1 external
    architecture + overengineering benchmark (`XR_ARCHITECTURE_BENCHMARK` + `XR_OVERENGINEERING_AUDIT`).

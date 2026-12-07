@@ -130,8 +130,10 @@ every candidate stage, not the secondary route's gate G, and it authorizes nothi
 - Deliver the prompt's whole semantic boundary as the largest safe semantic closure (section 24.8) inside the
   allowed files; when a materially better design needs scope expansion, report it and stop before mutating.
 - One implementation prompt does the whole arc (precheck → reads → patch → scope-specific validation under section 24.5
-  → scoped commit → push → one draft PR (`gh pr create --draft`; ready-for-review needs its own grant) → exact-head
-  handoff for controller CI and review checks), then stops at the audit gate.
+  → scoped commit → push → the publication its section 24.5 `WRITER_PREFLIGHT_KINDS` kind admits (a first start's one
+  draft PR, `gh pr create --draft`; a continuation, resume or repair updates the existing draft PR, never a second;
+  ready-for-review needs its own grant) → exact-head handoff for controller CI and review checks), then stops at the
+  audit gate.
   Writer mutation ends at that publication handoff, and the writer does no terminal CI polling
   (`HANDOFF_OWNERSHIP`, section 24.5). Never merge; never start the next feature; never combine unrelated slices;
   never mix setup and product.
@@ -151,9 +153,9 @@ every candidate stage, not the secondary route's gate G, and it authorizes nothi
 - Never self-approve, widen an open PR beyond named scope, or resolve review threads.
 - Subagents default to 0 (at most 2 read-only, for genuinely independent substantial tracks); only one agent
   mutates a branch. Run each deterministic gate once per unchanged head.
-- Stop with proof at scope expansion, out-of-scope validation failure, an external/current-fact need (route to
-  controller-orchestrated Deep Research — Claude never runs web research in repository tasks), or any
-  merge/authorization gate.
+- Stop with proof at scope expansion, out-of-scope validation failure, an external/current-fact need (return the
+  exact question for the controller's section 24.9 research-sufficiency decision — Claude never runs web research in
+  repository tasks), or any merge/authorization gate.
 - End every serious task with an `AGENT_OS_HANDOFF_V1` handoff (section 24.6): runtime proof, actual
   files/head/commits, local tests, full-suite result, CI state, review threads, unresolved issues, the
-  meaningful-prompt count, and exactly one next safe action.
+  controller-pinned actual cumulative meaningful-prompt count, and exactly one next safe action.

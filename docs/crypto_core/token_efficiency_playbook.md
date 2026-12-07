@@ -41,13 +41,14 @@ revalidation (§24.5).
 ## 8. Deep Research economy and freshness
 
 Event-triggered only (triggers in `deep_research_protocol.md`); never mechanical per-PR or calendar-driven
-research; never for repo-native facts. The evidence standard decides, not the tool name (§24.9
-`RESEARCH_EVIDENCE_STANDARD`): a sufficient verified packet from Dot or the controller is reused under the same
-conditions. Reuse a prior result only when the question is materially unchanged,
-relevant repo state is unchanged or accounted for, source versions are current, the research date is
-acceptable for the fact class, and no conflicting evidence appeared. Refresh immediately on API/pricing/
-regulation/framework changes, phase or question changes, load-bearing `UNKNOWN`s, or before authorizing a
-current external decision. Research output pins its date, repo state, source versions, reusable vs stale vs
+research; never for repo-native facts. The evidence standard decides, not the tool name: every trigger, gate and
+refresh applies the one §24.9 `RESEARCH_EVIDENCE_STANDARD` decision (load-bearing? an existing packet — Dot's, the
+controller's or an earlier run's — sufficient for the exact question? then research only the missing part). Reuse a
+prior result while the question is materially unchanged, relevant repo state is unchanged or accounted for, source
+versions are current, the research date is acceptable for the fact class, and no conflicting evidence appeared.
+Refresh only the affected part on API/pricing/regulation/framework changes, a material question change or
+load-bearing `UNKNOWN`s; a phase boundary or a current external decision re-checks currentness for that decision
+and never by itself repeats adequate evidence. Research output pins its date, repo state, source versions, reusable vs stale vs
 UNKNOWN findings, and its refresh trigger. Research savings never outrank factual accuracy.
 
 ## 9. Anti-patterns

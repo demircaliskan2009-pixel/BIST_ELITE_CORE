@@ -52,8 +52,9 @@ with its actor, source, role, scope, condition, currentness, expiry and revocati
 quota message or the route's adoption alone authorizes nothing: an absent, expired, revoked, wrong-role or
 out-of-scope grant stops before mutation, and no availability failure is ever invented. Gate G must carry the stage's
 §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` result: the verified assignment states the stage requires, their record
-origins and the eligible auditor routes, checked for established independence from every material author of the
-cumulative authorship set (§24.4), an unresolved identity included. While a state the stage requires is unresolved,
+origins and the eligible auditor routes, checked for prospective independence from every material author of the
+cumulative authorship set (§24.4: the route's required model id outside it and every unresolved identity excluded
+from that id by attributable evidence), an unresolved identity included. While a state the stage requires is unresolved,
 or independence from a material author is not established, G fails and nothing mutates: independence from every
 possible auditor id never fills it, and neither A–F evidence, a grant nor a waiver compensates. A writer handoff cannot supply a missing controller decision.
 
@@ -68,10 +69,12 @@ session's raw model, effort and thinking separately. A proven raw effort conflic
 human waiver granted before mutation and bound to this route, stage, session and literals, with the controller's
 gate F sufficiency judgement and every other gate passing), which never covers identity, thinking, an unsupported
 selection, missing gate D acceptance or capability, a prohibited fallback or any `Ultra`, and is no acceptance
-evidence. Run the stage's writer preflight kind (§24.5 `WRITER_PREFLIGHT_KINDS`): for a first start or repair, the
-clean isolated checkout; for an authorized continuation, the recorded exact-state transfer with the inherited
-in-scope diff, the existing branch and any existing exact draft PR (never a duplicate branch or a second PR); for a
-publication-handoff recovery, only the missing administrative publication step. Prove the correct base/head/tree,
+evidence. Run the stage's writer preflight kind (§24.5 `WRITER_PREFLIGHT_KINDS`), with the controller-pinned
+cumulative count and publication authority: for a first start or repair, the clean isolated checkout; for an
+authorized continuation, the recorded exact-state transfer with the inherited in-scope diff, the existing branch and
+any existing exact draft PR (never a duplicate branch or a second PR); for a same-execution resume, exactly this
+execution's own last recorded state; for a publication-handoff recovery, only the missing administrative
+publication step. Prove the correct base/head/tree,
 sole writer with no active or resumable predecessor, open-PR state and ability to finish the whole validation ladder; environment preparation stays inside the verified workspace (§24.5
 `SAFE_ENVIRONMENT_PREPARATION`). Use the controller's current remote snapshot. Any missing required proof or
 contradiction stops before mutation and consumes no substantive slot. Speed and subagent limits are in §24.12. A
@@ -90,8 +93,10 @@ writer `Ultra` selection or execution always stops.
   full authoritative logs and keep the wrapper and test-runner exits separate (§24.5
   `VALIDATION_EVIDENCE_INTEGRITY`).
 - Publish with exact-path `git add`, one commit (or the admitted repair's same-branch commit), a normal push of the
-  topic branch, one draft PR for an implementation (`gh pr create --draft --base main --head <topic-branch>`;
-  ready-for-review needs its own grant), and hand off the exact head, tree and clean local status. Mutation ends at
+  topic branch and the PR publication the stage's kind admits — for a first start, the one draft PR (`gh pr create
+  --draft --base main --head <topic-branch>`; ready-for-review needs its own grant); for a continuation, a resume or a
+  repair, the push updates the existing draft PR, never a second, and a continuation with no draft creates one only
+  under explicit publication authority — and hand off the exact head, tree and clean local status. Mutation ends at
   that handoff and this writer does not poll CI to terminal; the controller verifies CI, CodeQL and reviews before the
   audit (§24.5 `HANDOFF_OWNERSHIP`).
 - Stage boundary: never hand this stage to another writer, and never continue a stage another writer started
@@ -116,7 +121,7 @@ mutation; any edit outside the allowed files.
 
 Use §24.6 `AGENT_OS_HANDOFF_V1`. Include the A–G authorization source and the actual pre-mutation evidence,
 every material author with its identity evidence (an unresolved one included), scoped validation, exact head/tree,
-clean status and specialist count. Attribute
+clean status and the controller-pinned actual cumulative specialist count (§24.5 `WRITER_PREFLIGHT_KINDS`). Attribute
 remote status to the controller snapshot with its head. Unavailable results are `UNKNOWN`.
 
 ## Transitions (section 24.14)

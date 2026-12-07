@@ -112,17 +112,30 @@ Placeholders are `<angle-bracketed>`.
 
 ### 3.1 `OPUS5_IMPLEMENTATION`
 
-Use for the first implementation prompt of a PR lifecycle (meaningful prompt 1). An authorized continuation of an
-interrupted writer stage keeps this shape but pins the §24.5 `WRITER_PREFLIGHT_KINDS` `AUTHORIZED_CONTINUATION` state
-instead of a clean main — the recorded transfer, the existing branch at the transferred head, the inherited in-scope
-diff and any existing draft PR — and its stop conditions reject only dirt outside that transferred state, an active
-or resumable predecessor, a duplicate branch or a second PR.
+Use for an implementation writer stage. The controller pins its §24.5 `WRITER_PREFLIGHT_KINDS` kind, the actual
+cumulative lifecycle execution count and the applicable publication authority; the template takes all three as
+parameters and never fixes a count or a publication:
+
+- `FIRST_START` (meaningful prompt 1 of the lifecycle): a clean main, a new topic branch, and at most the one draft PR.
+- `AUTHORIZED_CONTINUATION` (a fresh context or another writer continuing an interrupted stage): the recorded
+  transfer, the existing branch at the transferred head, the inherited in-scope diff and any existing draft PR, which
+  its push updates; it creates the one draft PR only when none exists and explicit publication authority covers it.
+  It is a new execution: its count is the predecessor's actual count plus one.
+- `SAME_EXECUTION_RESUMES` (the retained same execution resuming): its own last recorded state, its own draft PR
+  updated, its count unchanged.
+
+Every kind's stop conditions reject dirt outside the state that kind admits, an active or resumable predecessor, a
+duplicate branch and a second PR.
 
 ```text
-TASK_INTENT: IMPLEMENTATION
+TASK_INTENT: IMPLEMENTATION (WRITER_PREFLIGHT_KIND <FIRST_START | AUTHORIZED_CONTINUATION | SAME_EXECUTION_RESUMES>)
 SEMANTIC_BOUNDARY: <one coherent contract, closed as the largest safe semantic closure: dependency closure,
   negative cases, tests, docs/provenance genuinely required, validation>
-STATE_PIN: main @ <sha>; clean worktree; <n> open PRs; branch <name> absent; §24.5 approval source if applicable
+STATE_PIN: <FIRST_START: main @ <sha>; clean worktree; 0 open candidate PRs; branch <name> absent>
+  <AUTHORIZED_CONTINUATION: recorded transfer <source>; branch <name> @ <transferred head>; inherited in-scope diff
+  <paths and content digest>; existing draft PR <n> or NONE; predecessor ended and not resumable>
+  <SAME_EXECUTION_RESUMES: own last recorded branch, head, tree and in-scope diff; own draft PR <n> or NONE>;
+  §24.5 approval source if applicable
 MODEL_RUNTIME_PROOF: MODEL_REQUESTED Claude Opus 5.5 | MODEL_ID_REQUIRED claude-opus-5-5 |
   MODEL_EFFORT_REQUESTED <literal host label> | MODEL_FALLBACK PROHIBITED | THINKING ENABLED | PATH_A only |
   ROUTE_ADMISSION <§24.7 COMMON_AUDITOR_ROUTE_ADMISSION result: assignment state, origin, eligible auditor routes;
@@ -136,14 +149,19 @@ VALIDATION_MATRIX: <exact changed files, git diff --check, scope-specific checks
   <for product changes: scoped Ruff/format, targeted tests via scripts/crypto_core/run_logged_command.ps1,
   required full suite via scripts/crypto_core/run_full_tests_logged.ps1 with PYTEST_EXIT=0>
   <for Markdown-only changes: applicable setup checks, affected rules, references and negative cases>
-GITHUB_AUTHORIZATION: <explicit branch, exact-path stage, commit and push grants>; one DRAFT PR AUTHORIZED
-  (gh pr create --draft --base main --head <topic-branch>); ready-for-review NOT AUTHORIZED unless separately
-  granted; merge NOT AUTHORIZED
+GITHUB_AUTHORIZATION: <explicit exact-path stage, commit and push grants>; branch <FIRST_START: create <name> |
+  otherwise the existing <name> only, no new branch>; PR <FIRST_START: one DRAFT PR AUTHORIZED (gh pr create
+  --draft --base main --head <topic-branch>) | existing draft PR <n>: updated by the push, new PR FORBIDDEN |
+  continuation with no draft: one DRAFT PR only under explicit publication authority <source>, otherwise NONE>;
+  ready-for-review NOT AUTHORIZED unless separately granted; merge NOT AUTHORIZED
 FORBIDDEN: scope widening; product surfaces outside scope; direct main push; force-push; broad git add;
   self-approval; auto-merge; live/private API; orders; scheduler; BIST
-STOP_CONDITIONS: runtime-proof failure; dirty tree; head mismatch; open-PR collision; out-of-scope failure;
+STOP_CONDITIONS: runtime-proof failure; dirt outside the state the kind admits; head or lineage mismatch; open-PR
+  collision or a second PR; active or resumable predecessor; duplicate branch; out-of-scope failure;
   readiness/connector transition; external-fact dependency; authorization gate
-HANDOFF: AGENT_OS_HANDOFF_V1; MEANINGFUL_PROMPT_COUNT_THIS_PR: 1; one next safe action
+HANDOFF: AGENT_OS_HANDOFF_V1; MEANINGFUL_PROMPT_COUNT_THIS_PR: <controller-supplied actual cumulative count: 1 for
+  FIRST_START; the predecessor's count plus one for AUTHORIZED_CONTINUATION; unchanged for SAME_EXECUTION_RESUMES>;
+  one next safe action
 ```
 
 ### 3.2 `OPUS5_ONE_CONSOLIDATED_REPAIR`

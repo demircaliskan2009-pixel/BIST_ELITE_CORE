@@ -59,15 +59,20 @@ Admission fails closed on one of two paths:
 - `PATH_B`, only when the stage is expressly authorized for it: the exact required model and literal effort
   selected, an attributable stage- or session-bound human selection attestation made before substantive work, a
   supported host and mode, thinking positively evidenced, every implementing and repairing identity execution-proven,
-  no writer role or authorship by this session, a fresh READ_ONLY context, no known mismatch, prohibited fallback or
-  material contradiction, exact-head binding and the controller's admission decision acknowledging the residual
-  limitation. Record `MODEL_ACTUAL=UNKNOWN`, `MODEL_SELECTION_CONFORMITY=PASS`,
-  `RUNTIME_ELIGIBILITY=PASS_ATTESTED_SELECTION`, and state that process independence and selected-model separation
-  hold while actual model-level separation is not positively proven and an undisclosed provider fallback cannot be
-  conclusively excluded; disclose any provider correlation with the authors. Never report the selected identity as
-  the actual one.
+  the complete cumulative authorship set excluded from the selected model (no author with that id and no unresolved
+  material author without attributable exclusion), no writer role or authorship by this session, a fresh READ_ONLY
+  context, no known mismatch, prohibited fallback or material contradiction, exact-head binding and the controller's
+  admission decision acknowledging the residual limitation. Record `MODEL_ACTUAL=UNKNOWN`,
+  `MODEL_SELECTION_CONFORMITY=PASS`, `RUNTIME_ELIGIBILITY=PASS_ATTESTED_SELECTION`, and state that process
+  independence and selected-model separation hold while actual model-level separation is not positively proven and an
+  undisclosed provider fallback cannot be conclusively excluded; disclose any provider correlation with the authors.
+  Never report the selected identity as the actual one.
+- A candidate-specific external limited auditor admission (section 24.12) is neither path: it applies only to the
+  candidate and stage its own direct human authority names, with every condition that authority preserves and its
+  limitation disclosed; it never covers a known mismatch, disabled thinking, an independence violation or a platform
+  restriction, and is never generalized to another candidate, a writer or the `SECONDARY_AUDITOR`.
 
-Anything else — a known mismatch, unknown or disabled thinking, a known prohibited fallback, failed independence, an
+Anything else outside these — a known mismatch, unknown or disabled thinking, a known prohibited fallback, failed independence, an
 unsupported selection, a material contradiction (including one found after attestation) or missing authority —
 stops before audit and delivers no verdict; if discovered after substantive work, the audit is procedurally
 invalid (section 24.8). Only effort, speed and usage telemetry may stay `UNKNOWN`; when the human selection
@@ -131,8 +136,11 @@ earlier verdicts are never audit premises.
   writer handoffs: every execution that materially authored design or implementation content of the candidate —
   primary or secondary writer, a continuation, a delegated ChatGPT Work execution, a controller or Dot design
   contribution — on any host, is an author, an unresolved identity included; neutral evidence and mechanical
-  preparation are not authorship. Audit only when this role's id is not among them and independence from every
-  material author is established on attributable evidence; a material author whose identity is `UNKNOWN` or
+  preparation are not authorship. Audit only when this role's id — the execution-proven actual id on `PATH_A`, the
+  attested selected id on `PATH_B` — is not among them and independence from every material author is established
+  under the path-specific section 24.4 `INDEPENDENCE_ASSURANCE`: actual model-level and process separation on `PATH_A`;
+  process and selected-model separation on an authorized `PATH_B`, with its residual limitation recorded and no claim
+  of `PATH_A` assurance. A known same-model author disqualifies; a material author whose identity is `UNKNOWN` or
   `UNPROVEN` with no excluding evidence returns the audit to the controller as held, and a different product, provider
   or host name is never proof. Judge a secondary writer's code exactly as any other implementation: no lighter
   standard and no credit for the route.

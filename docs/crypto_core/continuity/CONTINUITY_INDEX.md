@@ -51,9 +51,11 @@ never what the current state is.
 ## Setup status
 
 `SETUP_STATUS` is derived by the controller from live evidence and never written here: it is `CLOSED_FROZEN` once
-the governing setup amendment is proven independently accepted, merged by standard merge, remote post-merge
-verified, matched by the synchronized external Project Instructions and fresh-context accepted, with no mandatory
-declared completion obligation of it outstanding (section 24.14). While frozen, the setup reopens only for a legal
+the governing setup amendment's `CORE_POLICY_ADOPTION` is proven `COMPLETE` (section 24.14: independently accepted,
+merged by standard merge, its complete local section-12 and remote post-merge closeout proven — section 24.5
+`POST_MERGE_CLOSEOUT`, where remote success never substitutes for the local validation — matched by the
+synchronized external Project Instructions and fresh-context accepted), with no mandatory declared completion
+obligation of it outstanding (section 24.14). While frozen, the setup reopens only for a legal
 reopen reason (section 24.14), and the default next action is product work (`PRODUCT_DEFAULT`).
 
 ## Archives

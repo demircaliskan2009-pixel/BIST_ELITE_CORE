@@ -115,12 +115,14 @@ The lifecycle, prompt budget and fixed-point stop are section 24.8. The sequence
 5. Controller governance closeout, outside the specialist prompt budget (section 24.8): the controller verifies
    live state; the human gives exact-head merge authorization; the **Closeout/Merge Loop** (§7) runs only from
    that authorization.
-6. **Post-Merge Verification** (§12), then the next action (§15).
+6. **Post-Merge Verification** (§12 locally, within the complete section 24.5 `POST_MERGE_CLOSEOUT`), then the next
+   action (§15).
 
 ## 5. Implementation Loop
 
 This is the `FIRST_START` writer preflight (section 24.5 `WRITER_PREFLIGHT_KINDS`); an authorized continuation, a
-repair or a publication-handoff recovery uses its own kind there and never this fresh-start sequence.
+same-execution resume, a repair or a publication-handoff recovery uses its own kind there — with that kind's
+publication and cumulative count — and never this fresh-start sequence.
 
 ```
 # precheck on updated main — for base / SHA proof ONLY; main is never edited or committed on
@@ -254,7 +256,9 @@ creating a PR · dirty overlapping files not owned by the task · requested repa
 live/private/order/scheduler/connector/runtime/shadow/live leakage · hidden IO/env/random/subprocess not
 scoped · failing required validation / full helper · unresolved valid review thread at the merge gate ·
 pending CI at the merge gate · direct main push · force push · self-approval · merge without exact human
-authorization · external/current fact required (→ `DEEP_RESEARCH_REQUIRED`).
+authorization · a load-bearing external/current fact that no sufficient verified evidence establishes
+(→ `DEEP_RESEARCH_REQUIRED` with the exact question: a request for the controller's section 24.9
+`RESEARCH_EVIDENCE_STANDARD` decision, never a research execution by the writer).
 
 ## 14. Warning-Not-Stop Conditions (proceed, but note)
 
@@ -346,19 +350,22 @@ Deep Research is the **external / current-fact + architecture-benchmark** tool; 
   recommendations, not vague strategy.
 - **Routing:** ChatGPT decides whether Deep Research is needed; Claude does not call it but may
   **recommend** it (`DEEP_RESEARCH_REQUIRED` + the exact question) when blocked by a current/external
-  fact; the independent and protected audits stay with the eligible auditor routes of sections 24.3 and 24.4;
-  routine, non-load-bearing research may use Dot's or the controller's advisory support (section 24.9), while a
-  load-bearing current fact needs evidence meeting the Deep Research standard — a current, sufficient,
-  controller-verified packet that already meets it is reused, and Deep Research runs while the fact stays unproven
-  (section 24.9 `RESEARCH_EVIDENCE_STANDARD`); the GitHub connector stays the source-of-truth state gate; Deep Research is research/advisory, **never an
+  fact — a request for the controller's sufficiency decision, never a research execution; the independent and
+  protected audits stay with the eligible auditor routes of sections 24.3 and 24.4; the controller applies the one
+  section 24.9 `RESEARCH_EVIDENCE_STANDARD` decision (load-bearing? an existing packet sufficient for the exact
+  question? then research only the missing, stale or contradicted part): routine, non-load-bearing research may use
+  Dot's or the controller's advisory support, a sufficient verified packet is reused, and research stays mandatory
+  while a load-bearing fact is unproven; the GitHub connector stays the source-of-truth state gate; Deep Research is research/advisory, **never an
   executor lane and not merge authority** — any authorized mutation is routed by the controller to
   Claude/`gh` or the GitHub connector, never executed by Deep Research.
-- **Triggers:** `DEEP_RESEARCH_REQUIRED` for exchange/API/funding/fees/limits/microstructure/
-  custody/regulation/security, Deribit/readiness/live/shadow decisions, PRD/roadmap-vs-external-
-  benchmark questions, overengineering-vs-underbuilding decisions, top-bot/framework comparison, and
-  defining paper/shadow/live DONE gates, unless a current sufficient verified packet already meets the standard
-  for the exact question (section 24.9). `DEEP_RESEARCH_NOT_REQUIRED` for pure local implementation,
-  tests/ruff/CI, PR/check/thread status, repo-only state, and already-documented internal doctrine.
+- **Triggers:** exchange/API/funding/fees/limits/microstructure/custody/regulation/security,
+  Deribit/readiness/live/shadow decisions, PRD/roadmap-vs-external-benchmark questions,
+  overengineering-vs-underbuilding decisions, top-bot/framework comparison, and defining paper/shadow/live DONE
+  gates are load-bearing fact classes for the section 24.9 decision: `DEEP_RESEARCH_REQUIRED` only when no
+  sufficient verified packet answers the exact question (and then only for its missing part); otherwise the
+  sufficient packet is reused. `DEEP_RESEARCH_NOT_REQUIRED` for pure local implementation, tests/ruff/CI,
+  PR/check/thread status, repo-only state, already-documented internal doctrine and a question a sufficient
+  verified packet already answers.
 - **Output contract:** `RESULT / VERDICT / SOURCE_QUALITY / REPO_EVIDENCE / EXTERNAL_EVIDENCE /
   WHAT_IS_PROVEN / WHAT_IS_INFERRED / WHAT_IS_UNKNOWN / OVERENGINEERING_AUDIT / PRD_ALIGNMENT /
   NEXT_PR_RECOMMENDATIONS / RISKS_TO_AVOID / DEEP_RESEARCH_FOLLOWUP_NEEDED`.
@@ -960,10 +967,12 @@ sequence and subject to every stage gate. These labels grant no permissions. Cha
     assignment states the stage requires and their record origins; the eligible auditor routes; the candidate
     lifecycle's cumulative `AUTHORSHIP_SET` (24.4) with each material author's identity evidence, an unresolved
     identity included; the independence adjudication under 24.4 `INDEPENDENCE_ASSURANCE`; and, for protected work, the
-    required literal. For a writer stage, at least one eligible auditor route must have established independence from
-    every material author, the selected writer included; for an auditor stage, the selected auditor's independence
-    from every material author must be established — an unresolved material author that no attributable evidence
-    excludes fails G. While an assignment state the stage requires is unresolved, G cannot pass: no mutation, no
+    required literal. For a writer stage, at least one eligible auditor route must be prospectively independent of
+    every material author, the selected writer included (its required model id outside the authorship set and every
+    unresolved author excluded from it by attributable evidence); for an auditor stage, the selected auditor's
+    independence from every material author must be established under 24.4 `INDEPENDENCE_ASSURANCE` for its admission
+    path (`PATH_A`, or an authorized `PATH_B` with its limitation recorded) — an unresolved material author that no
+    attributable evidence excludes fails G. While an assignment state the stage requires is unresolved, G cannot pass: no mutation, no
     guessed auditor, no automatic fallback, and neither A–F, a grant nor an `EFFORT_MISMATCH_WAIVER` (24.12)
     compensates for a failed G.
   - Gates B–G, the sole writer, writer-local validation and publication authority stay mandatory whatever evidence
@@ -971,8 +980,9 @@ sequence and subject to every stage gate. These labels grant no permissions. Cha
     internal model substitution (`MODEL_FALLBACK`, 24.12).
 - **Secondary writer pre-mutation.** Bind the controller's complete record to this stage, base and host. Confirm D
   and E from the actual selection and executing session. Run the stage's 24.5 `WRITER_PREFLIGHT_KINDS` check (first
-  start, authorized continuation, repair or publication-handoff recovery) — isolated checkout, base/head/tree, sole
-  writer, the open-PR proof that kind requires — and check feasibility of the whole scope and its local validation.
+  start, authorized continuation, same-execution resume, repair or publication-handoff recovery) — isolated checkout,
+  base/head/tree, sole writer, the open-PR proof, publication authority and cumulative count that kind requires — and
+  check feasibility of the whole scope and its local validation.
   Reject a wrong base, branch or head, dirt that kind does not admit, an active or resumable predecessor, a
   concurrent writer, expired evidence or grant, known quota/context shortfall or unmet condition. Report both records in the handoff. All A–G must
   pass before branch creation, editing or any other candidate mutation. A preflight stop consumes no specialist
@@ -996,10 +1006,11 @@ sequence and subject to every stage gate. These labels grant no permissions. Cha
   the progress, the candidate state (local changes, commits, pushed head, PR) and the consumed slot, resolves
   ownership under 24.5 `EXECUTION_OWNERSHIP_TRANSFER`, and adjudicates under 24.8: the slot stays consumed; the same
   execution resuming in its retained context, under the same serious prompt and model id once its provider recovers,
-  is one execution that waited and consumes no new slot, re-proving local and live state before its next mutation;
-  any other continuation — a fresh-context restart, another writer or a replacement auditor — is a new specialist
-  execution that starts from a controller-named exact state (for a writer, the 24.5 `WRITER_PREFLIGHT_KINDS`
-  continuation preflight) and counts in the lifecycle accounting. The controller
+  is one execution that waited and consumes no new slot, re-proving local and live state before its next mutation
+  (for a writer, the 24.5 `WRITER_PREFLIGHT_KINDS` `SAME_EXECUTION_RESUMES` preflight); any other continuation — a
+  fresh-context restart, another writer or a replacement auditor — is a new specialist execution that starts from a
+  controller-named exact state (for a writer, the `AUTHORIZED_CONTINUATION` preflight) and counts in the lifecycle
+  accounting. The controller
   records which later stages the remaining accounting still admits; it never creates a slot or a repair outside 24.8
   (the normal reserve or a bounded human extension) and never lets an unfinished stage bypass a protected gate. When
   no continuation fits, the stage waits for its own execution to resume or the candidate stops with proof.
@@ -1014,8 +1025,10 @@ sequence and subject to every stage gate. These labels grant no permissions. Cha
   24.3; mandatory for its protected audits, 24.12) at `STANDARD` speed. An audit under this standard is: fresh
   context; pinned to the exact head; READ_ONLY with zero repository or GitHub mutation; after canonical adoption
   route-admitted under `COMMON_AUDITOR_ROUTE_ADMISSION` (24.7) and then runtime-admitted (24.12) before any
-  substantive audit work; performed by a lane and an executing model outside the candidate's authorship set
-  (`NO_SELF_AUDIT`) whose independence from every material author is established (`INDEPENDENCE_ASSURANCE`); exhaustive over the declared semantic boundary (`COMPLETE_BLOCKER_COLLECTION`);
+  substantive audit work; performed by a lane and a model outside the candidate's authorship set (`NO_SELF_AUDIT`) —
+  the execution-proven actual model on `PATH_A`, the attested selected model on `PATH_B` (24.12) — whose independence
+  from every material author is established under the path-specific `INDEPENDENCE_ASSURANCE`; exhaustive over the
+  declared semantic boundary (`COMPLETE_BLOCKER_COLLECTION`);
   materiality-aware (`AUDIT_MATERIALITY_BOUNDARY_V1`); evidence-backed; and run under
   `SOL_AUDIT_USAGE_EFFICIENCY_V1`, which removes duplicated work and never audit scope. Every whole-contract re-audit
   after a consolidated repair meets the same standard. An activated secondary auditor meets the identical standard:
@@ -1059,32 +1072,44 @@ sequence and subject to every stage gate. These labels grant no permissions. Cha
   that makes no design choice, and independently verifiable advisory facts used as evidence are not authorship and
   never exclude their provider by themselves; the controller's requirements, routing, adjudication and verification
   are governance, while a controller- or Dot-drafted design or content that the candidate adopts is authorship. A lane
-  or executing model id (`MODEL_ACTUAL`) in that set is ineligible to audit the candidate, so a ChatGPT Work or Codex
+  or model id in that set — the executing model id (`MODEL_ACTUAL`) on `PATH_A`, the attested selected model id on
+  `PATH_B` (24.12) — is ineligible to audit the candidate, so a ChatGPT Work or Codex
   execution on a Sol-family id that authored any part of a candidate makes that Sol id ineligible to audit it and,
   for protected work, may leave no eligible auditor (`STOP_WITH_PROOF`). Material design participation by Dot or the
   controller in a candidate likewise excludes the participating route from any formal audit credit for it. Sol-family
   ids are READ_ONLY in this workflow and routed to no writer stage (24.3). No model audits its own implementation or
   repair; a writer's self-review, like any same-model review of its own work, is `SELF_AUDIT_ONLY_NOT_INDEPENDENT`
   and satisfies no audit. A human grant never cures a failed independence condition.
-- `INDEPENDENCE_ASSURANCE` — independence is judged against every material author in the `AUTHORSHIP_SET` and is
-  established only on attributable evidence. Writers are always execution-proven (24.12 `PATH_A`; `PATH_B` never admits
-  a writer); any other material author — the controller, Dot, a delegated or subagent execution — keeps exactly the
-  identity its evidence establishes, and an unproven backend stays `UNPROVEN`. A positive separation claim, an audit
-  admission relying on it and any acceptance require, for every material author: model-level exclusion (the auditor's
-  established identity differs from that author's established actual identity) and process exclusion (a separate
-  fresh READ_ONLY execution with no shared context, writer role or authorship). A different product, provider, host,
-  lane or route name never proves model independence. When a material author's identity is `UNKNOWN` or `UNPROVEN`
-  and no attributable evidence excludes the auditor's model from it, independence is NOT established: the dependent
-  audit route holds for that candidate with the reason recorded, and nothing guesses, drops or waives the unresolved
-  author. A provider of neutral evidence is no author: its unknown backend blocks nothing. A same-provider route (for
-  example a Claude secondary auditor reviewing a candidate a Claude writer authored) may share correlated failure
-  domains: it is never described as provider-independent, and the controller discloses that provider correlation, as
-  it does wherever a provider is unknown. An audit admitted on `PATH_A` positively proves the auditor's own actual
-  identity; model-level separation is positively proven only when every material author's actual identity is also
-  established and different. An audit admitted on `PATH_B` establishes process independence (a fresh READ_ONLY context
-  with no writer role or authorship) and selected-model separation only; actual model-level separation is NOT
-  positively proven, and an undisclosed provider fallback cannot be conclusively excluded. The controller's admission
-  decision and the audit handoff record that residual limitation; no report claims assurance equivalent to `PATH_A`.
+- `INDEPENDENCE_ASSURANCE` — independence is judged against every material author in the `AUTHORSHIP_SET`, before
+  operational availability, and is established only on attributable evidence; its required proof follows the
+  auditor's 24.12 admission path. Writers are always execution-proven (24.12 `PATH_A`; `PATH_B` never admits a
+  writer); any other material author — the controller, Dot, a delegated or subagent execution — keeps exactly the
+  identity its evidence establishes, and an unproven backend stays `UNPROVEN`. On every path: process exclusion (a
+  separate fresh READ_ONLY execution with no shared context, writer role or authorship) is required; a known
+  same-model author — an author whose established identity equals the auditor's actual or selected model id —
+  disqualifies; and when a material author's identity is `UNKNOWN` or `UNPROVEN` and no attributable evidence excludes
+  the auditor's model from it, independence is NOT established: the dependent audit route holds for that candidate
+  with the reason recorded, and nothing guesses, drops or waives the unresolved author. A different product,
+  provider, host, lane or route name never proves model independence or an exclusion. A provider of neutral evidence
+  is no author: its unknown backend blocks nothing. A same-provider route (for example a Claude secondary auditor
+  reviewing a candidate a Claude writer authored) may share correlated failure domains: it is never described as
+  provider-independent, and the controller discloses that provider correlation, as it does wherever a provider is
+  unknown.
+  - `PATH_A` assurance: the auditor's actual identity is execution-proven; model-level exclusion holds when it
+    differs from every material author's established actual identity, every unresolved author being excluded by
+    attributable evidence. Actual model-level and process separation are then positively proven.
+  - `PATH_B` assurance (an expressly authorized `PRIMARY_AUDITOR` audit, re-audit or qualification only, 24.12): the
+    attested selected model differs from the established identity of every material author; every implementing and
+    repairing execution is established on `PATH_A`; every other material author is excluded from the selected model
+    by attributable evidence; and positive thinking evidence, the absence of any known actual-model mismatch,
+    prohibited fallback or disabled thinking, and the controller's explicit limited-assurance admission decision hold.
+    It establishes process separation and selected-model separation only: `MODEL_ACTUAL` stays `UNKNOWN`, actual
+    backend separation is NOT positively proven and an undisclosed provider fallback cannot be conclusively excluded.
+    That limited assurance satisfies the admission and the acceptance of the audit it admits; the admission decision
+    and the audit handoff record the residual limitation, and no report claims assurance equivalent to `PATH_A`.
+  - A candidate-specific external limited auditor admission (24.12) is neither path: it is that candidate's recorded
+    exception on its own direct human authority, stays bound by every common predicate above, claims neither path's
+    assurance and discloses its limitation.
 - `RUNTIME_PROOF_BEFORE_AUDIT` — an auditor establishes runtime admission (24.12) before any substantive audit work.
   A failed admission stops before auditing, delivers no verdict and consumes no specialist slot (24.8). An audit that
   did substantive work and is then found runtime-ineligible (a known wrong model, a prohibited fallback, required
@@ -1245,20 +1270,21 @@ auditor route, which for protected work is also the protected audit, or for non-
 no current valid material P1/P2 and no material review-thread blocker; exact-head CI terminal green, including the
 required tests and CodeQL; controller live-state proof; and the human's explicit authorization naming the PR, the
 exact head and the merge command. Standing authorization never includes merge, and a merge approval never implies
-source-branch deletion. Then standard merge, post-merge verification (section 12) and the next action. These closeout
-steps are controller governance and consume no specialist prompt (24.8).
+source-branch deletion. Then standard merge, the complete `POST_MERGE_CLOSEOUT` (below: local section 12 and remote)
+and the next action. These closeout steps are controller governance and consume no specialist prompt (24.8).
 
 `HANDOFF_OWNERSHIP` — responsibilities do not overlap:
 - WRITER (the `PRIMARY_WRITER`, or the routed `SECONDARY_WRITER`): the whole-stage implementation or repair, its self-review
-  (`SELF_AUDIT_ONLY_NOT_INDEPENDENT`), the stage's local validation, the authorized publication (scoped commit,
-  normal push and, for an implementation, the one draft PR — `gh pr create --draft --base main --head <topic-branch>`;
-  a repair updates the existing draft PR by its push) and the exact-head handoff with clean isolated checkout proof.
+  (`SELF_AUDIT_ONLY_NOT_INDEPENDENT`), the stage's local validation, the authorized publication its
+  `WRITER_PREFLIGHT_KINDS` kind admits (scoped commit, normal push and, for a first start, the one draft PR —
+  `gh pr create --draft --base main --head <topic-branch>`; a continuation, a resumed execution or a repair updates the
+  existing exact draft PR by its push) and the exact-head handoff with clean isolated checkout proof.
   Writer mutation ends at that publication handoff: the handoff grants no further mutation, and the writer does no
   terminal CI polling. A later candidate mutation needs a new controller-routed stage.
 - CONTROLLER: architecture, authority, dependency closure, live GitHub state, CI and CodeQL polling to terminal,
   failure classification (24.4), review and thread adjudication, the audit preflight, assignment-state resolution
-  and stage admission (24.7), the execution-ownership record, routing, authorized closeout and remote post-merge
-  verification.
+  and stage admission (24.7), the execution-ownership record, routing, authorized closeout, the remote post-merge
+  verification and the adjudication of the attributable local section-12 result (`POST_MERGE_CLOSEOUT`).
 - AUDITOR: the independent complete semantic review, supported-path material adversarial probes and the complete
   blocker inventory (24.4). It re-proves exact head, scope and checks once — no routine polling and no unrelated
   repository archaeology.
@@ -1268,11 +1294,17 @@ steps are controller governance and consume no specialist prompt (24.8).
 
 The writer proves its local checkout, changed scope, validation, commit/tree and clean status at handoff.
 The controller supplies the live GitHub state, polls CI and CodeQL to terminal, collects reviews and threads,
-and refreshes the exact-head merge preflight (section 7). After the authorized mechanical standard merge,
-it verifies the merged PR, the merge commit's ordered parents against the authorized base/head and its
-tree against the accepted head tree at that base. Verify the resulting main SHA/tree, required post-merge
-checks on that SHA, source-branch preservation where required, and open-PR count. Incomplete proof keeps
-closeout pending. Use the existing GitHub connector or `gh` for the exact evidence, including pagination or
+and refreshes the exact-head merge preflight (section 7). `POST_MERGE_CLOSEOUT` — after the authorized mechanical
+standard merge, closeout is complete only when every applicable predicate is proven on the exact merge lineage: the
+merged PR, the merge commit's ordered parents against the authorized base/head, its tree against the accepted head
+tree at that base, and the resulting main SHA/tree; the mandatory local section-12 post-merge validation on an
+attributable checkout of that main SHA, with the official wrapper's result where section 12 requires it
+(`PYTEST_EXIT=0` cited from the full authoritative log and reported separately from the wrapper exit,
+`VALIDATION_EVIDENCE_INTEGRITY` below); the required remote post-merge checks on that SHA; source-branch preservation
+where required; and repository hygiene and ownership closeout (open-PR count, clean status, the execution-ownership
+record). Remote success never substitutes for the local validation, matching trees substitute for neither, and the
+Markdown-only pre-merge ladder below never removes the section-12 obligation. Missing, failed, stale or contradicted
+proof keeps closeout pending with the missing predicate named. Use the existing GitHub connector or `gh` for the exact evidence, including pagination or
 check runs the available connector view omits. Bind an authorized merge to the expected head. Ready-for-review,
 merge and administrative closure (24.8 `ADMINISTRATIVE_CLOSURE`) each require authority for that action — a
 draft-only publication authority never creates a non-draft PR or marks one ready; after a
@@ -1368,23 +1400,36 @@ introduces or changes an authorization policy cannot use it for its own implemen
   proves that no execution is active. A short safe handoff is preferred when available and useful; otherwise
   attributable Git, tree and diff evidence, existing validation, normal task status, authorized sources and accepted
   decisions suffice — exhaustive prior-session reconstruction and repeated primary attempts are never mandatory.
-- `WRITER_PREFLIGHT_KINDS` — every writer stage, on either writer route, runs the one local preflight its kind needs,
-  which the controller names in `STATE_PIN`:
+- `WRITER_PREFLIGHT_KINDS` — every writer stage, on either writer route, runs the one local preflight its kind needs.
+  The controller names in `STATE_PIN` the kind, the stage's actual cumulative lifecycle execution count (24.8
+  `EXECUTION_ACCOUNTING`, this execution included, or unchanged where the kind consumes nothing) and the applicable
+  publication authority. This one state-dependent interpretation binds every writer prompt template, adapter and
+  skill: none fixes a count, creates a branch the kind does not admit or creates a second PR.
   1. `FIRST_START` (an implementation): accepted main at the pinned base, a new topic branch, a clean isolated
-     checkout and zero open candidate PRs (section 5).
+     checkout and zero open candidate PRs (section 5); its publication creates at most the one draft PR.
   2. `AUTHORIZED_CONTINUATION` (a fresh context or another writer continuing an interrupted writer stage, 24.8): the
      recorded exact-state transfer (B) and the applicable continuation authority (the stage's authority and 24.8
      `CONTINUATION_BUDGET_CHECK`, or a grant); the existing candidate branch and lineage at the transferred head,
      never a duplicate branch; an inherited working-tree diff accepted only when its paths and content equal the
      transferred diff and lie inside the allowed files; and an exact candidate draft PR the predecessor already
-     published admitted as the candidate's one PR, never a second.
-  3. `REPAIR` (a consolidated or an admitted additional repair): the existing candidate branch at its exact pinned
-     head, a clean checkout and exactly the candidate PR open (section 6).
-  4. `PUBLICATION_HANDOFF_RECOVERY` (an interruption during or after the authorized publication): the controller
+     published admitted as the candidate's one PR, never a second — the continuation's push updates it. When the
+     predecessor published no draft PR, the continuation creates the one draft PR only under explicit applicable
+     publication authority, and otherwise ends at its pushed-head handoff. A fresh continuation is a new execution:
+     its count is the predecessor's actual cumulative count plus one.
+  3. `SAME_EXECUTION_RESUMES` (24.8 RETAINED-SESSION CONTINUATION: the same execution resumes its own interrupted
+     stage in its retained context under the same prompt and model id): it re-proves its runtime, its local and live
+     state and the stage's authority before the next action; exactly its own last recorded state — branch, head,
+     tree and in-scope working-tree diff — is admitted, never other dirt; it continues its own publication, updating
+     the draft PR it already created, never a second; and it keeps its one existing slot, so the count is unchanged.
+  4. `REPAIR` (a consolidated or an admitted additional repair): the existing candidate branch at its exact pinned
+     head, a clean checkout and exactly the candidate PR open (section 6); its push updates that PR, never a new one,
+     and its count is the lifecycle's actual cumulative count including the repair.
+  5. `PUBLICATION_HANDOFF_RECOVERY` (an interruption during or after the authorized publication): the controller
      proves the committed or pushed head, tree and any existing exact draft PR from live evidence and closes the
      handoff as governance; a writer host is used again only to finish the stage's missing administrative
      publication step — the normal push of the already validated exact commit or the draft PR for the pushed head —
-     with no new semantic work, no second PR and no reopened candidate mutation, and that consumes no slot (24.8).
+     with no new semantic work, no second PR and no reopened candidate mutation; it consumes no slot (24.8) and
+     leaves the count unchanged.
   Unrelated, out-of-scope, unrecorded or differing dirt, a wrong base, branch or head, an active or resumable
   predecessor, or a concurrent writer rejects the stage before mutation; zero open PRs never proves ownership. No
   kind weakens the clean-tree rule of a fresh stage, and every kind preserves the execution accounting (24.8) and
@@ -1638,7 +1683,7 @@ whose required route is missing and never bypasses an unresolved core-policy con
 - An admissible state authorizes no writer and no auditor. Every role-specific gate stays mandatory: the primary
   writer's 24.3 availability and feasibility, 24.12 `PATH_A` and local preconditions (the primary never inherits the
   secondary A–G gates); a secondary route's A–G, whose gate G records this result and the independence adjudication;
-  an auditor's 24.4 independence and CI admission and 24.12 runtime admission.
+  an auditor's path-specific 24.4 independence and CI admission and 24.12 runtime admission.
 - A held stage gets no guessed auditor and no fallback. Independence of the writers from every possible auditor id
   never substitutes for a determined eligible route; model availability, a grant, an `EFFORT_MISMATCH_WAIVER` or
   role-specific evidence never compensates; an unresolved state is never a `NON_PROTECTED_AUDIT_FALLBACK` reason
@@ -1740,7 +1785,8 @@ is ever created to reach a count, and no audit is fragmented across executions.
 - PRE-SUBSTANCE STOP: correct the permitted operational prerequisite (runtime, state, authority, checkout); no slot
   is consumed, whatever the cause — a quota or host interruption before substantive work included.
 - RETAINED-SESSION CONTINUATION: the same execution resumes in its retained context under the same prompt and model
-  id; it re-proves local and live state and authority before the next action and keeps its one existing slot.
+  id; it re-proves local and live state and authority before the next action and keeps its one existing slot (for a
+  writer, the 24.5 `WRITER_PREFLIGHT_KINDS` `SAME_EXECUTION_RESUMES` preflight).
 - PARTIAL WRITER CONSTRUCTION: completed valid work, commits and validation are preserved; ownership is resolved
   under 24.5 `EXECUTION_OWNERSHIP_TRANSFER`; a continuation by a fresh context or another writer is a new execution
   from a controller-named exact state under `CONTINUATION_BUDGET_CHECK` and the 24.5 `WRITER_PREFLIGHT_KINDS`
@@ -1853,15 +1899,30 @@ implementation, GitHub mutation, merge authority or a gate waiver. The controlle
 verifies its output before any use. Full protocol: `docs/crypto_core/deep_research_protocol.md`, subordinate to this
 section.
 
-`RESEARCH_EVIDENCE_STANDARD` — the evidence standard, not the tool's name, is authoritative. A load-bearing current
-external fact needs evidence that is current, authoritative, version-applicable and sufficiently complete for the
-exact question, meets the Deep Research protocol's source standard, and has been verified by the controller. An
-existing packet — from Dot, the controller or an earlier Deep Research run — that meets that standard for the same
-question, is uncontradicted and still current is reused after controller verification and is not repeated. A
-limited, stale, contradicted, incomplete or unverified packet never satisfies the standard and is never presented as
-meeting it; while a load-bearing fact stays unproven, the controller triggers Deep Research. Routine, non-load-bearing
-research that a few primary sources settle may be served by Dot or the controller with the same evidence buckets. A
-repository, PR or CI question needs no external research. No rule lowers source quality or admits fabricated external
+`RESEARCH_EVIDENCE_STANDARD` — the evidence standard, not the tool's name, is authoritative, and one sufficiency
+decision governs every research consumer: each trigger, phase gate, checkpoint, refresh rule, requirement mode
+(`DEEP_RESEARCH_REQUIRED` / `_RECOMMENDED` / `_NOT_REQUIRED`), writer or auditor escalation and evidence reuse
+applies these three questions in order, for the exact question at hand, and none adds a repeat the decision does
+not require.
+
+1. Load-bearing? A repository, PR, CI or internal-doctrine question needs no external research, and a
+   non-load-bearing question that a few primary sources settle may be served by Dot or the controller with the same
+   evidence buckets.
+2. Sufficient? An existing packet — from Dot, the controller or an earlier Deep Research run — is sufficient only
+   when its sources meet the Deep Research protocol's authoritative primary-source standard; it applies to the
+   relevant version and is current for the fact class at the time of the decision; it completely covers the exact
+   load-bearing question; it has been verified by the controller; no material contradiction or known staleness
+   remains; and it applies to this repository's scope. A sufficient packet is reused and not repeated.
+3. Research execution is required only when the fact is load-bearing and no sufficient packet exists, and then only
+   for the missing, stale, contradicted or unverified part.
+
+A phase boundary, a milestone or a new decision does not by itself make adequate evidence insufficient: the decision
+re-checks the evidence's currentness for that decision and refreshes only what fails. A mandatory evidence obligation
+(a phase gate or checkpoint) is met by sufficient verified evidence or else by research, never skipped. A limited,
+stale, contradicted, incomplete or unverified packet never satisfies the standard and is never presented as meeting
+it; while a load-bearing fact stays unproven, research stays mandatory and the controller triggers Deep Research. A
+writer's or auditor's `DEEP_RESEARCH_REQUIRED` (sections 13 and 19) is a request to the controller for this decision
+with the exact question, never a research execution. No rule lowers source quality or admits fabricated external
 evidence.
 
 `PERSISTENT_INTELLIGENCE` (Dot) — an advisory engineering-intelligence surface for the controller, not a fixed model
@@ -1962,15 +2023,21 @@ optional telemetry is `UNKNOWN`; no schema or infrastructure is added for them.
   (24.14), and never to a mutation-capable writer. It requires all of: the exact required model selected; the required supported
   literal effort selected; an attributable stage- or session-bound human selection attestation made before
   substantive work; a supported host and the requested mode; required thinking positively evidenced; the actual
-  identities of every implementing and repairing execution established on `PATH_A`; no writer role or authorship by
+  identities of every implementing and repairing execution established on `PATH_A`; the complete cumulative
+  authorship set excluded from the selected model (24.4 `INDEPENDENCE_ASSURANCE` `PATH_B` assurance: no author with
+  that model id, and no unresolved material author without attributable exclusion); no writer role or authorship by
   the auditing session; a fresh independent READ_ONLY context; no known actual-model mismatch, prohibited fallback or
   contradictory material evidence; exact-head binding where applicable; the complete required semantic scope; and
   an explicit controller admission decision that acknowledges the residual assurance limitation. It records
   `MODEL_ACTUAL=UNKNOWN`, `MODEL_SELECTION_CONFORMITY=PASS`, `RUNTIME_ELIGIBILITY=PASS_ATTESTED_SELECTION`. A selected
   identity is never represented as the actual execution identity, and the 24.4 `INDEPENDENCE_ASSURANCE` limitation is
-  recorded: `PATH_B` does not claim assurance equivalent to `PATH_A`. A candidate-specific external decision that
-  admitted an audit without positive thinking evidence (for example the PR462 lifecycle's exception) is that
-  candidate's recorded exception under 24.5 `EXCEPTION_SCOPE_AND_EXPIRY`, never this path or a precedent.
+  recorded: `PATH_B` proves process and selected-model separation, never actual backend separation, and does not
+  claim assurance equivalent to `PATH_A`. A candidate-specific external decision that admitted an audit without
+  positive thinking evidence (for example the PR462 lifecycle's exception, or the limited auditor telemetry
+  admission an introducing transition of 24.14 records for its own candidate) is that candidate's recorded exception
+  under 24.5 `EXCEPTION_SCOPE_AND_EXPIRY`, never this path or a precedent: it needs its own direct human authority and
+  every condition that authority preserves, grants no general permission to audit without positive thinking evidence,
+  is never available to a writer and never extends to the `SECONDARY_AUDITOR` unless that authority expressly says so.
 
 | Runtime fact | Verdict |
 |---|---|
@@ -2203,10 +2270,10 @@ and activation, the evidence-derived adoption state and the transition records. 
 are HISTORICAL records: they route nothing and keep the names and literal model ids of their time.
 
 `SETUP_STATUS=CLOSED_FROZEN` is derived by the controller from live evidence (24.11) — never written into a durable
-file and never asserted by a candidate — once the governing setup amendment is independently accepted, merged by
-standard merge, remote post-merge verified, matched by the synchronized external Project Instructions and
-fresh-context accepted, and no mandatory declared completion obligation of it remains outstanding
-(`DUAL_ROUTE_STATE_MODEL` below). From core adoption on, the setup/workflow reopens ONLY for `REAL_SAFETY_DEFECT` (a
+file and never asserted by a candidate — once the governing setup amendment's `CORE_POLICY_ADOPTION` is `COMPLETE`
+(below: independently accepted, merged by standard merge, its complete local and remote 24.5 `POST_MERGE_CLOSEOUT`
+proven, matched by the synchronized external Project Instructions and fresh-context accepted) and no mandatory
+declared completion obligation of it remains outstanding (`DUAL_ROUTE_STATE_MODEL` below). From core adoption on, the setup/workflow reopens ONLY for `REAL_SAFETY_DEFECT` (a
 genuine material safety defect, never an operational inconvenience), `BROKEN_CONTINUITY` (including a material
 operational deadlock with no legal next stage), `MATERIAL_CAPABILITY_CHANGE` (including a required model-role adoption
 under `FUTURE_MODEL_ADOPTION` and a material host or platform capability change) or
@@ -2227,9 +2294,16 @@ repair and its whole-contract re-audit, and the bounded human discretion of 24.8
 `DUAL_ROUTE_STATE_MODEL` — the evidence-derived adoption and route state that every controller-accepted handoff
 carries after adoption (24.7 `ROUTE_ASSIGNMENT_STATE_RESOLUTION`), each entry with its value, evidence and origin, and
 never a registry, database or local flag:
-- `CORE_POLICY_ADOPTION` — the canonical policy revision in force, and whether its adoption is complete (independent
-  acceptance, merge, remote post-merge verification, Project Instructions synchronization and fresh-context
-  verification) or which step remains.
+- `CORE_POLICY_ADOPTION` — the canonical policy revision in force and its adoption state. `COMPLETE` only when every
+  predicate is proven on current, uncontradicted evidence: exact-head independent acceptance (24.4); terminal green
+  required CI and CodeQL on that head; the human's separate exact-PR, exact-head merge authorization; the standard
+  merge; the complete 24.5 `POST_MERGE_CLOSEOUT` — merge lineage, parents, tree and main SHA, the mandatory local
+  section-12 validation with the official wrapper's result, the remote post-merge verification, and hygiene and
+  ownership closeout; synchronization of the external Project Instructions to that accepted policy; and verification
+  from a fresh controller context that records the resulting state with that verification as its origin and the
+  correct applicability (24.7). Otherwise `INCOMPLETE`, naming the first missing, failed, stale or contradicted
+  predicate: remote success never stands in for the local validation, and the Markdown-only pre-merge ladder (24.5)
+  never waives it.
 - `PRIMARY_ROUTE_ELIGIBILITY` — whether each primary role's adopted assignment (`PRIMARY_WRITER`, `PRIMARY_AUDITOR`)
   is effective and neither superseded nor retired. Availability, quota and runtime admission are stage facts (24.3,
   24.12) and never change it.
@@ -2312,11 +2386,12 @@ repeated-work reduction it aims at is an expected effect that stays `UNPROVEN` u
 - Scope and expiry: the introducing authority expires on adoption, terminal rejection, abandonment or revocation; it
   never reaches another candidate, grants no retroactive validity and completes no Sonnet qualification or activation.
   Merge needs the human's separate exact-PR, exact-head standard-merge authorization.
-- Effectiveness: the amendment's rules become available only after independent acceptance, terminal required CI and
-  CodeQL on the accepted head, that merge authorization, the standard merge, remote post-merge verification (24.5),
-  synchronization of the external Project Instructions to the accepted policy with the `SECONDARY_AUDITOR` shown
-  dormant, and verification from a fresh controller context whose accepted handoff records the initial
-  `DUAL_ROUTE_STATE_MODEL` with that verification as its origin (24.7): the `PRIMARY_WRITER`, `SECONDARY_WRITER` and
+- Effectiveness: the amendment's rules become available only when its `CORE_POLICY_ADOPTION` is `COMPLETE` — after
+  independent acceptance, terminal required CI and CodeQL on the accepted head, that merge authorization, the
+  standard merge, the complete local and remote 24.5 `POST_MERGE_CLOSEOUT`, synchronization of the external Project
+  Instructions to the accepted policy with the `SECONDARY_AUDITOR` shown dormant, and verification from a fresh
+  controller context whose accepted handoff records the initial `DUAL_ROUTE_STATE_MODEL` with that verification as its
+  origin (24.7): the `PRIMARY_WRITER`, `SECONDARY_WRITER` and
   `PRIMARY_AUDITOR` assignments of 24.3 effective; `SECONDARY_AUDITOR_QUALIFICATION=UNPROVEN`,
   `SECONDARY_AUDITOR_ACTIVATION=NOT_COMPLETED` and `SECONDARY_AUDITOR_ROUTABLE=NO`;
   `FULL_REQUESTED_DUAL_ROUTE_COMPLETION=INCOMPLETE`; and Dot alignment recorded separately. The rules bind only
@@ -2350,16 +2425,17 @@ procedure by which an adopted role assignment that requires qualification become
 `SECONDARY_AUDITOR` candidate `claude-sonnet-5-5`, later any assignment that an adopted `FUTURE_MODEL_ADOPTION`
 subjects to qualification. No step needs a further governance amendment or an already-activated route, no step depends
 on a later one, and each rests on attributable evidence:
-1. canonical adoption of the policy that defines the assignment, with its Project Instructions synchronized (the role
-   shown dormant) and fresh-context verified;
+1. canonical adoption of the policy that defines the assignment: its `CORE_POLICY_ADOPTION` `COMPLETE` (above, the
+   complete 24.5 `POST_MERGE_CLOSEOUT` included), with its Project Instructions synchronized (the role shown dormant)
+   and fresh-context verified;
 2. the human's separate authorization of the qualification for a named scope — `ORDINARY`, or `ORDINARY` and
    `PROTECTED` (24.5: an initial qualification or activation is outside standing authorization) — which may also carry
    bounded recovery (`BOUNDED_ADOPTION_RECOVERY_V1`) and `CONDITIONAL_ACTIVATION_AUTHORITY`;
 3. a controller-authorized bounded qualification for that scope under the adopted runtime and effort policy (24.12);
 4. independent controller adjudication of the qualification evidence against the withheld reference inventory,
    recording `QUALIFIED` or the failure class for each scope tested;
-5. the prospective activation decision for a `QUALIFIED` scope, made only when the decision preconditions below hold:
-   an explicit named controller decision, recorded at once in the accepted handoff with that scope's activation state
+5. the prospective activation decision for a `QUALIFIED` scope, made only when `ACTIVATION_DECISION_ELIGIBILITY` below
+   holds: an explicit named controller decision, recorded at once in the accepted handoff with that scope's activation state
    `PUBLICATION_INCOMPLETE` (24.7) — not routable;
 6. publication: the complete activation record enters the accepted handoff chain, and the external Project
    Instructions are synchronized to identify that record and the decided scope as routable only after its
@@ -2368,30 +2444,38 @@ on a later one, and each rests on attributable evidence:
    sources alone and records that verification — the effective future-stage boundary from which newly dispatched
    stages may route to it under 24.3. Only this step makes the route effective.
 
-- Decision preconditions (step 5), each established before the decision and none produced by it: the adopted
-  canonical policy that defines the assignment; a complete attributable qualification for the scope with successful
-  independent adjudication and no unresolved material qualification defect; every material runtime,
-  host-capability, supported-literal and independence condition of that scope; current applicable human authority (a
-  direct decision, or a current `CONDITIONAL_ACTIVATION_AUTHORITY` covering exactly this model, role, host, literal
-  and scope); and a proven `QUIESCENT_ACTIVATION_BOUNDARY`. Publication (step 6) and fresh-context verification
-  (step 7) are effectiveness steps that follow the decision, never its preconditions.
+- `ACTIVATION_DECISION_INPUTS` (step 5), each established on attributable evidence before the decision and none
+  produced by the decision, its publication or its verification: (a) the canonical policy that defines the
+  assignment, its `CORE_POLICY_ADOPTION` `COMPLETE` (step 1); (b) a complete attributable qualification for the scope
+  with successful independent adjudication and no unresolved material qualification defect (steps 3–4); (c) every
+  material runtime, host-capability, supported-literal and independence condition of that scope; (d) current
+  applicable human authority — a direct decision, or a current `CONDITIONAL_ACTIVATION_AUTHORITY` covering exactly
+  this model, role, host, literal and scope — neither revoked, expired nor superseded; (e) the current pre-decision
+  assignment states of the role and of the incumbent routes resolved `ASSIGNMENT_STATE_VERIFIED` (24.7) — never the
+  state the decision will produce; and (f) the publication sources that the step-6 record needs, available.
 - Status: until step 5 the activation is at most proposed and changes no route state — a complete valid qualification
   alone dispatches nothing. From step 5 until step 7 that scope alone is `PUBLICATION_INCOMPLETE`: the changed route
   is not routable, no stage is dispatched to it, the verified routes it does not supersede continue (24.7), and the
   publication and verification operations proceed; an interrupted publication stays `PUBLICATION_INCOMPLETE` until it
-  is completed. A complete publication without the step-7 verification is still not effective. When the human
-  authority is revoked or expires, or a material contradiction arises, before step 7 completes, the activation stops:
-  the scope returns to `NOT_COMPLETED` with that reason, the qualification and every record are preserved, no
-  published text is treated as effective, and a later activation needs current authority and a new step-5 decision.
-  After step 7 the scope is effective for stages dispatched from then on and never for a stage already started.
-- `QUIESCENT_ACTIVATION_BOUNDARY` — the controller begins the step-5 decision only when it has proven on attributable
-  evidence that: the decision preconditions above hold; the current pre-decision assignment states of the role and of
-  the incumbent routes are `ASSIGNMENT_STATE_VERIFIED` (24.7) — never the state the decision will produce — and the
-  publication sources are available; live GitHub evidence shows no open
-  candidate PR; and the execution-ownership record (24.5) shows candidate ownership resolved and no active or
-  resumable implementation, repair, audit, re-audit or conflicting qualification execution. Zero open PRs alone never
-  proves quiescence, because a stage can run before its PR exists. No candidate stage is dispatched between that proof
-  and the step-5 record; a dispatch in between voids the proof.
+  is completed. A complete publication without the step-7 verification is still not effective. When, before step 7
+  completes, the human authority is revoked or expires, a conflicting dispatch occurs (a candidate stage dispatched
+  between the quiescence proof and the step-5 record, or any stage dispatched to the changed route before step 7) or
+  a material contradiction arises, the affected transition stops: the scope returns to, or stays, `NOT_COMPLETED`
+  with that reason, the qualification and every record are preserved, no published text is treated as effective, and
+  a later activation needs current authority, a fresh quiescence proof and a new step-5 decision. After step 7 the
+  scope is effective for stages dispatched from then on and never for a stage already started.
+- `QUIESCENT_ACTIVATION_BOUNDARY` — a state fact the controller derives only from live repository state and the
+  execution-ownership record, never from a decision, eligibility or effectiveness predicate: live GitHub evidence
+  shows no open candidate PR; the execution-ownership record (24.5) shows candidate ownership resolved and no active
+  or resumable implementation, repair, audit, re-audit or conflicting qualification execution; and no candidate stage
+  has been dispatched since that proof. Zero open PRs alone never proves quiescence, because a stage can run before
+  its PR exists. A dispatch between the proof and the step-5 record voids the proof.
+- `ACTIVATION_DECISION_ELIGIBILITY` — every `ACTIVATION_DECISION_INPUTS` item holds and the
+  `QUIESCENT_ACTIVATION_BOUNDARY` is proven at the decision. The order is fixed and acyclic: the independent inputs
+  and the quiescence proof → eligibility → the step-5 decision (the scope `PUBLICATION_INCOMPLETE`) → step-6
+  publication → step-7 fresh-context verification → the effective route. Publication and fresh-context verification
+  are effectiveness steps that follow the decision, never its inputs, and neither the decision nor a publication
+  alone makes a route effective.
 - Qualification: frozen, representative, `READ_ONLY` and independent evaluation outside every candidate lifecycle — an
   active candidate's acceptance audit never serves as one, and an advisory pilot is never formal qualification or
   audit admission — bound to the exact model id, host and effort literal and to the role's scope (ordinary, or
@@ -2443,12 +2527,13 @@ on a later one, and each rests on attributable evidence:
 - `CONDITIONAL_ACTIVATION_AUTHORITY` — an attributable human qualification or recovery grant may include conditional
   future activation authority for the named exact model, role, host, qualified effort and scope, reused for the
   covered sequence without a redundant second approval. Preauthorization is not activation: activation still needs
-  every decision precondition and both effectiveness steps above, never occurs on an incomplete or failed
+  `ACTIVATION_DECISION_ELIGIBILITY` and both effectiveness steps above, never occurs on an incomplete or failed
   qualification, for a scope the qualification did not cover, or while a conflicting candidate stage is active or
   resumable, and ends with the grant's revocation or expiry.
-- Activation is effective only when all hold: the decision preconditions; the explicit prospective controller
-  activation decision (step 5); complete attributable publication (step 6); and fresh-context effective-route
-  verification (step 7), in that order, with the authority still current until step 7 completes.
+- Activation is effective only when all hold: `ACTIVATION_DECISION_ELIGIBILITY` at the decision; the explicit
+  prospective controller activation decision (step 5); complete attributable publication (step 6); and fresh-context
+  effective-route verification (step 7), in that order, with the authority still current and no conflicting dispatch
+  or material contradiction until step 7 completes.
 - The activation record binds the accepted policy revision, the exact model id and role, the activated scope
   (`ORDINARY`, or `ORDINARY` and `PROTECTED`; host and literal), the qualification evidence and its independent adjudication, the human authority,
   the controller decision, the effective future-stage boundary (step 7), the record or route it supersedes and its
@@ -2495,9 +2580,11 @@ assignments are never confused with transition history; and a retired role with 
 `MATERIAL_CAPABILITY_CHANGE` (24.13).
 
 `ADOPTION_STATUS_SEPARATION` (generalizes the former `STABILIZATION_ADOPTION_STATUS`) — human decision, construction,
-independent acceptance, CI, merge authorization, merge, remote verification, Project Instructions synchronization, Dot
-alignment, fresh-context acceptance, qualification, activation and the effective route state are separate facts, never
-collapsed into one acceptance claim, and a candidate never declares itself adopted, active or frozen. A policy's
+independent acceptance, CI, merge authorization, merge, verified merge lineage, local post-merge validation, remote
+post-merge verification, Project Instructions synchronization, Dot alignment, fresh-context acceptance, core adoption
+completion, qualification, activation, the effective route state, full dual-route completion, product routing
+eligibility and actual product readiness are separate facts, never collapsed into one acceptance claim, and a
+candidate never declares itself adopted, active or frozen. A policy's
 operational rules are used only after its canonical adoption. A drafted external instruction is not an applied one:
 the controller verifies application and use from a fresh context, and after an activation it verifies that the
 external instructions and fresh-context routing apply the effective accepted role. The Project Instructions name the

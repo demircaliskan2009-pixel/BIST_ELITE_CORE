@@ -9,13 +9,17 @@ proof come from §§24.3 and 24.12. Use the shared template in `docs/crypto_core
 
 `LANE:PRECHECK-STD(expect_main_at=<sha>)` - prove repo, clean main, expected HEAD, and open PR count. Stop
 on dirty state, head mismatch, open-PR conflict, or unavailable GitHub proof. This is the `FIRST_START`
-preflight; a continuation, repair or publication-handoff recovery uses its §24.5 `WRITER_PREFLIGHT_KINDS` kind.
+preflight; a continuation, same-execution resume, repair or publication-handoff recovery uses its §24.5
+`WRITER_PREFLIGHT_KINDS` kind, with that kind's publication and controller-pinned cumulative count.
 
 `LANE:VALIDATE-STD(files=<paths>)` - one command at a time: scoped Ruff/format where code exists, targeted
 validation, logged full suite when required, `git diff --check`, exact changed-file proof.
 
-`LANE:PR-STD(branch=<feature|chore path>, title=<title>)` - exact scope gate, scoped add, commit/push, one
-PR and exact-head handoff. The controller gathers CI and thread snapshots.
+`LANE:PR-STD(branch=<feature|chore path>, title=<title>)` - exact scope gate, scoped add, commit/push, the
+publication the §24.5 `WRITER_PREFLIGHT_KINDS` kind admits (a first start creates the one draft PR with
+`gh pr create --draft`; a continuation, resume or repair updates the existing draft PR, never a second, and a
+continuation with no draft creates one only under explicit publication authority) and exact-head handoff. The
+controller gathers CI and thread snapshots.
 
 `LANE:HANDOFF-STD` - end with an `AGENT_OS_HANDOFF_V1` packet: result, actual model, setup fields, state
 proof, files, validation, PR/check/thread state, audit class, blockers, exactly one next safe action;
@@ -73,10 +77,12 @@ Freqtrade / NautilusTrader / QuantConnect LEAN / credible institutional systems 
 evidence (never stars/marketing); architectural intent vs implemented proof; bounded repo-relevant
 recommendations; no blind copy; license/IP respected.
 
-`LANE:DEEP_RESEARCH_PHASE_GATE` - XR_PHASE_GATE_REVIEW: mandatory before material phase transitions with
-external/current assumptions (paper-DONE claims, machine-time, first connector/readiness, Deribit,
-shadow/live, custody/security/regulatory, resilience); also after major phase bundles, before roadmap
-changes on external assumptions, on stale prior evidence.
+`LANE:DEEP_RESEARCH_PHASE_GATE` - XR_PHASE_GATE_REVIEW: a mandatory evidence obligation before material phase
+transitions with external/current assumptions (paper-DONE claims, machine-time, first connector/readiness,
+Deribit, shadow/live, custody/security/regulatory, resilience); also after major phase bundles, before roadmap
+changes on external assumptions, on stale prior evidence. It is met by sufficient verified evidence for the exact
+transition question under the §24.9 `RESEARCH_EVIDENCE_STANDARD` decision, and otherwise runs only for what is
+missing.
 
 `LANE:DEEP_RESEARCH_OVERENGINEERING` - XR_OVERENGINEERING_AUDIT: artifact proliferation vs end-to-end
 wiring; duplicates/unused modules/excess governance layers; freeze/consolidate/integrate recommendations;
