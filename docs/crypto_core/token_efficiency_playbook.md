@@ -16,8 +16,8 @@ blocker set and every mandatory gate still apply.
    supplies the §24.4 packet with the exact changes and unresolved semantic questions.
 4. Handoff reuse: downstream lanes consume the prior `AGENT_OS_HANDOFF_V1` packet instead of re-deriving it;
    accepted state lives with the controller, never re-proved by memory.
-5. Executors still prove their own LOCAL facts (git state, clean tree, tests) — controller packets never
-   replace local proof.
+5. Executors still prove their own LOCAL facts (git state, the start state their §24.5 entry kind admits, tests)
+   — controller packets never replace local proof.
 
 ## 3. Context intake protocol (executors)
 
@@ -36,18 +36,21 @@ The controller uses §24.3 for routing, §24.4 for the independent audit and §2
 
 ## 8. Deep Research economy and freshness
 
-Event-triggered only (triggers in `deep_research_protocol.md`); never mechanical per-PR or calendar-driven
-research; never for repo-native facts. Reuse a prior result only when the question is materially unchanged,
-relevant repo state is unchanged or accounted for, source versions are current, the research date is
-acceptable for the fact class, and no conflicting evidence appeared. Refresh immediately on API/pricing/
-regulation/framework changes, phase or question changes, load-bearing `UNKNOWN`s, or before authorizing a
-current external decision. Research output pins its date, repo state, source versions, reusable vs stale vs
-UNKNOWN findings, and its refresh trigger. Research savings never outrank factual accuracy.
+Research runs only on the controller's §24.9 `RESEARCH_SUFFICIENCY_DECISION` (protocol in
+`deep_research_protocol.md`); never mechanical per-PR or calendar-driven research; never for repo-native facts.
+Reuse verified evidence (`REUSE_EXISTING_EVIDENCE`) when the question is materially unchanged, relevant repo state is
+unchanged or accounted for, source quality and versions are acceptable, the research date is acceptable for the fact
+class, and no conflicting evidence appeared — also when a current external decision is being authorized. Refresh when
+any of these fails: API/pricing/regulation/framework changes, a materially different question, or a load-bearing
+`UNKNOWN`; a phase boundary or a current decision alone is no refresh trigger.
+Research output pins its date, repo state, source versions, reusable vs stale vs UNKNOWN findings, and its refresh
+trigger. Research savings never outrank factual accuracy.
 
 ## 9. Anti-patterns
 
 - Full-file reads where a symbol search answers the question; duplicate discovery already in the packet.
-- Sol/Opus status polling, implementer self-review, unavailable-model claims, unproven Sonnet 5 routing.
+- Sol/Opus status polling, implementer self-review, unavailable-model claims, routing Claude Sonnet 5 (outside the
+  council) or Claude Sonnet 5.5 outside an `EFFECTIVE` §24.14 scope.
 - Requesting `max` without the technical trigger required by §24.12.
 - Generic re-verification loops ("double-check everything") in place of the deterministic gate ladder;
   rerunning a passed gate on an unchanged head; subagents for polling, routine commands or small patches.
@@ -57,8 +60,8 @@ UNKNOWN findings, and its refresh trigger. Research savings never outrank factua
 ## 10. Non-regression checks
 
 One open PR; one repository writer at a time; no direct `main` push; standard merge only; no merge without
-explicit human authorization; pending CI = `NOT_READY`; current valid P1/P2 threads block; Class-C
-independent Codex audits where required; connector final gate never waived; postmerge verification before
+explicit human authorization; pending CI = `NOT_READY`; current valid P1/P2 threads block; protected Class-C
+audits on §24.3 `PROTECTED_AUDIT_ROUTES` where required; connector final gate never waived; postmerge verification before
 next work; crypto_core-only; no BIST, live/private API, orders, scheduler, readiness transition,
 shadow/live, or capital mutation.
 

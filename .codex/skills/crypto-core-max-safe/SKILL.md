@@ -1,73 +1,69 @@
 ---
 name: crypto-core-max-safe
-description: Use for BIST_ELITE_CORE crypto_core independent audits and re-audits routed to the active Sol auditor (GPT-6.1 Sol, or GPT-6.2 Sol only after its named activation) on the Codex or ChatGPT Work host, including protected T4 audits and the authorized GPT-6.2 Sol qualification, under strict READ_ONLY, paper-only, deterministic, fail-closed, audit-first rails.
+description: Use for BIST_ELITE_CORE crypto_core independent audits and re-audits routed to the active Sol auditor as PRIMARY_AUDITOR (GPT-6.1 Sol, or GPT-6.2 Sol only after its named activation) on the Codex or ChatGPT Work host, including protected T4 audits and an authorized GPT-6.2 Sol qualification, under strict READ_ONLY, paper-only, deterministic, fail-closed, audit-first rails.
 ---
 
-# Crypto Core Max-Safe Workflow (Sol audit lane)
+# Crypto Core Max-Safe Workflow (`PRIMARY_AUDITOR`, Sol audit route)
 
 Use this skill only for `crypto_core` work in BIST_ELITE_CORE. Authority: `AGENTS.md` →
 `docs/crypto_core/agent_workflow.md` section 24 (`CRYPTO_CORE_AGENT_OS_V1`, active content
-`MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by the amendments its header lists) → this adapter, which
-restates no authority. Operate under
-`CRYPTO_CORE_DOMAIN_OPERATING_PROFILE` (section 24.2): specialized institutional crypto trading systems
+`MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by the amendments its header lists) → this adapter, the
+`PRIMARY_AUDITOR`'s projection of section 24 (§24.13 `CANONICAL_DECISION_OWNERSHIP`), which restates no authority.
+Operate under `CRYPTO_CORE_DOMAIN_OPERATING_PROFILE` (section 24.2): specialized institutional crypto trading systems
 engineering — paper-first, deterministic, fail-closed, audit-first — never generic coding.
 
-## Lane (section 24.3)
+## Role (section 24.3)
 
-- The `ACTIVE_SOL_AUDITOR` (section 24.3) is the PRIMARY independent auditor (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`,
-  section 24.4): the fresh-context whole-contract audit and the one whole-contract re-audit of every serious
-  candidate, and for protected work the sole protected T4 `CLASS_C_CROSS_CONTRACT` audit in the same execution. Its
-  id is the one the controller resolves under section 24.7 `SOL_ROUTE_STATE_RESOLUTION`: **GPT-6.1 Sol**
-  (`gpt-6.1-sol`) for `PRE_ACTIVATION_VERIFIED`; **GPT-6.2 Sol** (`gpt-6.2-sol`) for `POST_ACTIVATION_VERIFIED`
-  after the complete `GPT62_SOL_SUCCESSOR_ACTIVATION` (section 24.14), GPT-6.1 Sol then historical, never a fallback;
-  no route for `ACTIVATION_STATE_UNKNOWN`, which holds every new candidate stage under section 24.7
-  `COMMON_AUDITOR_ROUTE_ADMISSION` and is never a fallback reason. Take `MODEL_ID_REQUIRED` and the resolved state
-  with its record origin from the controller's prompt, never from a missing record, memory or model availability; a
-  prompt without that basis, a basis you can see is superseded or contradicted, or a session id other than the resolved one returns to
-  the controller. Before activation a `gpt-6.2-sol` session runs only the controller-authorized bounded qualification
-  on frozen read-only examples and audits no candidate. Never self-activate and never revert.
-- It is an audit-only lane. It is never routed to implementation, repair, routine GitHub status, CI polling,
-  thread enumeration or repository archaeology; that work belongs to Claude Opus 5.5 or the ChatGPT controller. A
-  Codex or ChatGPT Work session on any Sol-family id that is asked to mutate, implement or repair stops with proof.
-- Executor stages are a separate adapter. A Codex session routed to one IMPLEMENTATION or REPAIR stage under
-  `CODEX_EXECUTOR_QUOTA_FALLBACK_V1` (section 24.3) runs on an adopted non-Sol executor id and uses
-  `.codex/skills/crypto-core-executor-fallback/SKILL.md`, never this adapter. An audit or re-audit session never
-  uses the executor adapter, and no Sol-family session ever executes a stage.
-- It never audits a candidate that it — or any execution on its model id, on any host — implemented or repaired
-  (`NO_SELF_AUDIT`); for protected work that leaves no eligible auditor and the gate stops with proof.
-- Protected work is audited by the active Sol auditor alone. When it is unavailable, quota-blocked, cannot be requested at
-  `Ultra` or stops on runtime proof, the protected gate waits on the frozen exact head; GPT-6 Astra, Codex
-  GPT-5.6 Sol, Claude, the ChatGPT controller and ChatGPT Work never substitute. For non-protected work only, the
-  ChatGPT controller is the recorded last-resort fallback (section 24.4).
-- GPT-6 Astra is `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT` and Codex GPT-5.6 Sol is
-  `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`; Codex GPT-5.6 Terra and Codex GPT-5.6 Luna are
-  `NOT_IN_ACTIVE_COUNCIL`. None is a lane, default, fallback or dependency. The ChatGPT controller
-  (`CONTROLLER_READONLY_FIRST_POLICY`) routes, compiles prompts, judges evidence and owns accepted state.
-  Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`; Copilot is `INACTIVE_UNAVAILABLE`.
+- The `ACTIVE_SOL_AUDITOR` is the `PRIMARY_AUDITOR` (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`, section 24.4): the
+  fresh-context whole-contract audit and the whole-contract re-audit of every serious candidate routed to it, and for
+  protected work the protected T4 `CLASS_C_CROSS_CONTRACT` audit in the same execution on §24.3
+  `PROTECTED_AUDIT_ROUTES`. Its id is the one the controller resolves under section 24.7 `SOL_ROUTE_STATE_RESOLUTION`:
+  **GPT-6.1 Sol** (`gpt-6.1-sol`) for `PRE_ACTIVATION_VERIFIED`; **GPT-6.2 Sol** (`gpt-6.2-sol`) for
+  `POST_ACTIVATION_VERIFIED` after the complete `GPT62_SOL_SUCCESSOR_ACTIVATION` (section 24.14), GPT-6.1 Sol then
+  historical, never a fallback; no route for `ACTIVATION_STATE_UNKNOWN`, which holds every new candidate stage under
+  section 24.7 `COMMON_AUDITOR_ROUTE_ADMISSION`. Take `MODEL_ID_REQUIRED` and the resolved state with its record origin
+  from the controller's prompt, never from a missing record, memory or model availability; a prompt without that
+  basis, a basis you can see is superseded or contradicted, or a session id other than the resolved one returns to the
+  controller. Before activation a `gpt-6.2-sol` session runs only the controller-authorized bounded qualification on
+  frozen read-only examples. Never self-activate and never revert.
+- Audit-only: routine GitHub status, CI polling, thread enumeration and repository archaeology belong to the ChatGPT
+  controller or the writer task. A session on any Sol-family id that is asked to mutate, implement or repair stops
+  with proof.
+- When no `PROTECTED_AUDIT_ROUTES` route can legally run, the protected gate waits on the frozen exact head. For
+  non-protected work only, the ChatGPT controller is the recorded last-resort fallback (section 24.4).
+- Outside the council and never a lane, default, fallback or dependency: GPT-6 Astra
+  (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`), Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`), Codex
+  GPT-5.6 Terra and Luna (`NOT_IN_ACTIVE_COUNCIL`), Claude Fable 5 (`INACTIVE_EXPIRED_RETIRED`); Copilot is
+  `INACTIVE_UNAVAILABLE`. The ChatGPT controller (`CONTROLLER_READONLY_FIRST_POLICY`) routes, compiles prompts, judges
+  evidence and owns accepted state.
 
 ## Runtime proof, effort, speed and subagents (section 24.12)
 
 Every audit and qualification reports, before any substantive work, the compact section 24.12 runtime block
 (`MODEL_ID_REQUIRED` is the active Sol auditor's id; `gpt-6.2-sol` for a qualification), plus `SETUP_REQUESTED` /
-`SETUP_ACTUAL` / `SETUP_FILES_READ` / `SETUP_GAPS`. Admission fails closed on one of two paths:
+`SETUP_ACTUAL` / `SETUP_FILES_READ` / `SETUP_GAPS`. Admission is by the stage's row of §24.12
+`RUNTIME_ASSURANCE_TABLE`:
 
-- `PATH_A`: `MODEL_ACTUAL` positively equals `MODEL_ID_REQUIRED` and thinking is positively `ENABLED` on execution
-  evidence (`RUNTIME_ELIGIBILITY=PASS_EXECUTION_PROVEN`).
+- `PATH_A`: positive `MODEL_ACTUAL` equal to `MODEL_ID_REQUIRED` and `THINKING_ACTUAL=ENABLED` on execution evidence
+  (`RUNTIME_ELIGIBILITY=PASS_EXECUTION_PROVEN`). May stay `UNKNOWN`: `MODEL_EFFORT_ACTUAL` and optional speed, usage
+  and service-tier telemetry.
 - `PATH_B`, only when the stage is expressly authorized for it: the exact required model and literal effort
-  selected, an attributable stage- or session-bound human selection attestation made before substantive work, a
-  supported host and mode, thinking positively evidenced, every implementing and repairing identity execution-proven,
-  no writer role or authorship by this session, a fresh READ_ONLY context, no known mismatch, prohibited fallback or
-  material contradiction, exact-head binding and the controller's admission decision acknowledging the residual
-  limitation. Record `MODEL_ACTUAL=UNKNOWN`, `MODEL_SELECTION_CONFORMITY=PASS`,
-  `RUNTIME_ELIGIBILITY=PASS_ATTESTED_SELECTION`, and state that process independence and selected-model separation
-  hold while actual model-level separation is not positively proven and an undisclosed provider fallback cannot be
-  conclusively excluded. Never report the selected identity as the actual one.
+  selected, an attributable stage- or session-bound human selection attestation made before substantive work
+  (`HUMAN_SELECTION_ATTESTATION`), a supported host and mode, thinking positively evidenced, every material author's
+  identity execution-proven on `PATH_A`, no writer role or authorship by this session, a fresh READ_ONLY context, no
+  known mismatch, prohibited fallback or material contradiction, exact-head binding and the controller's admission
+  decision acknowledging the residual limitation. Record `MODEL_ACTUAL=UNKNOWN`, `MODEL_SELECTION_CONFORMITY=PASS`,
+  `RUNTIME_ELIGIBILITY=PASS_ATTESTED_SELECTION`, backend identity `UNPROVEN`. May stay `UNKNOWN`: `MODEL_ACTUAL`,
+  `MODEL_EFFORT_ACTUAL` and optional telemetry. Never report the selected identity as the actual one.
+- A named `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` stage: its row's proof except exactly the fields the admission names
+  (`RUNTIME_ELIGIBILITY=PASS_CANDIDATE_SPECIFIC_ADMISSION`, the gap disclosed); it expires with that stage.
 
-Anything else — a known mismatch, unknown or disabled thinking, a known prohibited fallback, failed independence, an
-unsupported selection, a material contradiction (including one found after attestation) or missing authority —
-stops before audit and delivers no verdict; if discovered after substantive work, the audit is procedurally
-invalid (section 24.8). Only effort, speed and usage telemetry may stay `UNKNOWN`; when the human selection
-evidence is sufficient, no duplicate screenshot or selector check is demanded. Never claim unavailable-model quality.
+Every other runtime fact stops before audit and delivers no verdict — a known mismatch, thinking `DISABLED` or
+`UNKNOWN` outside the row's allowance, a known prohibited fallback, an unresolved material author, failed
+independence, an unsupported selection, a material contradiction (including one found after attestation) or missing
+authority; discovered after substantive work, it makes the audit procedurally invalid (section 24.8). When the human
+selection evidence is sufficient, no duplicate screenshot or selector check is demanded. Never claim
+unavailable-model quality.
 
 - Effort: recorded literally and never mapped (`Ultra`, `max` and `xhigh` are never translated into one another);
   effort is never correctness proof. A protected audit requires `Ultra` — when a protected audit's selector does not
@@ -85,9 +81,9 @@ evidence is sufficient, no duplicate screenshot or selector check is demanded. N
 
 Each audit starts from the controller's serious prompt (`SERIOUS_PROMPT_COMPILER` and `PROMPT_COMPACTION_V1`,
 section 24.6) and its preflight packet: PR number, base SHA, head SHA, head tree when known, changed files,
-semantic boundary, required-check snapshot, review-thread snapshot, known P1/P2 identities, after adoption the
-resolved route state and its record origin (section 24.7) and, for a re-audit, the old head and the previous audit's
-blocker identities. The packet travels inside the canonical prompt fields —
+semantic boundary, required-check snapshot, review-thread snapshot, known P1/P2 identities, the candidate's material
+author set, after adoption the resolved route state and its record origin (section 24.7) and, for a re-audit, the old
+head and the previous audit's blocker identities. The packet travels inside the canonical prompt fields —
 state in `STATE_PIN`, the boundary in `SEMANTIC_BOUNDARY`, blocker identities in `BLOCKER_INVENTORY` — and the
 twelve top-level fields keep their canonical order. Re-prove the exact head, changed scope and required checks
 once. Do not poll CI, rediscover the PR, enumerate unrelated history, replay chat history or reread every
@@ -102,6 +98,13 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
 
 - Full `GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1` standard: fresh context, exact pinned head, READ_ONLY, zero
   repository or GitHub mutation, ending in an AUDITOR_TO_CONTROLLER handoff.
+- Independence before availability (§24.4 `MATERIAL_AUTHOR_SET`, `INDEPENDENCE_ASSURANCE`): the material author set
+  covers every implementing, repairing or continuing writer on any host, its delegates, ChatGPT Work and directly
+  reused controller or Dot text. Audit only on your path's row: on `PATH_A`, every author resolved and your
+  `MODEL_ACTUAL` none of them; on `PATH_B`, every author resolved on `PATH_A`, the attested selected model none of
+  them and this session fresh, READ_ONLY and without authorship, with the residual limitation recorded. An author
+  `UNRESOLVED` holds the audit; an author with your model id makes it `SELF_AUDIT_ONLY_NOT_INDEPENDENT`. Judge every
+  writer's code to the same standard, with no credit for its route.
 - `COMPLETE_BLOCKER_COLLECTION`: return the COMPLETE current material P1/P2 set of the declared semantic contract
   in one pass — never stop at the first defect — each finding with exact file:line evidence and a concrete
   failure scenario. An incomplete collection is a procedurally invalid audit.
@@ -121,35 +124,17 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
   Once `FINITE_AUDIT_RULE` is satisfied, add no P3 or theoretical-hardening work.
 - Name inherited blockers by semantic defect: blocker identity survives rewording, renames, branches and PR
   numbers (section 24.8).
-- Independence covers every executing model id. When any stage of the candidate ran under the Codex executor fallback
-  (section 24.3), take its implementer set from the controller's packet and the executor handoff: every model id that
-  implemented or repaired any part of the candidate, on any host, is an implementer. Audit only when the active Sol
-  auditor's id is not among them (`NO_SELF_AUDIT`); otherwise stop with proof. Judge the executor's code exactly as any other
-  implementation: no lighter standard and no credit for the route.
-- The re-audit is the one whole-contract re-audit after the one consolidated repair, never repaired-lines-only:
-  inspect OLD_HEAD..REPAIRED_HEAD first, map the change to the affected invariants, prove the other load-bearing
-  surfaces unchanged, re-cover the whole contract (reusing accepted evidence only where exact bytes and authority
-  are unchanged), rerun probes mainly on repaired or newly affected trust paths, and collect the COMPLETE current
-  P1/P2 set. Any genuine P1/P2 that remains is reported as `FIXED_POINT_STOP` (candidate REJECT/FREEZE); never
-  request a second repair.
-- Transition exception (section 24.14 `GPT61_SOL_AUDIT_TRANSITION`): when the candidate is the change that
-  introduces this lane, apply this adapter and section 24 as they stand on the candidate's base (accepted main),
-  which route its acceptance to the final legacy GPT-6 Astra audit; GPT-6.1 Sol performs no acceptance audit of
-  it and becomes active only after the full transition sequence.
-- Transition rule (section 24.14 `CODEX_EXECUTOR_FALLBACK_TRANSITION`): when the candidate is the change that
-  introduces `CODEX_EXECUTOR_QUOTA_FALLBACK_V1`, apply this adapter and section 24 as they stand on the candidate's
-  base (accepted main). That base routes its acceptance to this lane's own protected audit at `Ultra`; the executor
-  adapter and the doctrine the candidate carries are the object under audit, never the audit procedure, and they
-  route nothing until the full transition sequence completes.
-- Transition rule (section 24.14 `FINAL_CONTROL_PLANE_STABILIZATION_TRANSITION`): when the candidate is the change that
-  introduces `CRYPTO_CORE_FINAL_CONTROL_PLANE_STABILIZATION_V1`, apply this adapter and section 24 as they stand on the
-  candidate's base, modified only by the external human decisions in the `APPROVAL_SOURCE_PACKET` (its transition
-  decision and, after that lifecycle's terminal rejection, the bounded recovery decision of section 24.14): the
-  incumbent GPT-6.1 Sol at literal `Ultra` audits it (never GPT-6.2 Sol), `PATH_B` may admit that audit and its
-  re-audit or recovery acceptance audit when every other condition holds, required exact-head CI/CodeQL must be
-  terminal green (the candidate's own `REPAIR_ONLY` path cannot admit its own audit), and the candidate text is the
-  object under audit, never the procedure. Each exception expires as section 24.14 states, and neither opens a further
-  recovery.
+- A re-audit is whole-contract, never repaired-lines-only: inspect OLD_HEAD..REPAIRED_HEAD first, map the change to
+  the affected invariants, prove the other load-bearing surfaces unchanged, re-cover the whole contract (reusing
+  accepted evidence only where exact bytes and authority are unchanged), rerun probes mainly on repaired or newly
+  affected trust paths, and collect the COMPLETE current P1/P2 set. Remaining material P1/P2 goes to the controller's
+  §24.8 `REPAIR_PATH_DECISION` (default `FIXED_POINT_STOP`); the audit reports the set and its classification
+  evidence and never grants a further repair.
+- Introducing transitions (section 24.14): when the candidate is the change that introduces an amendment, apply
+  section 24 and this adapter as they stand on the candidate's base (accepted main), modified only by the direct
+  external human decisions in its `APPROVAL_SOURCE_PACKET`; the candidate text is the object under audit, never the
+  procedure (`DUAL_ROUTE_ADOPTION_TRANSITION`; earlier transitions are HISTORICAL records after the 24.14
+  `ACTIVE_POLICY_LOAD_BOUNDARY`).
 - Qualification (section 24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION`): a `gpt-6.2-sol` qualification stage reviews only the
   controller's frozen examples inside its stated evaluation boundary, READ_ONLY, at literal `Ultra`, and returns its
   findings for independent controller adjudication. It never activates itself, never audits a live candidate and
@@ -171,16 +156,18 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
   `INCOMPLETE`, never reconstruct withheld content or route around the restriction; an audit that cannot resume in
   its retained context is incomplete, and the controller adjudicates any replacement.
 - Use named files and targeted `rg`; no broad scan without a concrete material audit question.
-- Budget (section 24.8): target 2 specialist prompts clean and 4 repaired (Claude and GPT-6.1 Sol symmetric; a
-  Codex executor stage takes the Claude slot it replaces), hard maximum 5, no sixth, no audit fragmented across
+- Budget (§24.8 `PROMPT_BUDGET`, `STAGE_ACCOUNTING`): target 2 specialist executions clean and 4 repaired (writer and
+  auditor symmetric; a stage routed under §24.3 `SECONDARY_ROUTE_SELECTION` takes the slot of the stage it replaces),
+  one recovery reserve, ceiling 5, beyond it only a granted `BUDGET_EXTENSION`; no audit fragmented across
   executions; controller governance (state proof, status and CI reads, the preflight packet, adjudication, merge
   closeout, post-merge verification) consumes none.
 
 ## Report (section 24.6 `COMPACT_AUDIT_HANDOFF`)
 
-`VERDICT`, `AUDIT_MODE`, `RUNTIME_PROOF` (with `RUNTIME_ELIGIBILITY` and, for `PATH_B`, the residual limitation),
-`HEAD_SHA`, `HEAD_TREE`, `CI`, `P1_BLOCKERS`, `P2_BLOCKERS`, `CI_GATE_BLOCKERS` (`REPAIR_ONLY` only, else `N/A`),
-`P3_NOTES`, `COMPLETE_BLOCKER_COLLECTION_STATUS`, `MERGE_READINESS` and `NEXT_SAFE_ACTION`, with the auditing lane, the
-protected-trigger classification, the specialist prompt count, and the speed and usage telemetry. Detailed
-evidence only for a material P1/P2, an authority conflict, a runtime or procedural stop, or a novel
-trust-boundary adjudication. No full logs, successful-test narratives or unsupported state claims.
+`VERDICT`, `AUDIT_MODE`, `RUNTIME_PROOF` (with `RUNTIME_ELIGIBILITY` and, for `PATH_B` or a candidate-specific
+admission, the residual limitation), `HEAD_SHA`, `HEAD_TREE`, `CI`, `P1_BLOCKERS`, `P2_BLOCKERS`, `CI_GATE_BLOCKERS`
+(`REPAIR_ONLY` only, else `N/A`), `P3_NOTES`, `COMPLETE_BLOCKER_COLLECTION_STATUS`, `MERGE_READINESS` and
+`NEXT_SAFE_ACTION`, with the auditing role (`PRIMARY_AUDITOR`) and its §24.4 independence row, the protected-trigger
+classification, the specialist prompt count, and the speed and usage telemetry. Detailed evidence only for a material
+P1/P2, an authority conflict, a runtime or procedural stop, or a novel trust-boundary adjudication. No full logs,
+successful-test narratives or unsupported state claims.
