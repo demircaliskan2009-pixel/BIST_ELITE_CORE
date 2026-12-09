@@ -33,7 +33,8 @@ around audits stay with the controller) and is never routed to an auditor (`SOL_
 
 **Audit-only profile — `SECONDARY_AUDITOR` candidate, Claude Sonnet 5.5 (`claude-sonnet-5-5`).** DORMANT for each
 scope (`ORDINARY`, `PROTECTED`) until section 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes that scope `EFFECTIVE`;
-before then it runs only a separately authorized bounded qualification outside every candidate lifecycle. Within an
+before then it runs only a separately authorized bounded qualification outside every candidate lifecycle, against the
+frozen rubric of section 24.14. Within an
 `EFFECTIVE` scope, and only when the controller routes the stage to it under section 24.3 `SECONDARY_ROUTE_SELECTION`
 (`R1_ROUTE_SECONDARY`), it performs one fresh READ_ONLY exact-head whole-contract audit or re-audit with complete
 blocker collection, to the section 24.4 standard of the primary auditor; protected work only within an `EFFECTIVE`
@@ -67,8 +68,8 @@ by a bare alias such as `opus`, a selector, settings file, default, cache or req
 
 Effort (section 24.12): the controller fixes the literal on the actual host — `CLAUDE_EFFORT_POLICY` for the writer
 (`xhigh` where offered and appropriate, `max` only on a named trigger, otherwise an adequate native literal),
-`SECONDARY_AUDITOR_EFFORT_POLICY` for the secondary auditor (`xhigh` or its qualified literal, never mapped to
-`Ultra`). An attributable stage- or session-bound human statement of the selected model and effort is selection
+`SECONDARY_AUDITOR_EFFORT_POLICY` for the secondary auditor (`xhigh`, or a supported adequate native literal the
+qualification grant names explicitly; each scope audits at the literal it qualified at, never mapped to `Ultra`). An attributable stage- or session-bound human statement of the selected model and effort is selection
 evidence (`HUMAN_SELECTION_ATTESTATION`), never execution evidence, and is not re-demanded. Record the selected
 literal separately from session telemetry. A proven execution-effort conflict stops unless section 24.12
 `EFFORT_MISMATCH_WAIVER` applies; no waiver covers identity, thinking, an unsupported selection or a missing
@@ -125,14 +126,18 @@ work, and an admissible one authorizes nothing by itself.
 
 - Deliver the prompt's whole semantic boundary as the largest safe semantic closure (section 24.8) inside the
   allowed files; when a materially better design needs scope expansion, report it and stop before mutating.
-- Entry (section 24.5 `WRITER_ENTRY_DECISION`; the controller names the kind in `TASK_INTENT`):
+- Entry (section 24.5 `WRITER_ENTRY_DECISION`; the controller derives the kind from the actual remaining work and names
+  it in `TASK_INTENT` — a validated commit with only publication left is administrative, never a new substantive
+  execution):
   - `ADMINISTRATIVE_PUBLICATION_RECOVERY` — prove the case against the ended execution's validated commit and do
     only its actions: `P0_COMMITTED_UNPUSHED` → normal push, then the candidate's one draft PR when it has none;
     `P1_PUSHED_NO_DRAFT` → the draft PR; `P2_ALREADY_PUBLISHED` → nothing; `PX_MISMATCH_OR_DISPUTE` →
     `STOP_WITH_PROOF`. Then hand off and end.
   - `FIRST_START`, `AUTHORIZED_CONTINUATION`, `SAME_EXECUTION_RESUMES` or `REPAIR` — prove the kind's start state (a
-    clean isolated checkout at the accepted base; exactly the transferred state; exactly the execution's own
-    preserved state; the candidate's exact clean head with its draft PR); any other state stops with proof. Then do,
+    clean isolated checkout at the accepted base; exactly the state of a completed section 24.5
+    `EXECUTION_OWNERSHIP_TRANSFER`, every pending operation resolved; exactly the execution's own preserved state,
+    re-proven visibly with runtime, ownership and authority before its next dependent action; the candidate's exact
+    clean head with its draft PR); any other state stops with proof. Then do,
     in order, only the actions that state still needs: construction → scope-specific validation (section 24.5) →
     scoped stage → commit → normal push → publication (`PUBLICATION_DECISION`: `gh pr create --draft` while the
     candidate has no PR, otherwise the push updates its draft PR; ready-for-review needs its own grant) → exact-head
@@ -140,8 +145,10 @@ work, and an admissible one authorizes nothing by itself.
 - Writer mutation ends at that publication handoff, and the writer does no terminal CI polling
   (`HANDOFF_OWNERSHIP`, section 24.5). Never merge; never start the next feature; never combine unrelated slices;
   never mix setup and product.
-- A `REPAIR` stage exists only when section 24.8 `REPAIR_PATH_DECISION` admits it: one consolidated repair by
-  default, a further one only under an applicable exact-candidate `ADDITIONAL_REPAIR_AND_REAUDIT` grant. It repairs
+- A `REPAIR` stage exists only when section 24.8 `REPAIR_PATH_DECISION` admits it from the lifecycle state: the one
+  consolidated repair after a valid complete first audit with material P1/P2 or a valid `REPAIR_ONLY` first audit with
+  a confirmed `CI_GATE_BLOCKER`; a further one only under an applicable exact-candidate
+  `ADDITIONAL_REPAIR_AND_REAUDIT` grant. It repairs
   the COMPLETE valid blocker inventory — material P1/P2 and any independently confirmed `CI_GATE_BLOCKER` (section
   24.4) — by root cause, in one change, including affected consumers and regressions. No finding-by-finding repair,
   alert dismissal, suppression, test weakening or dummy change; a rejected candidate is re-attempted only through

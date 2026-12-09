@@ -118,9 +118,11 @@ TASK_INTENT: IMPLEMENTATION | ENTRY_KIND <FIRST_START | AUTHORIZED_CONTINUATION 
 SEMANTIC_BOUNDARY: <one coherent contract, closed as the largest safe semantic closure: dependency closure,
   negative cases, tests, docs/provenance genuinely required, validation>
 STATE_PIN: <FIRST_START: main @ <sha>; clean isolated checkout; <n> open PRs; branch <name> absent |
-  AUTHORIZED_CONTINUATION: the §24.5 EXECUTION_OWNERSHIP_TRANSFER record (base, branch, head/tree, preserved diff,
-  completed and missing construction, validation run and unrun, known defects, authority, consumed history) |
-  SAME_EXECUTION_RESUMES: the execution's own preserved state>; §24.5 approval source if applicable
+  AUTHORIZED_CONTINUATION: the complete §24.5 EXECUTION_OWNERSHIP_TRANSFER record (predecessor disposition and
+  previous mutation status, base, branch, head/tree, working diff, completed and remaining construction, every pending
+  command, validation and publication operation with its disposition and effect, validation run and unrun, known
+  defects, authority, consumed executions, scope) | SAME_EXECUTION_RESUMES: the execution's own preserved state,
+  re-proven visibly before its next dependent action>; §24.5 approval source if applicable
 MODEL_RUNTIME_PROOF: MODEL_REQUESTED Claude Opus 5.5 | MODEL_ID_REQUIRED claude-opus-5-5 |
   MODEL_EFFORT_REQUESTED <literal host label> | MODEL_FALLBACK PROHIBITED | THINKING ENABLED | PATH_A, writer row |
   ROUTE_ADMISSION <§24.7 COMMON_AUDITOR_ROUTE_ADMISSION result: state, origin, resolved auditor; N/A before adoption> |
@@ -146,8 +148,9 @@ HANDOFF: AGENT_OS_HANDOFF_V1; ENTRY_KIND and case; SPECIALIST_EXECUTION_COUNT <c
 
 ### 3.2 `OPUS5_REPAIR`
 
-Use only for a `REPAIR` stage that §24.8 `REPAIR_PATH_DECISION` admits: the consolidated repair after an exhaustive
-independent audit, or one further repair under an applicable exact-candidate `ADDITIONAL_REPAIR_AND_REAUDIT` grant.
+Use only for a `REPAIR` stage that §24.8 `REPAIR_PATH_DECISION` admits: the one consolidated repair after a valid
+complete first audit with material P1/P2 or a valid `REPAIR_ONLY` first audit with a confirmed `CI_GATE_BLOCKER`, or one
+further repair under an applicable exact-candidate `ADDITIONAL_REPAIR_AND_REAUDIT` grant.
 Never for one finding at a time.
 
 ```text
@@ -176,7 +179,8 @@ HANDOFF: AGENT_OS_HANDOFF_V1 with before/after evidence per blocker; ENTRY_KIND 
 
 ### 3.3 `OPUS5_ADMINISTRATIVE_PUBLICATION_RECOVERY`
 
-Use only to publish the validated exact commit of an ended writer execution whose publication stayed incomplete.
+Use whenever authorized publication of an ended writer execution's validated exact commit is the only remaining work
+(§24.5 `WRITER_ENTRY_DECISION`), never a new substantive execution.
 It constructs nothing, takes no writer mutation ownership and consumes no specialist slot.
 
 ```text
@@ -237,4 +241,5 @@ no BIST, live or private API, credentials, orders, scheduler/auto-loop, shadow/l
 transient route reasons recorded in the controller handoff for the stages they apply to (§24.3
 `SECONDARY_ROUTE_SELECTION`); a later stage moves to the `SECONDARY_WRITER` only with an applicable human grant. Never
 write a temporary availability state into this playbook or into `agent_workflow.md`, and never infer from a quota
-event that a role has been retired. When no protected audit route can run, the protected gate waits.
+event that a role has been retired. When no protected audit route can run, the protected gate holds, waits or stops with proof as §24.3
+`PROTECTED_AUDIT_ROUTES` states.

@@ -24,22 +24,27 @@ authority. Token saving is subordinate to correctness; no gate may be skipped to
    optional speed/usage telemetry may stay `UNKNOWN`; every other runtime fact → `STOP_WITH_PROOF`. Report the
    controller's literal effort selection (§24.12 `CLAUDE_EFFORT_POLICY`); a proven effort conflict stops unless
    §24.12 `EFFORT_MISMATCH_WAIVER` applies.
-3. Entry (§24.5 `WRITER_ENTRY_DECISION`): prove the named kind's start state from local base, HEAD, tree, branch and
+3. Entry (§24.5 `WRITER_ENTRY_DECISION`; the controller derives the kind from the actual remaining work): prove the
+   named kind's start state from local base, HEAD, tree, branch and
    status, bound to the controller's PR snapshot; a different state stops with proof.
    - `ADMINISTRATIVE_PUBLICATION_RECOVERY`: only its case — `P0_COMMITTED_UNPUSHED` push, then the candidate's one
      draft PR when it has none; `P1_PUSHED_NO_DRAFT` the draft PR; `P2_ALREADY_PUBLISHED` nothing;
      `PX_MISMATCH_OR_DISPUTE` stop — then step 8.
    - `FIRST_START` / `AUTHORIZED_CONTINUATION` / `SAME_EXECUTION_RESUMES` / `REPAIR`: steps 4–8, doing only the
-     actions the proven state still needs and never repeating a completed one.
+     actions the proven state still needs and never repeating a completed one. A continuation starts only from the
+     controller's completed ownership transfer with every pending operation resolved; a resumption re-proves its own
+     preserved state, runtime and authority visibly before its next dependent action.
 4. Read the named set; use symbol search before full files; build one source surface map.
 5. Close the whole semantic boundary as the largest safe semantic closure (§24.8) inside the allowed files,
    preserving paper-only, fail-closed and digest-boundary rules. A `REPAIR` stage, admitted only by §24.8
-   `REPAIR_PATH_DECISION`, closes the complete audited P1/P2 set plus any confirmed `CI_GATE_BLOCKER` (§24.4), by
-   root cause, in one change.
+   `REPAIR_PATH_DECISION` from the lifecycle state (a valid complete first audit with material P1/P2, a valid
+   `REPAIR_ONLY` first audit with a confirmed `CI_GATE_BLOCKER`, or a granted further repair), closes the complete
+   audited P1/P2 set plus any confirmed `CI_GATE_BLOCKER` (§24.4), by root cause, in one change.
 6. Validate one command at a time: for code, scoped Ruff/format, targeted tests and the logged full suite; for a
    Markdown-only scope, the §24.5 ladder (`git diff --check`, `git diff --cached --check`, staged tree equals
-   committed tree, reference and semantic checks); always exact changed-file proof and the authoritative log of that
-   exact tree (§24.5 `VALIDATION_EVIDENCE_INTEGRITY`).
+   committed tree, reference and semantic checks); always exact changed-file proof and, for a logged run, the
+   command, interpreter, environment, run identity, full authoritative log, literal or labelled-derived counts and
+   separate wrapper and runner exits of that exact tree (§24.5 `VALIDATION_EVIDENCE_INTEGRITY`).
 7. Publish with scoped `git add`, one commit, a normal push and §24.5 `PUBLICATION_DECISION` (`gh pr create --draft`
    while the candidate has no PR, otherwise the push updates its draft PR). Hand the exact head to the controller for
    CI and review verification; mutation ends there and the writer does not poll CI to terminal (§24.5

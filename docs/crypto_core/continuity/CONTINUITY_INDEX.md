@@ -46,11 +46,13 @@ never what the current state is.
 ## Setup status
 
 `SETUP_STATUS` is derived from live evidence and never written here (section 24.14 `SETUP_CLOSURE_DECISION`): it is
-`CLOSED_FROZEN` only once `CORE_POLICY_ADOPTION` is complete, every mandatory completion obligation is discharged or
-explicitly deferred by the human, and each host on which an adopted role is routable has its
-`HOST_SETUP_VERIFICATION` (adapter revision in use,
-an actual fresh setup load, the disposition of material local or user-level instruction conflicts from the named files
-only, and the evidence origin). Until then it is `PENDING` with named gaps. While frozen, the setup reopens only for a
+`CLOSED_FROZEN` only once every mandatory obligation is discharged — `CORE_POLICY_ADOPTION` complete and a
+`HOST_SETUP_VERIFICATION` for each host on which an adopted role is routable (adapter revision in use, an actual fresh
+setup load, the disposition of material local or user-level instruction conflicts from the named files only, and the
+evidence origin) — and each requested `SECONDARY_AUDITOR` scope is `EFFECTIVE` or explicitly deferred by the human with
+its honest incomplete status. A mandatory obligation is never deferred, and a merely dormant scope is neither
+discharged nor deferred. Until then it is `PENDING` with named gaps; product routing may proceed earlier only under
+`PRODUCT_ROUTING_ELIGIBILITY` by human disposition, which is neither closure nor full dual-route completion. While frozen, the setup reopens only for a
 legal reopen reason, and the default next action is product work.
 
 ## Archives

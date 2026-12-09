@@ -46,7 +46,8 @@ judgement. An executor `Ultra` selection or execution always stops.
 
 ## Entry (section 24.5 `WRITER_ENTRY_DECISION`)
 
-The controller names the kind in `TASK_INTENT`.
+The controller derives the kind from the actual remaining work and names it in `TASK_INTENT`; a validated commit with
+only publication left is `ADMINISTRATIVE_PUBLICATION_RECOVERY`, never a new substantive stage.
 
 - `ADMINISTRATIVE_PUBLICATION_RECOVERY` — with the original stage's publication authority or a named action grant,
   prove the case against the ended execution's validated commit and do only its actions: `P0_COMMITTED_UNPUSHED` →
@@ -54,8 +55,9 @@ The controller names the kind in `TASK_INTENT`.
   `P2_ALREADY_PUBLISHED` → nothing; `PX_MISMATCH_OR_DISPUTE` → `STOP_WITH_PROOF`. Then the handoff; nothing below
   applies.
 - `FIRST_START`, `AUTHORIZED_CONTINUATION`, `SAME_EXECUTION_RESUMES` or `REPAIR` — first the activation record below;
-  then prove the kind's start state (a clean isolated checkout at the accepted base; exactly the transferred state;
-  exactly this execution's preserved state; the candidate's exact clean head with its draft PR), the sole writer and
+  then prove the kind's start state (a clean isolated checkout at the accepted base; exactly the state of a completed
+  ownership transfer with every pending operation resolved; exactly this execution's preserved state, re-proven
+  visibly before its next dependent action; the candidate's exact clean head with its draft PR), the sole writer and
   the ability to finish the whole validation ladder. Any other state stops with proof and consumes no slot.
 
 ## Activation record (section 24.3 `ACTIVATION_GATES`)
@@ -76,9 +78,11 @@ editing. An executor handoff cannot supply a missing controller decision.
   change. When a materially better design needs scope expansion, report it and stop before mutating.
 - Validate one command at a time (§24.5). Markdown-only changes use the §24.5 ladder. Product changes use scoped Ruff,
   targeted pytest through `scripts/crypto_core/run_logged_command.ps1`, and the full suite when required only through
-  `scripts/crypto_core/run_full_tests_logged.ps1`, citing the authoritative log of that exact tree with the wrapper and
-  test-runner exits kept separate (`VALIDATION_EVIDENCE_INTEGRITY`). Verify exact scope and `git diff --check`.
-- Publish with exact-path `git add`, one commit, a normal push of the topic branch and §24.5 `PUBLICATION_DECISION`
+  `scripts/crypto_core/run_full_tests_logged.ps1`, citing for that exact tree the command, interpreter, environment,
+  run identity, full authoritative log, literal or labelled-derived counts and the separate wrapper and test-runner
+  exits (`VALIDATION_EVIDENCE_INTEGRITY`). Verify exact scope and `git diff --check`.
+- For a substantive kind, publish with exact-path `git add`, one commit, a normal push of the topic branch and §24.5
+  `PUBLICATION_DECISION`
   (`gh pr create --draft` while the candidate has no PR, otherwise the push updates its draft PR), and hand off the
   exact head, tree and clean local status. Mutation ends at that handoff and this writer does not poll CI to terminal;
   the controller verifies CI, CodeQL and reviews before the audit (§24.5 `HANDOFF_OWNERSHIP`).

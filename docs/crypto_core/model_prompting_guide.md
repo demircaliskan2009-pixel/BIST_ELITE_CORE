@@ -75,16 +75,19 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   holding the audit while any material author is `UNRESOLVED`; apply §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` to every
   new candidate stage, writer stages included; route to the `ACTIVE_SOL_AUDITOR` with the compact
   `SOL_AUDIT_PREFLIGHT_PACKET`, or to a `SECONDARY_AUDITOR` within an `EFFECTIVE` scope under
-  `SECONDARY_ROUTE_SELECTION`; route protected work only to §24.3 `PROTECTED_AUDIT_ROUTES`, otherwise it waits on the
-  frozen exact head. For a non-protected candidate only, when neither the primary nor a routable secondary auditor can
+  `SECONDARY_ROUTE_SELECTION`; route protected work only to §24.3 `PROTECTED_AUDIT_ROUTES`, otherwise it holds, waits on
+  the frozen exact head or stops with proof, as that decision's case states. For a non-protected candidate only, when neither the primary nor a routable secondary auditor can
   legally audit — reason recorded — the controller audits as the last resort: it, including through ChatGPT Work,
   neither implemented nor repaired the candidate; fresh pinned-head READ_ONLY; complete blocker collection with
   evidence; zero mutation; never a protected audit. No independent eligible reviewer → `STOP_WITH_PROOF`. A change
   that introduces an amendment is audited under section 24 and the adapters of its base, modified only by the direct
   external human decisions in its `APPROVAL_SOURCE_PACKET` (§24.14 `DUAL_ROUTE_ADOPTION_TRANSITION`).
 - **Audit admission:** for a `PATH_B` audit, record the human selection attestation and an explicit admission
-  decision naming the residual assurance limitation; for a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION`, record the direct
-  human decision, its named stage, candidate and fields and the disclosed gap (section 24.12). Classify every failing
+  decision naming the residual assurance limitation; for a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION`, record every
+  condition of section 24.12 — the attributable decision, its named candidate, stage and exact head, the direct
+  session-bound selection before substance, the literal effort, the fresh READ_ONLY context, every material author
+  resolved on `PATH_A`, the named `UNKNOWN` fields and the disclosed gap with its section 24.4
+  `INDEPENDENCE_ASSURANCE` row. Classify every failing
   required check (`CANDIDATE_SEMANTIC_DEFECT`, `CI_GATE_BLOCKER`, `INFRASTRUCTURE_FAILURE`,
   `UNCONFIRMED_OR_UNCLASSIFIED`) and admit a first `REPAIR_ONLY` audit only on the ten section 24.4 eligibility
   conditions; otherwise wait for terminal green CI.
@@ -95,24 +98,33 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   `SECONDARY_WRITER` stage put the attributable §24.3 A–G decisions in `MODEL_RUNTIME_PROOF`: A is the
   `R1_ROUTE_SECONDARY` case with its reason and grant; for F explain why the named writer can finish this scope and
   validation; for G record the verified route state, its origin and the resolved `ACTIVE_SOL_AUDITOR` from §24.7
-  `COMMON_AUDITOR_ROUTE_ADMISSION` (G fails while the route is unresolved, whatever A–F or a waiver show). Leave
+  `COMMON_AUDITOR_ROUTE_ADMISSION`, the cumulative authorship and, for protected work, the eligible protected route
+  set of §24.3 `PROTECTED_AUDIT_ROUTES` (G fails while the route is unresolved, whatever A–F or a waiver show). Leave
   executing-session confirmation to the writer before mutation. A proven effort conflict proceeds only under §24.12
   `EFFORT_MISMATCH_WAIVER`: record the human waiver's binding and your sufficiency judgement with F before mutation;
   it never fills D or E.
-- **Writer entry (§24.5 `WRITER_ENTRY_DECISION`):** name the kind. For an `AUTHORIZED_CONTINUATION`, first end the
-  predecessor's ownership and record the `EXECUTION_OWNERSHIP_TRANSFER`; for publication left incomplete by an ended
-  writer, route `ADMINISTRATIVE_PUBLICATION_RECOVERY` with its authority and no construction scope.
+- **Writer entry (§24.5 `WRITER_ENTRY_DECISION`):** derive the kind from the actual remaining work and name it. For an
+  `AUTHORIZED_CONTINUATION`, first end the predecessor's ownership, resolve every pending command, validation and
+  publication operation, and record the complete `EXECUTION_OWNERSHIP_TRANSFER`; a retained same-session resumption
+  re-proves its own state and is no transfer. When only publication of an ended writer's validated commit remains,
+  route `ADMINISTRATIVE_PUBLICATION_RECOVERY` (`P0` push and the missing draft, `P1` draft, `P2` no mutation, `PX`
+  stop) with its authority and no construction scope, never a new substantive execution.
 - **Activations:** follow §24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION` and, separately per scope,
-  `SECONDARY_AUDITOR_SCOPE_ACTIVATION` exactly; decide only on complete adjudicated qualification evidence and at a
-  proven `QUIESCENT_ACTIVATION_BOUNDARY` (no open candidate PR and no `ACTIVE` or `RESUMABLE` candidate execution on
-  your record); publish the record in the accepted handoff chain and change only that state's line of the Project
+  `SECONDARY_AUDITOR_SCOPE_ACTIVATION` exactly; decide only when every pre-decision input holds — the current resolved
+  route state, applicable activation authority, qualification adjudicated against the frozen rubric, a proven
+  `QUIESCENT_ACTIVATION_BOUNDARY` (no open candidate PR and no `ACTIVE` or `RESUMABLE` candidate execution on your
+  record), available publication sources and no material contradiction — and re-check that authority at publication
+  and at the fresh verification (expiry, revocation or contradiction first returns the scope to `QUALIFIED` or
+  `REVOKED`); publish the record in the accepted handoff chain and change only that state's line of the Project
   Instructions; dispatch no stage to the activated route until a fresh context has verified it; carry `SOL_ROUTE_STATE`
   and the other role assignment states in every accepted handoff; report an upgrade incomplete when qualification
   fails or stops.
-- **Adoption and setup closure (§24.14):** drive `ADOPTION_SEQUENCE` step by step — synchronization is an input to
-  adoption, never its consequence; check the Project Instructions computationally against
-  `PROJECT_INSTRUCTIONS_PUBLICATION` for every state they can take; derive `SETUP_STATUS` only under
-  `SETUP_CLOSURE_DECISION`, with a `HOST_SETUP_VERIFICATION` for each host on which an adopted role is routable.
+- **Adoption and setup closure (§24.14):** drive `ADOPTION_SEQUENCE` step by step, with the complete closeout evidence
+  of its step 3 and the route-origin and authority sources of its step 6 — synchronization is an input to adoption,
+  never its consequence; check the Project Instructions computationally against `PROJECT_INSTRUCTIONS_PUBLICATION` for
+  every state they can take; derive `SETUP_STATUS` only under `SETUP_CLOSURE_DECISION`: every mandatory obligation
+  discharged, with a `HOST_SETUP_VERIFICATION` for each host on which an adopted role is routable, and each requested
+  secondary-auditor scope `EFFECTIVE` or explicitly deferred by the human.
 - **Research (§24.9 `RESEARCH_SUFFICIENCY_DECISION`):** decide the case before any research; reuse sufficient verified
   evidence; give Dot only bounded assignments under the §24.9 profile.
 - **Prompt safety (`CONTROLLER_PROMPT_SAFETY_AND_SCOPE_V1`, section 24.6):** compile legitimate, explicitly scoped
@@ -163,8 +175,10 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   A–G controller record inside `MODEL_RUNTIME_PROOF`. Prefer `xhigh`, `max` only on a named critical trigger, never
   `ultra`; a different supported native literal may be selected explicitly without an equivalence claim. For a CLI
   writer, name the literal config option and require proof this execution accepted it. For desktop, name the actual
-  selector label and the §24.12 evidence path. Ask for the writer's separate session and checkout proof, then a scoped
-  commit, the publication §24.5 `PUBLICATION_DECISION` admits and an exact-head handoff.
+  selector label and the §24.12 evidence path. Ask for the writer's separate session and checkout proof; then, for a
+  substantive kind, only the construction, validation, scoped commit and publication its proven state still needs;
+  for `ADMINISTRATIVE_PUBLICATION_RECOVERY`, only its case's push or draft PR, with no commit; and an exact-head
+  handoff.
   [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
 
 ### 2.6 Active Sol auditor (GPT-6.1 Sol; GPT-6.2 Sol after activation) — `PRIMARY_AUDITOR`
@@ -217,7 +231,7 @@ runtime/thinking evidence reported separately. A prospective profile cannot auth
 | Model and question | What to put in the prompt |
 |---|---|
 | GPT-6.2 Sol (`gpt-6.2-sol`), successor auditor qualification (§24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION`, step 5) | Frozen read-only representative examples with independently established material defects, negative controls and clean paths; at least one whole-contract review. Withhold the source-grounded reference inventory. Literal `Ultra`, `STANDARD` speed, runtime admission under §24.12. Request one fresh-context whole-contract verdict per example with evidence for every blocker. Score misses and false findings, exclude every implementing/repairing ID, examine shared-family misses, and use comparable usage only where available. No executor profile exists for any Sol id. |
-| Claude Sonnet 5.5 (`claude-sonnet-5-5`), secondary-auditor qualification per scope (§24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION`, step 3) | Frozen read-only representative cases for the one scope (protected cases for `PROTECTED`), with a withheld source-grounded reference inventory, at least one whole-contract review, known material defects, negative controls and false-positive adjudication. `PATH_A` at `xhigh`; a fresh audit-only session; plan mode or a UI label never proves READ_ONLY independence. Never coach with expected answers; return findings for independent adjudication. |
+| Claude Sonnet 5.5 (`claude-sonnet-5-5`), secondary-auditor qualification per scope (§24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION`, step 3) | Frozen read-only representative cases for the one scope (protected cases for `PROTECTED`) under the §24.14 frozen rubric: reference findings, seeded defects, controls, severity and acceptance criteria frozen before execution and withheld; every mandatory dimension covered (whole-contract review, known material P1/P2, negative controls, false-positive discrimination, mathematics, `Decimal`/`Fraction`, fees and funding, temporal order, point-in-time availability, prefix invariance, replay, digests, canonical serialization, provenance, duplicates, fail-closed transitions, state and authority boundaries, engine-verifier equivalence, governance and ownership, supported-path materiality, complete blocker collection); never a digest-only or governance-only set. `PATH_A` at the §24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` literal (`xhigh`, or a supported adequate native literal the grant names); a fresh audit-only session; plan mode or a UI label never proves READ_ONLY independence. Never coach with expected answers; return findings for independent adjudication of every predetermined defect. |
 | GPT-6.1 Terra (`gpt-6.1-terra`), mechanical or visual evidence | Supply an exact image or UI state, permitted observations/actions, expected output and independently checkable reference. Require a stop on ambiguous or missing inputs. Keep ordinary GitHub verification with the controller. Exclude repository writing, governance and audit. |
 
 ### 2.9 Superseded lanes
@@ -259,7 +273,8 @@ HANDOFF: <§24.6 packet, controller-pinned actual cumulative count and one next 
 - **Audit:** place the §24.4 packet's check/thread snapshot and the material author set in `STATE_PIN` and known
   findings in `BLOCKER_INVENTORY`. Request the complete material P1/P2 set in one read-only pass. For a `REPAIR_ONLY`
   first audit, add the eligibility record and failure classification and request `CI_GATE_BLOCKERS` separately.
-- **Repair:** name the §24.8 `REPAIR_PATH_DECISION` basis (the first consolidated repair, or an
+- **Repair:** name the §24.8 `REPAIR_PATH_DECISION` case (a valid complete first audit with material P1/P2, a valid
+  `REPAIR_ONLY` first audit with a confirmed `CI_GATE_BLOCKER`, or after a re-audit an
   `ADDITIONAL_REPAIR_AND_REAUDIT` grant) and supply that entire blocker set, including confirmed `CI_GATE_BLOCKERS`,
   with the expected regression proof per defect.
 - **Whole-contract re-audit:** supply both heads and inherited identities. Inspect the delta first, then the

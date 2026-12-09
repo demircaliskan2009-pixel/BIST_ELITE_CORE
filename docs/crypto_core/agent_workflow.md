@@ -781,8 +781,8 @@ listed role is routable only in the assignment state that 24.7 `ROLE_ASSIGNMENT_
 | **Dot** — `PERSISTENT_INTELLIGENCE` | Advisory context recovery, evidence preparation, routine research and bounded read-only monitoring under the 24.9 profile | Formal or protected audit; a mandatory execution dependency; repository, GitHub or instruction mutation; dispatch; acceptance; merge, readiness or capital authority |
 | **Deep Research** — `EXTERNAL_RESEARCH` | Load-bearing external research when 24.9 `RESEARCH_SUFFICIENCY_DECISION` returns `DEEP_RESEARCH_REQUIRED` | Repository/PR/CI state; implementation; mutation; gate waivers |
 
-`ACTIVE_SOL_AUDITOR` — exactly one model id holds the primary independent and exclusive protected audit route at
-any time. After canonical adoption that id is determined only by the route state that `SOL_ROUTE_STATE_RESOLUTION`
+`ACTIVE_SOL_AUDITOR` — exactly one model id holds the primary independent audit route, the primary protected route
+included, at any time. After canonical adoption that id is determined only by the route state that `SOL_ROUTE_STATE_RESOLUTION`
 (24.7) resolves from positive current evidence — never from the absence of a record, memory, preference, model
 availability or a guess:
 - `PRE_ACTIVATION_VERIFIED` → `gpt-6.1-sol` (GPT-6.1 Sol, the incumbent).
@@ -801,16 +801,31 @@ availability or a guess:
   introducing transition of `CRYPTO_CORE_FINAL_CONTROL_PLANE_STABILIZATION_V1` (24.14) name the literal model they
   state. Distinct Sol ids confer no rights on one another.
 
-`PROTECTED_AUDIT_ROUTES` — protected T4 belongs to the `ACTIVE_SOL_AUDITOR` at literal `Ultra` and, only within an
-effective `PROTECTED` scope (24.14) and when routed under `SECONDARY_ROUTE_SELECTION`, to the `SECONDARY_AUDITOR`.
-When no protected route can legally run — the `ACTIVE_SOL_AUDITOR` unavailable, quota-blocked, not requestable at
-`Ultra`, stopped by runtime admission (24.12) or `UNRESOLVED` (24.7), and no effective, granted and independent
-protected secondary route — the protected gate waits on the frozen exact head
-(`CLASS_C_LANE_REQUIRED_BUT_UNAVAILABLE`); nothing else reassigns or silently substitutes T4 — not the other Sol id,
-GPT-6 Astra, Codex GPT-5.6 Sol, Claude Opus 5.5, GPT-6.2 Astra, an `ORDINARY`-only secondary auditor, the ChatGPT
-controller, ChatGPT Work, Dot or any other lane. A retired or permanently unavailable protected auditor with no
+`PROTECTED_AUDIT_ROUTES` — the one protected-route decision. Protected T4 has two possible routes: the primary, the
+`ACTIVE_SOL_AUDITOR` at literal `Ultra`; and the secondary, the `SECONDARY_AUDITOR` within an `EFFECTIVE` `PROTECTED`
+scope (24.14), routed under `SECONDARY_ROUTE_SELECTION` case `R1_ROUTE_SECONDARY` with its applicable grant and at
+its qualified literal (24.12). At the stage boundary the controller consumes, in order: the core route authority
+resolved under 24.7 `SOL_ROUTE_STATE_RESOLUTION`; the candidate's cumulative `MATERIAL_AUTHOR_SET`; each route's
+independence, decided before availability (24.4 `NO_SELF_AUDIT`, `INDEPENDENCE_ASSURANCE`); then each independent
+route's availability and runtime admission (24.12). A self-audit exclusion removes only the excluded model's route,
+never a different eligible route. Exactly one case applies:
+
+| Case | Inputs | Output |
+|---|---|---|
+| `P0_UNRESOLVED_AUTHORITY` | `ACTIVE_SOL_AUDITOR` `UNRESOLVED` (24.7), or a material author `UNRESOLVED` (24.4) | HOLD under `COMMON_AUDITOR_ROUTE_ADMISSION` or `INDEPENDENCE_ASSURANCE`; no route is selected, the secondary included |
+| `P1_PRIMARY` | Core route resolved; the primary independent, available and admitted; no `R1_ROUTE_SECONDARY` selection | The primary |
+| `P2_PRIMARY_UNAVAILABLE` | Core route resolved; the primary independent but unavailable, quota-blocked, not requestable at `Ultra` or stopped by its runtime admission | The secondary when `R1_ROUTE_SECONDARY` selects it and it is independent and admitted; otherwise the gate waits on the frozen exact head (`CLASS_C_LANE_REQUIRED_BUT_UNAVAILABLE`) |
+| `P3_PRIMARY_AUTHOR_EXCLUDED` | Core route resolved; the primary's id is a material author (`NO_SELF_AUDIT`) | The secondary when `R1_ROUTE_SECONDARY` selects it and it is independent and admitted; otherwise `STOP_WITH_PROOF`: no eligible protected auditor, the candidate frozen for controller disposition (24.8) |
+| `P4_SECONDARY_SELECTED` | Core route resolved; the primary eligible and available; `R1_ROUTE_SECONDARY` selects the secondary on a recorded reason with an applicable grant, and it is independent and admitted | The secondary |
+
+Nothing else reassigns or silently substitutes T4 — not the other Sol id, GPT-6 Astra, Codex GPT-5.6 Sol, Claude Opus
+5.5, GPT-6.2 Astra, an `ORDINARY`-only secondary auditor, the ChatGPT controller, ChatGPT Work, Dot or any other lane;
+an `ORDINARY` scope never reaches protected work. A retired or permanently unavailable protected auditor with no
 authorized eligible successor is a `MATERIAL_CAPABILITY_CHANGE` (24.13), never permission for arbitrary
-substitution. Non-protected work continues under 24.4. A reference to `GPT61_SOL_T4_EXCLUSIVE` names this rule.
+substitution. Non-protected work continues under 24.4. A reference to `GPT61_SOL_T4_EXCLUSIVE`, or to the primary as
+the exclusive protected auditor in a historical record (24.14) or an adapter, names this rule. The rule binds only
+stages that start after `CORE_POLICY_ADOPTION`: the introducing lifecycle's protected audit and re-audit stay with
+the actual `ACTIVE_SOL_AUDITOR` under its accepted base (24.14 `DUAL_ROUTE_ADOPTION_TRANSITION`).
 
 `HOST_UI_LABELS_ARE_LITERAL` — record the selected host control and the executing session's values verbatim.
 Keep the provider, model ID and client surface attached to each observation. Never translate an effort across
@@ -881,7 +896,7 @@ the existing prompt fields (24.6).
    before the role-specific decisions below and before any mutation, and record its result in
    `MODEL_RUNTIME_PROOF`. A held route state holds the stage here; an admissible one authorizes nothing by itself.
 3. For an audit, apply independence before availability (24.4). Route protected work only under
-   `PROTECTED_AUDIT_ROUTES`, admitted under 24.12; otherwise hold the protected audit on its exact head. For
+   `PROTECTED_AUDIT_ROUTES`, admitted under 24.12; otherwise apply that decision's hold, wait or stop on the exact head. For
    non-protected work use the primary, a `SECONDARY_AUDITOR` routed under `SECONDARY_ROUTE_SELECTION` within an
    effective scope, and the recorded last-resort path in 24.4. Distinct Sol IDs confer no rights on one another.
 4. For implementation or repair, apply `SECONDARY_ROUTE_SELECTION`; unknown primary availability goes back to the
@@ -943,11 +958,15 @@ exception to the Sol-family prohibition; no amendment proposes one.
     successful handoff or a decision made after substantive work cannot fill a missing controller judgement.
   - **G · Independence.** Consume the stage's `COMMON_AUDITOR_ROUTE_ADMISSION` result (24.7) and record: the current
     verified route state and its record origin; the resolved `ACTIVE_SOL_AUDITOR` model id; every known actual
-    implementing or repairing model id of the candidate lifecycle; the independence adjudication of that resolved id
-    against them; and, for protected work, the required literal `Ultra`. Protected T4 remains exclusive to that
-    auditor. While `ACTIVE_SOL_AUDITOR` is `UNRESOLVED`, G cannot pass: no mutation, no guessed auditor, no automatic
-    fallback. Independence from every possible Sol id never substitutes for the resolved id, and neither A–F nor an
-    `EFFORT_MISMATCH_WAIVER` (24.12) compensates for a failed G.
+    implementing or repairing model id of the candidate lifecycle, this stage's executor included; the independence
+    adjudication of each auditor route against them; and, for protected work, the eligible protected route set that
+    `PROTECTED_AUDIT_ROUTES` derives (the primary at literal `Ultra`, or an `EFFECTIVE` `PROTECTED` secondary scope
+    under its grant). G passes only when at least one auditor route that the candidate's protection class requires
+    stays independent of that authorship; an author-excluded primary removes only its own route. While
+    `ACTIVE_SOL_AUDITOR` is `UNRESOLVED`, G cannot pass: no mutation, no guessed auditor, no automatic fallback, and no
+    secondary route substitutes for the unresolved core route authority. Independence from every possible Sol id
+    never substitutes for the resolved id, and neither A–F nor an `EFFORT_MISMATCH_WAIVER` (24.12) compensates for a
+    failed G.
   - Gates A–G, the sole writer, writer-local validation and the publication its entry case admits stay mandatory. A
     route selected here before its stage is a controller route, never a provider's unapproved internal model
     substitution (`MODEL_FALLBACK`, 24.12).
@@ -969,7 +988,7 @@ exception to the Sol-family prohibition; no amendment proposes one.
   - Independence: every model id that implemented or repaired any part of the candidate, on any host, is an
     implementer of it (`NO_SELF_AUDIT`, 24.4). A Codex executor never audits, and its self-review is
     `SELF_AUDIT_ONLY_NOT_INDEPENDENT`. Protected work is audited only under `PROTECTED_AUDIT_ROUTES` and otherwise
-    waits frozen on its exact head.
+    holds, waits frozen on its exact head or stops with proof, as that decision's case states.
 - `INTERRUPTED_STAGE` — an executor, Claude or Codex, that loses its quota or availability after substantive work
   stops mutating, and nothing restarts or continues its stage under another executor silently. The controller
   assembles from live evidence the progress, the candidate state (local changes, commits, pushed head, PR) and the
@@ -990,8 +1009,8 @@ exception to the Sol-family prohibition; no amendment proposes one.
   every serious crypto_core PR candidate; requested effort `Ultra` (recorded literally, 24.3; mandatory for
   protected audits, 24.12) at `STANDARD` speed. An audit under this rule is: fresh context; pinned to the exact
   head; READ_ONLY with zero repository or GitHub mutation; after canonical adoption route-admitted under
-  `COMMON_AUDITOR_ROUTE_ADMISSION` (24.7) and then runtime-admitted (24.12 `PATH_A`, or `PATH_B` where
-  expressly authorized) before any substantive audit work; performed by a lane — and an executing model — that neither implemented nor repaired any part of this
+  `COMMON_AUDITOR_ROUTE_ADMISSION` (24.7) and then runtime-admitted (24.12 `PATH_A`, `PATH_B` where
+  expressly authorized, or the named stage of a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION`) before any substantive audit work; performed by a lane — and an executing model — that neither implemented nor repaired any part of this
   candidate lifecycle; exhaustive over the declared semantic boundary (`COMPLETE_BLOCKER_COLLECTION`);
   materiality-aware (`AUDIT_MATERIALITY_BOUNDARY_V1`); evidence-backed; and run under
   `SOL_AUDIT_USAGE_EFFICIENCY_V1`, which removes duplicated work and never audit scope. Every whole-contract re-audit
@@ -1010,8 +1029,9 @@ exception to the Sol-family prohibition; no amendment proposes one.
   cross-contract audit and the terminal audit decision, provided every requirement of
   `GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1` holds; a whole-contract re-audit on such a route does the same for a
   repaired head. The same exact head is never audited twice merely because ordinary and protected review were once
-  separate lanes. When no protected route can legally run, the protected gate WAITS on the frozen exact head
-  (`CLASS_C_LANE_REQUIRED_BUT_UNAVAILABLE`); GPT-6 Astra, Codex GPT-5.6 Sol, Claude Opus 5.5, GPT-6.2 Astra, an
+  separate lanes. When no protected route can legally run, the protected gate applies that decision's case: it holds
+  (`P0_UNRESOLVED_AUTHORITY`), WAITS on the frozen exact head (`P2_PRIMARY_UNAVAILABLE`,
+  `CLASS_C_LANE_REQUIRED_BUT_UNAVAILABLE`) or stops with proof (`P3_PRIMARY_AUTHOR_EXCLUDED`); GPT-6 Astra, Codex GPT-5.6 Sol, Claude Opus 5.5, GPT-6.2 Astra, an
   `ORDINARY`-only secondary auditor, the ChatGPT controller, ChatGPT Work, Dot and any self-review never satisfy a
   protected audit, and none silently substitutes for it.
 - `NON_PROTECTED_AUDIT_FALLBACK` — for a candidate with NO protected trigger only. When neither the
@@ -1028,8 +1048,10 @@ exception to the Sol-family prohibition; no amendment proposes one.
   re-audit alike: a lane that implemented or repaired any part of this candidate lifecycle is ineligible, and so is
   any execution on the same model id (`MODEL_ACTUAL`). Implementation or repair by ChatGPT Work counts as the
   ChatGPT controller's own and as its executing model's own, so a ChatGPT Work or Codex execution on
-  `gpt-6.1-sol` that implemented or repaired any part of a candidate makes GPT-6.1 Sol ineligible to audit it and,
-  for protected work, leaves no eligible auditor (`STOP_WITH_PROOF`). GPT-6.1 Sol is READ_ONLY in this workflow
+  `gpt-6.1-sol` that implemented or repaired any part of a candidate makes GPT-6.1 Sol ineligible to audit it. The
+  exclusion removes only that model's route: protected work continues only on another eligible route that
+  `PROTECTED_AUDIT_ROUTES` derives (`P3_PRIMARY_AUTHOR_EXCLUDED`), otherwise `STOP_WITH_PROOF`. GPT-6.1 Sol is
+  READ_ONLY in this workflow
   and is routed to no implementation or repair (24.3). No model audits its own implementation or repair; a Claude
   implementer's self-review, like any same-model review of its own work, is `SELF_AUDIT_ONLY_NOT_INDEPENDENT` and
   satisfies no audit. A `SECONDARY_WRITER` stage (24.3) counts as its executing model id's own on every host, and no
@@ -1046,6 +1068,7 @@ exception to the Sol-family prohibition; no amendment proposes one.
 |---|---|---|
 | `PATH_A` | Every material author's actual identity is resolved, and the auditor's execution-proven `MODEL_ACTUAL` is none of them | None for model identity |
 | `PATH_B` (Sol primary auditor only) | Every material author's actual identity is resolved on `PATH_A`; the attested selected model is none of them; the audit runs in a fresh READ_ONLY process with no writer role or authorship | Actual model-level separation is not positively proven and an undisclosed provider fallback cannot be conclusively excluded; no claim of `PATH_A`-equivalent assurance |
+| `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` (24.12; its named `PRIMARY_AUDITOR` stage only) | Every material author's actual identity is resolved on `PATH_A`; the directly selected model is none of them; the audit runs in a fresh READ_ONLY process with no writer role or authorship | Actual model-level separation `UNPROVEN`; only the telemetry the admission names stays `UNKNOWN`; no claim of `PATH_A` or `PATH_B` assurance |
 | Any path, a material author `UNRESOLVED` | Never: the audit HOLDS until the identity is resolved or the controller adjudicates the contribution non-material on evidence | — |
 | Any path, auditor id equal to a material author id | Never: `SELF_AUDIT_ONLY_NOT_INDEPENDENT` | — |
 
@@ -1111,7 +1134,8 @@ exception to the Sol-family prohibition; no amendment proposes one.
     packet carries the `COMMON_AUDITOR_ROUTE_ADMISSION` result — the resolved route state, its record origin and the
     resolved auditor id (24.7) — in `MODEL_RUNTIME_PROOF`. For a `PATH_B`
     admission the packet also carries the attributable human selection attestation and the controller's admission
-    decision (24.12). A verdict missing the complete material P1/P2 inventory cannot support
+    decision, and for a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` its attributable decision, the direct selection, the
+    named `UNKNOWN` fields and the controller's admission recording the gap (24.12). A verdict missing the complete material P1/P2 inventory cannot support
     acceptance or dispatch of a repair.
   - Read scope — the whole declared semantic contract, approached from the exact changed files, their direct
     authority, their immediate load-bearing dependencies and the exact-head tests and CI, with targeted
@@ -1198,10 +1222,17 @@ controller dispatches, with its stage, model id and how it ended (handoff, stop,
 24.8, including whether it may still resume). It travels in the accepted handoffs (24.6), never in a new registry,
 and 24.14 relies on it to prove that no candidate stage is active. Each record entry is `ACTIVE`, `RESUMABLE`,
 `ENDED` or `TRANSFERRED`; exactly one execution owns candidate mutation at a time. `EXECUTION_OWNERSHIP_TRANSFER` —
-only the controller ends a predecessor's ownership and names a continuation; the transfer records the base, branch,
-exact head and tree, the predecessor's exact uncommitted diff when one is preserved, completed and missing
-construction, validation run and unrun, known defects, the authority, the consumed history and the scope. A
-predecessor's claims stay claims, and every writer of the transferred work enters the material author set (24.4).
+only the controller ends a predecessor's ownership and names a continuation. Before a successor owns mutation, the
+controller proves and records: the predecessor execution's disposition and its previous mutation status; the base,
+branch, exact head and tree and the exact working diff (preserved or none); completed and remaining construction;
+every pending command, validation run and publication operation, with its disposition (completed, failed, cancelled,
+or proven unable to alter state) and its effect; validation run and unrun; known defects; the authority; the consumed
+executions; and the transferred scope. An ended session is not stopped operations: while a prior command, validation
+or publication can still alter candidate state, no successor owns mutation; the controller resolves it without
+terminating unrelated processes, re-proves the state, then transfers. A predecessor's claims stay claims, and every
+writer of the transferred work enters the material author set (24.4). A retained same-session resumption (24.8
+`OPERATIONAL_INTERRUPTION`) is no transfer: it re-proves its own preserved state, runtime and authority visibly before
+its next dependent action.
 
 A merge requires, each freshly proven on the exact head: the independent audit clean under 24.4 — by an eligible
 auditor route (24.3), which for protected work is a `PROTECTED_AUDIT_ROUTES` route, or for non-protected work only a
@@ -1244,9 +1275,14 @@ Keep local validation and checkout hygiene attributable to the executing host. F
 the local ladder in sections 5–6 uses exact changed paths, `git diff --check` and `git diff --cached --check`, a
 scoped stage whose tree equals the committed tree, applicable existing setup checks and semantic checks of touched
 rules, references and negative cases; the product test ladder is `N/A` only while the exact changed scope stays
-Markdown-only, and no unrun check is reported as PASS. `VALIDATION_EVIDENCE_INTEGRITY` — a validation claim cites the
-authoritative log of that exact tree and keeps the wrapper exit and the test-runner exit separate. Product implementation and
-repair keep the full validation obligations in sections 5–6. Required remote CI and CodeQL still apply. A writer may diagnose a named failure
+Markdown-only, and no unrun check is reported as PASS. `VALIDATION_EVIDENCE_INTEGRITY` — a validation claim cites,
+for that exact tree: the command, interpreter, environment and execution context; the logged run's identity and its
+full authoritative log; and the wrapper exit and the test-runner exit, kept separate. Counts are the literal pytest
+summary of that log, or are labelled as derived from a full authoritative progress log with its collection evidence;
+they are never inferred from a truncated tail, skip reasons are never invented, and a missing value stays `UNKNOWN`.
+Collected, locally executed, hosted CI and scheduled executions are distinct: a scheduled configuration, an expected
+skip or a collection count is no scheduled or hosted run. The wrapper requirements and success signals of sections
+5–6 stand. Product implementation and repair keep the full validation obligations in sections 5–6. Required remote CI and CodeQL still apply. A writer may diagnose a named failure
 from the controller's evidence. The auditor independently re-proves its head, scope and checks once (24.4).
 
 **`APPROVAL_SOURCE_PACKET`.** When a task depends on an external human decision, the controller puts the
@@ -1269,7 +1305,10 @@ approval is missing, inaccessible, superseded or inconsistent with the requested
 mutation or substantive audit. The controller resolves the source and revision before resumption.
 
 `STANDING_OPERATIONAL_AUTHORIZATION` — after this policy's canonical adoption, an attributable standing human grant
-covers the routine engineering lifecycle without per-operation approval: read-only inspection, architecture and
+may cover the routine engineering lifecycle without per-operation approval. This rule permits such a grant and issues
+none: coverage exists only while an actual grant from the human is `APPLICABLE` under `GRANT_APPLICABILITY` below
+(its actor, scope, conditions, expiry, revocation and supersession recorded); without one, each operation needs its
+own action authority, and the policy text alone authorizes no mutation. The covered operations: read-only inspection, architecture and
 dependency analysis, semantic boundary and feasibility decisions, primary routing and task-suited effort selection,
 primary implementation and consolidated repair prompts and stages, tests and regressions, offline and wrapper
 validation, Ruff and format checks, safe isolated workspace and standard environment preparation (an isolated
@@ -1303,8 +1342,11 @@ revocation, supersession and prohibited actions. The controller judges technical
 dispatch. No recursive or unbounded recovery, hidden model substitution or automatic safety waiver follows from it.
 
 `WRITER_ENTRY_DECISION` — the one entry decision for every writer session, `PRIMARY_WRITER` or `SECONDARY_WRITER`.
-The controller names the entry kind in `TASK_INTENT` before the session starts; the writer proves the kind's start
-state from local and live evidence. The two branches are exclusive; neither falls through into the other.
+The controller derives the entry kind from the candidate's actual remaining work and names it in `TASK_INTENT` before
+the session starts; the writer proves the kind's start state from local and live evidence. A validated exact commit
+whose only remaining work is authorized publication enters `ADMINISTRATIVE_PUBLICATION_RECOVERY`, never a new
+substantive execution; actual remaining construction enters a substantive kind. The two branches are exclusive;
+neither falls through into the other.
 
 - `ADMINISTRATIVE_PUBLICATION_RECOVERY` — a terminal branch for an ended writer execution whose validated exact
   commit was not fully published. It needs the original stage's publication authority or a named action grant, takes
@@ -1323,19 +1365,24 @@ state from local and live evidence. The two branches are exclusive; neither fall
   predecessor and named this continuation under `EXECUTION_OWNERSHIP_TRANSFER`), `SAME_EXECUTION_RESUMES` (24.8
   `OPERATIONAL_INTERRUPTION`) and `REPAIR` (a repair stage 24.8 `REPAIR_PATH_DECISION` admits). The kind fixes only
   the admissible start state: `FIRST_START` — a clean isolated checkout at the accepted base, the topic branch absent
-  and no open PR; `AUTHORIZED_CONTINUATION` — exactly the transferred state; `SAME_EXECUTION_RESUMES` — exactly the
-  execution's own preserved state; `REPAIR` — the candidate's exact head, clean, with its open draft PR. Unrelated
+  and no open PR; `AUTHORIZED_CONTINUATION` — exactly the state of a completed `EXECUTION_OWNERSHIP_TRANSFER`, in a fresh
+  context; `SAME_EXECUTION_RESUMES` — exactly the execution's own preserved state, re-proven visibly with its runtime,
+  ownership and authority before its next dependent action, never through a fictitious transfer; `REPAIR` — the candidate's exact head, clean, with its open draft PR. Unrelated
   changes, wrong lineage, a predecessor still `ACTIVE` or `RESUMABLE`, ambiguous ownership or a state differing from
   the named one stop with proof. From an admitted start state every kind performs only the actions its current state
   still needs, in this order: construction; validation (24.5 ladders); scoped stage; commit; normal push; the
   publication `PUBLICATION_DECISION` admits; handoff. A completed action is never repeated and a published PR never
   duplicated. The handoff states the kind and the controller-pinned actual cumulative execution count (24.8).
 
-`PUBLICATION_DECISION` — a candidate has exactly one draft PR, decided by the proven publication state: while the
-candidate has no PR, the writer stage that publishes it — a `FIRST_START`, or an `AUTHORIZED_CONTINUATION` or
-`SAME_EXECUTION_RESUMES` of a stage that ended before its PR existed — creates it with `gh pr create --draft`; once it
-exists, every later stage updates it by a normal push and never opens another. Ready-for-review, merge and closure each
-need their own action authority. Writer mutation ends at the publication handoff (`HANDOFF_OWNERSHIP`).
+`PUBLICATION_DECISION` — a candidate has exactly one draft PR, decided by the proven publication state. A substantive
+writer stage that commits while the candidate has no PR — a `FIRST_START`, or an `AUTHORIZED_CONTINUATION` or
+`SAME_EXECUTION_RESUMES` of a stage that ended before its PR existed — pushes normally and creates it with
+`gh pr create --draft`; once it exists, every later stage updates it by a normal push and never opens another. An
+ended writer's validated commit is published only by `ADMINISTRATIVE_PUBLICATION_RECOVERY`, whose proven case fixes
+the actions: `P0_COMMITTED_UNPUSHED` — the normal push, then the draft PR only when none exists;
+`P1_PUSHED_NO_DRAFT` — the draft PR only; `P2_ALREADY_PUBLISHED` — no mutation, a factual handoff;
+`PX_MISMATCH_OR_DISPUTE` — `STOP_WITH_PROOF`. Ready-for-review, merge and closure each need their own action
+authority. Writer mutation ends at the publication handoff (`HANDOFF_OWNERSHIP`).
 
 ### 24.6 SERIOUS_PROMPT_COMPILER and AGENT_OS_HANDOFF_V1
 
@@ -1391,14 +1438,15 @@ evidence, the grant, for a writer the attributable A–G controller record, and 
 candidate; the controller-pinned actual cumulative specialist execution count of the PR lifecycle (24.8), with any
 invalid or interrupted execution and the remaining legal stages; any
 `EFFORT_MISMATCH_WAIVER` (24.12) with its binding, the controller's sufficiency judgement and the true actual; for a
-`PATH_B` admission, the residual assurance limitation (24.4); after adoption, in every controller-accepted handoff,
+`PATH_B` admission or a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION`, the residual assurance limitation (24.4) and, for the
+latter, its decision and named `UNKNOWN` fields; after adoption, in every controller-accepted handoff,
 the `SOL_ROUTE_STATE` record and the other role assignment states (24.7); and exactly one next safe action. Missing facts are `UNKNOWN`, never
 invented; failure tails only; a handoff never authorizes mutation. Runtime fields that do not apply to the stage
 are `N/A`; optional unavailable telemetry is `UNKNOWN`.
 
 `COMPACT_AUDIT_HANDOFF` — an audit's handoff is compact by default: `VERDICT`, `AUDIT_MODE` (`ORDINARY`, or
 `REPAIR_ONLY` with the auditor's own eligibility finding, 24.4), `RUNTIME_PROOF` (including `RUNTIME_ELIGIBILITY`
-and, for `PATH_B`, the residual assurance limitation), `HEAD_SHA`, `HEAD_TREE`, `CI`, `P1_BLOCKERS`, `P2_BLOCKERS`,
+and, for `PATH_B` or a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION`, the residual assurance limitation), `HEAD_SHA`, `HEAD_TREE`, `CI`, `P1_BLOCKERS`, `P2_BLOCKERS`,
 `CI_GATE_BLOCKERS` (`REPAIR_ONLY` only; otherwise `N/A`), `P3_NOTES`, `COMPLETE_BLOCKER_COLLECTION_STATUS`,
 `MERGE_READINESS` and `NEXT_SAFE_ACTION`, together with the auditing role and its 24.4 independence row, the
 protected-trigger classification,
@@ -1646,7 +1694,8 @@ the controller distinguishes, from live evidence:
 - BEFORE SUBSTANCE: correct the permitted operational prerequisite (runtime, state, authority, checkout); no slot is
   consumed.
 - SAME EXECUTION RESUMES in its retained context under the same prompt and model id (24.5 `SAME_EXECUTION_RESUMES`):
-  re-prove local and live state and authority before the next action; it keeps its one existing slot.
+  re-prove local and live state, runtime, ownership and authority visibly before the next dependent action; it keeps
+  its one existing slot.
 - FRESH-CONTEXT RESTART OR CHANGED EXECUTOR: a new execution, which requires an explicit controller adjudication of
   state, ownership and budget (`CONTINUATION_BUDGET_CHECK`; for a writer 24.5 `AUTHORIZED_CONTINUATION` under
   `EXECUTION_OWNERSHIP_TRANSFER`); an interrupted audit that cannot resume in its retained context is an incomplete
@@ -1675,7 +1724,8 @@ required CI and CodeQL check on the repaired exact head is terminal green before
 `PRE_AUDIT_CI_FAILURE_RESOLUTION_V1` never applies to a re-audit. A pending check waits; a required check that cannot
 turn terminal green on that exact head without a further candidate mutation leaves the candidate `REJECT/FREEZE`.
 
-`FIXED_POINT_STOP` — the first independent audit's complete material P1/P2 set opens the one consolidated repair;
+`FIXED_POINT_STOP` — the first independent audit's complete material P1/P2 set opens the one consolidated repair
+(`REPAIR_PATH_DECISION` below);
 under `PRE_AUDIT_CI_FAILURE_RESOLUTION_V1` (24.4) at least one independently confirmed `CI_GATE_BLOCKER` opens it
 too, even with an empty P1/P2 set. A `REPAIR_ONLY` first audit never yields `ACCEPT`, and an unconfirmed CI failure
 opens nothing. After a repair and its whole-contract re-audit: material P1/P2 = NONE → the candidate proceeds to
@@ -1687,7 +1737,19 @@ a candidate is never frozen merely because an auditor can imagine additional rob
 downgrades a supported-path correctness or safety defect for throughput. Without an applicable grant the decision is
 ACCEPT or REJECT, never another loop.
 
-`REPAIR_PATH_DECISION` — after a re-audit leaves material P1/P2, the controller classifies the remainder on evidence —
+`REPAIR_PATH_DECISION` — the one repair-entry decision: it consumes the candidate's lifecycle state and admits a
+`REPAIR` stage (24.5) only as below, each repair still needing its action authority. Exactly one case applies:
+
+| Lifecycle state | Decision |
+|---|---|
+| First audit valid and complete (eligible route, exact head, `COMPLETE_BLOCKER_COLLECTION`) with material P1/P2; the ordinary repair unused | `ONE_CONSOLIDATED_REPAIR` admitted over the complete inventory; then `ONE_WHOLE_CONTRACT_REAUDIT` |
+| First audit valid and complete in `REPAIR_ONLY` mode (all ten 24.4 eligibility conditions) with at least one independently confirmed `CI_GATE_BLOCKER`, P1/P2 empty or not; the ordinary repair unused | As above, covering every confirmed `CI_GATE_BLOCKER` and every material P1/P2 |
+| First audit valid and clean: no material P1/P2 and no confirmed `CI_GATE_BLOCKER` | No repair; governance closeout (24.5) |
+| Audit invalid, incomplete or runtime-ineligible; only an unconfirmed CI failure; or no action authority for the repair | No repair: class G below for an invalid or incomplete audit, otherwise a hold for evidence or authority |
+| Re-audit leaves no material P1/P2 | No repair; governance closeout (24.5) |
+| Re-audit leaves material P1/P2 | The classification and outcomes below; default `FIXED_POINT_STOP` |
+
+After a re-audit leaves material P1/P2, the controller classifies the remainder on evidence —
 (A) a direct gap of the repair, (B) a bounded safely correctable blocker, (C) a newly found blocker, (D) a repeated
 material root cause, (E) contract complexity grown by the repair, (F) a wrong or insufficient architectural basis,
 (G) an invalid or incomplete audit, (H) a candidate that can no longer safely continue — and recommends one outcome
@@ -1757,13 +1819,24 @@ Full protocol: `docs/crypto_core/deep_research_protocol.md`, subordinate to this
 `PERSISTENT_INTELLIGENCE_PROFILE` — Dot is advisory and optional. A bounded assignment names its objective, sources,
 access, deliverable, materiality, completion condition, escalation, privacy limits and forbidden actions. Dot may
 recover context, prepare evidence, research under the decision above and monitor read-only on a named trigger and
-completion condition; a monitor inside an existing applicable assignment or grant needs no further grant. Dot keeps
+completion condition; a monitor inside an existing applicable assignment or grant needs no further grant, and routine
+bounded advisory research and monitoring inside an applicable assignment need no further permission. Broad local
+access, a new connection or integration, recurring or open-ended monitoring beyond the named trigger, external
+transmission of repository or personal data and higher-risk delegation each need a separate specific grant naming that
+operation (24.5 `GRANT_APPLICABILITY`); a named destination, deliverable, capability or tool permission is never that
+grant. Dot keeps
 durable facts apart from volatile ones, with time, source, applicability and supersession, and reports obligation
 status in the controller's vocabulary (accepted, proposed, implemented-unaccepted, superseded, rejected, blocked,
 unimplemented, unverified). Dot is never a formal or protected auditor, a mandatory execution dependency, a
 dispatcher, a mutator of repository, GitHub or instruction state, or an acceptance, merge, readiness or capital
 authority; Work or Codex runs delegated under its assignment follow the same rules and are no free capacity. Dot
-content materially reused in a candidate makes Dot a material author (24.4).
+content materially reused in a candidate makes Dot a material author (24.4). The controller judges Dot's use by net
+engineering benefit, never by report count: recovered decision evidence the controller used, avoided duplicate
+research and context reconstruction, detected material contradictions, prevented preflight failures, recovered
+reusable evidence, and reduced human and controller coordination and unnecessary specialist executions, weighed against
+added verification, false positives, unnecessary alerts, duplicate analysis, delegated Work or Codex usage, and context
+and coordination overhead. Dot is used where that net contribution is positive and is never assumed optimal for every
+task; no measurement infrastructure exists for it, and no benefit is claimed beyond the evidence.
 
 ### 24.10 CONTROLLER_READONLY_FIRST_POLICY
 
@@ -1812,7 +1885,9 @@ or an attributable human selection attestation); `MODEL_ACTUAL` the id the runni
 handoffs' `MODEL_IDENTITY_EVIDENCE` is `MODEL_EXECUTION_EVIDENCE`. Fields that do not apply are `N/A`, missing
 optional telemetry is `UNKNOWN`; no schema or infrastructure is added for them.
 
-`FAIL_CLOSED_RUNTIME_PROOF` — identity and required thinking are load-bearing. Admission is by exactly one path:
+`FAIL_CLOSED_RUNTIME_PROOF` — identity and required thinking are load-bearing. Admission is by exactly one case: one
+of the two canonical paths below, or the named external limited-assurance case `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION`
+(below), which is neither path:
 
 - `PATH_A = EXECUTION_PROVEN` — positive execution evidence that `MODEL_ACTUAL` equals `MODEL_ID_REQUIRED`, positive
   required thinking, and the applicable supported host and role evidence. `RUNTIME_ELIGIBILITY=PASS_EXECUTION_PROVEN`.
@@ -1839,34 +1914,44 @@ consumer quotes only its own role's row; no consumer states a global rule about 
 | `PRIMARY_AUDITOR`, `PATH_A` | As the writer row | As the writer row |
 | `PRIMARY_AUDITOR`, `PATH_B` | Every `PATH_B` condition above, positive thinking and the `PATH_A` identities of every material author included | `MODEL_ACTUAL` (recorded `UNKNOWN`), backend identity (`UNPROVEN`), `MODEL_EFFORT_ACTUAL`, optional telemetry |
 | `SECONDARY_AUDITOR` and its qualification, `PATH_A` only | As the writer row | As the writer row |
-| A `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` stage | Its row's proof except the fields the admission names | Only the fields the admission names |
+| `PRIMARY_AUDITOR`, `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` (its named stage only) | Every condition of that admission below, including positive identity and thinking evidence wherever the host exposes it and the `PATH_A` identities of every material author | Only the auditor telemetry the admission names as unavailable on that host (for example `MODEL_ACTUAL` or `THINKING_ACTUAL`); backend separation (`UNPROVEN`); `MODEL_EFFORT_ACTUAL`; optional telemetry |
 
-`CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` — a direct external human decision may admit one named audit stage of one named
-candidate on the `PRIMARY_AUDITOR` route with a named runtime-telemetry limitation the host cannot satisfy. It is
-recorded under 24.5 `APPROVAL_SOURCE_PACKET`, discloses the assurance gap, is never represented as `PATH_A` or
-canonical `PATH_B` compliance, expires when that stage ends, and never applies to a writer, the `SECONDARY_AUDITOR`,
-another candidate or stage, or as a general missing-thinking policy. It never admits a known identity mismatch, known
-disabled thinking, an unresolved material author or a prohibited fallback. A host that cannot satisfy its role's row
-stops with proof; it never redefines the path.
+`CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` — the external limited-assurance case: a direct external human decision may
+admit one named audit or re-audit stage of one named candidate on the `PRIMARY_AUDITOR` route when the host cannot
+expose named auditor runtime telemetry. It requires all of: the exact named candidate, stage and exact head; the
+attributable decision recorded under 24.5 `APPROVAL_SOURCE_PACKET` and `APPLICABLE` under `GRANT_APPLICABILITY`; a
+direct session-bound human selection of the exact required model before substantive work; a supported host and the
+requested mode; the correct literal effort (`SOL_AUDIT_EFFORT_POLICY` below: `Ultra` for protected work); a fresh
+independent READ_ONLY context with no writer role or authorship; every material author's actual identity resolved on
+`PATH_A` and none equal to the selected model (24.4); exact-head binding; the complete required semantic scope; and an
+explicit controller admission decision that records the assurance gap. Only the telemetry fields the decision names
+as unavailable may stay `UNKNOWN`, backend separation stays `UNPROVEN`, and it records
+`MODEL_SELECTION_CONFORMITY=PASS` and `RUNTIME_ELIGIBILITY=PASS_CANDIDATE_SPECIFIC_ADMISSION`. It is never represented
+as `PATH_A` or canonical `PATH_B` compliance, expires when that stage ends, transfers to nothing beyond its decision,
+and never applies to a writer, the `SECONDARY_AUDITOR`, another candidate or stage, or as a general missing-thinking
+policy. It never admits or waives a known wrong model, known disabled thinking, a prohibited fallback, an unresolved
+material author, failed independence, an authority failure or a security contradiction. A host that cannot satisfy
+its role's row stops with proof; it never redefines the path.
 
 | Runtime fact | Verdict |
 |---|---|
 | `PATH_A`: `MODEL_ACTUAL` equals `MODEL_ID_REQUIRED` on execution evidence; thinking required and positively `ENABLED`; effort known or `UNKNOWN` because the host exposes no execution-effort telemetry | PASS |
 | `PATH_B`: every `PATH_B` condition holds for an authorized Sol audit, re-audit or qualification stage | PASS (attested selection) |
-| The named stage of a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION`: its row's proof holds except the fields the admission names | PASS (`PASS_CANDIDATE_SPECIFIC_ADMISSION`, gap disclosed) |
+| The named stage of a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION`: every condition of that admission holds and only the fields it names are `UNKNOWN` | PASS (`PASS_CANDIDATE_SPECIFIC_ADMISSION`, gap disclosed) |
 | `MODEL_ACTUAL` = `UNKNOWN` where the role's `RUNTIME_ASSURANCE_TABLE` row does not allow it | `STOP_WITH_PROOF` |
-| Identity shown only by a selector, configuration, default, cache, alias or request text outside `PATH_B` | `STOP_WITH_PROOF` |
+| Identity shown only by a selector, configuration, default, cache, alias or request text where the role's `RUNTIME_ASSURANCE_TABLE` row does not allow `MODEL_ACTUAL` to stay `UNKNOWN` | `STOP_WITH_PROOF` |
 | `PATH_B` without an attributable attestation, or attested only after substantive work | `STOP_WITH_PROOF` |
 | `MODEL_ACTUAL` known and different from `MODEL_ID_REQUIRED` (on any path, including a contradiction found after attestation) | `STOP_WITH_PROOF` |
 | Thinking required and `THINKING_ACTUAL` = `DISABLED`, or `UNKNOWN` where the role's row does not allow it | `STOP_WITH_PROOF` |
 | A known prohibited fallback, failed independence, an unsupported selection, a material contradiction or missing governing authority | `STOP_WITH_PROOF` |
 | A material author's identity `UNKNOWN` or `UNRESOLVED` (24.4), a writer's included | `STOP_WITH_PROOF` |
+| A `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` outside its named candidate, stage or head, without its attributable decision or direct selection, for a writer or the `SECONDARY_AUDITOR`, or with an `UNKNOWN` field it does not name | `STOP_WITH_PROOF` |
 
 A field that the role's `RUNTIME_ASSURANCE_TABLE` row allows to stay `UNKNOWN` is not a proven violation. An unavailable mandatory
 prerequisite is never PASS. A stop before substantive work consumes no slot; a stage found ineligible after
 substantive work is procedurally invalid (24.4, 24.8). For a candidate stage after canonical adoption, runtime
-admission follows `COMMON_AUDITOR_ROUTE_ADMISSION` (24.7) and never replaces it: neither `PATH_A` nor `PATH_B`
-resolves an auditor route.
+admission follows `COMMON_AUDITOR_ROUTE_ADMISSION` (24.7) and never replaces it: no admission case — `PATH_A`,
+`PATH_B` or a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` — resolves an auditor route.
 
 - Execution evidence is produced by the running session itself: runtime metadata naming the exact model,
   `/model`, `/status` or an equivalent diagnostic. A selector, configuration file, default, cache, alias or
@@ -1917,8 +2002,11 @@ resolves an auditor route.
   the controller selects an adequate supported host-native literal and records why it suffices. Use `max` only when
   offered and a named capability-critical implementation or hardest correctness-critical consolidated repair
   requires it. Stop if no supported setting suffices. Prove model and thinking on execution evidence (`PATH_A`).
-- `SECONDARY_AUDITOR_EFFORT_POLICY` — the qualification and every audit of `claude-sonnet-5-5` use `xhigh` where the
-  host offers it, or the native literal qualified for that scope; another literal needs requalification evidence for
+- `SECONDARY_AUDITOR_EFFORT_POLICY` — the qualification of each scope of `claude-sonnet-5-5` runs at `xhigh` where the
+  host offers it; otherwise only at a supported adequate host-native literal that the qualification grant or its
+  `BOUNDED_RECOVERY_DECISION` (24.5) names explicitly, with the controller's recorded adequacy reason. No equivalence
+  is inferred, no `EFFORT_MISMATCH_WAIVER` applies, and an unsupported literal stops (qualification class C, 24.14).
+  Every audit in a scope uses the literal that scope qualified at; another literal needs requalification evidence for
   that scope. It is never mapped to `Ultra` or to another host's label, and `PATH_A` applies.
 - `CODEX_EXECUTOR_EFFORT_POLICY` — for the `SECONDARY_WRITER`, prefer `xhigh` for complex ordinary executor work, and `max` only on the same
   named critical triggers; a different supported native literal follows `HOST_SENSITIVE_EFFORT_POLICY`. Record the
@@ -1941,7 +2029,8 @@ resolves an auditor route.
 - `SOL_AUDIT_EFFORT_POLICY` — every audit or re-audit by the `ACTIVE_SOL_AUDITOR` requires `MODEL_ID_REQUIRED` set to
   that auditor's id (the id resolved under 24.7 `SOL_ROUTE_STATE_RESOLUTION`, none while `UNRESOLVED`, when the
   audit holds under `COMMON_AUDITOR_ROUTE_ADMISSION`; a qualification stage names `gpt-6.2-sol`) and thinking
-  `ENABLED`, admitted under `FAIL_CLOSED_RUNTIME_PROOF` above (`PATH_A`, or `PATH_B` where authorized); effort is
+  `ENABLED`, admitted under `FAIL_CLOSED_RUNTIME_PROOF` above (`PATH_A`, `PATH_B` where authorized, or the named stage of a
+  `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION`); effort is
   recorded literally (24.3), is never
   correctness proof, and no host label is ever mapped onto another (`Ultra`, `max` and `xhigh` are never
   translated into one another).
@@ -2030,7 +2119,8 @@ engineering outcome, never an asserted current rate or a guarantee. Metrics neve
 reported results, never reopen governance outside the 24.14 reopen reasons, and no analytics platform or persistent
 measurement infrastructure exists for them.
 
-Further non-claims: `PATH_B` (24.12) never claims assurance equivalent to `PATH_A`; one qualification result never
+Further non-claims: neither `PATH_B` nor a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` (24.12) claims assurance
+equivalent to `PATH_A`, and the admission claims no `PATH_B` compliance; one qualification result never
 proves global or intrinsic model superiority or backend identity; no prompt guarantees the absence of platform
 intervention; and nothing here claims perfect reliability, profitability, readiness or a measured efficiency gain.
 
@@ -2075,16 +2165,24 @@ predecessor events and none depends on a later one:
 
 `ADOPTION_SEQUENCE` — `CORE_POLICY_ADOPTION` completes through these steps in order, each on attributable evidence and
 each consuming only earlier steps:
-1. the accepted exact head: independent acceptance and terminal exact-head CI and CodeQL (24.4, 24.5);
-2. the human's exact-head standard-merge authorization and the standard merge;
-3. post-merge closeout: the local section-12 verification on the merged main — the full logged wrapper with its
-   separate exits and the remaining section-12 checks — and the controller's remote lineage proof (24.5);
+1. the accepted exact head: its exact head and tree, independent acceptance on an eligible route (24.4) and terminal
+   green exact-head CI and CodeQL (24.5);
+2. the human's separate exact-PR, exact-head standard-merge authorization and the actual standard merge, with the
+   merge commit's exact ordered parents (accepted main, then the accepted head) and the expected main tree;
+3. post-merge closeout on the merged main: the controller's remote proof (merged PR, ordered parents, tree and the
+   required post-merge checks on that SHA, 24.5); the mandatory local section-12 verification — the full logged
+   wrapper with its authoritative log and separate wrapper and runner exits (24.5 `VALIDATION_EVIDENCE_INTEGRITY`) and
+   the remaining section-12 checks — with a clean local state; the disposition of the source branch and of every open
+   PR; and the execution-ownership closeout: every candidate execution `ENDED` or `TRANSFERRED` and every pending or
+   resumable operation disposed of (24.5);
 4. synchronization eligibility: steps 1–3 complete and the human's authorization to apply the external instruction
    drafts;
 5. synchronization proof: the Project Instructions, and the Dot instructions when alignment is requested, applied as
    authorized, with their computed character counts;
-6. fresh controller verification: a fresh controller context reconstructs routing and authority from main and the
-   applied Project Instructions alone and records it in its accepted handoff;
+6. fresh controller verification: a fresh controller context reconstructs routing and authority from main, the
+   applied Project Instructions, the designated accepted handoff with its route-origin record, the original authority
+   sources that handoff names and fresh operational evidence, and records it in its accepted handoff; the instructions
+   alone never establish authority, and a missing route origin or grant holds this step;
 7. `CORE_POLICY_ADOPTION` complete, recorded in that handoff.
 
 Synchronization happens while adoption is pending: it is an input to completion, never its consequence. Every
@@ -2092,11 +2190,18 @@ instruction draft, continuity note and publication step consumes the same predec
 synchronization eligibility. No step waits for setup closure, qualification, activation or Dot alignment.
 
 `SETUP_CLOSURE_DECISION` — `SETUP_STATUS=CLOSED_FROZEN` is derived from live evidence and never written into a durable
-file. It holds only when `CORE_POLICY_ADOPTION` is complete, every declared mandatory completion obligation of the
-reopening change is discharged (an optional upgrade may instead be explicitly deferred by the human and reported
-incomplete), and each host on which an adopted role is routable — the `PRIMARY_WRITER` and `PRIMARY_AUDITOR` hosts,
-the `SECONDARY_WRITER` host while that role is `VERIFIED`, and the host of each `EFFECTIVE` `SECONDARY_AUDITOR` scope —
-has a `HOST_SETUP_VERIFICATION` recording:
+file. It holds only when every mandatory completion obligation is discharged and every requested optional upgrade is
+complete or explicitly deferred:
+- Mandatory obligations, never deferrable: `CORE_POLICY_ADOPTION` complete, and a `HOST_SETUP_VERIFICATION` for each
+  host on which an adopted role is routable — the `PRIMARY_WRITER` and `PRIMARY_AUDITOR` hosts, the
+  `SECONDARY_WRITER` host while that role is `VERIFIED`, and the host of each `EFFECTIVE` `SECONDARY_AUDITOR` scope.
+- Requested optional upgrades, each `SECONDARY_AUDITOR` scope: complete only when `EFFECTIVE` with its host verified;
+  deferred only by an explicit attributable human deferral (`DEFERRED`; a `FAILED` or `REVOKED` scope is deferred the
+  same way), reported with its honest incomplete status. A scope that is only `DORMANT`, `QUALIFYING`, `QUALIFIED` or
+  `PUBLICATION_PENDING` is neither discharged nor deferred and keeps closure `PENDING`. `OPTIONAL_DOT_ALIGNMENT` is
+  never a closure dependency.
+
+A `HOST_SETUP_VERIFICATION` records:
 1. that the host adapter revision in use equals the adopted revision on main;
 2. an actual fresh setup load on that host: 24.7 `FRESH_CHAT_BOOTSTRAP` evidence from a new session;
 3. the disposition of each material conflict in the user-level or local instructions and host settings that load into
@@ -2104,9 +2209,10 @@ has a `HOST_SETUP_VERIFICATION` recording:
    only, without a broad scan;
 4. the exact origin of that evidence: host, session, time and verifier.
 
-While any mandatory verification is missing, closure stays `PENDING` with its named gaps. Per-stage runtime proof, a
+While any mandatory obligation or requested upgrade stays undisposed, closure stays `PENDING` with its named gaps. Per-stage runtime proof, a
 stage's own setup load, prepared but unapplied settings and future events are not host verification. Setup closure
-stays distinct from `PRODUCT_ROUTING_ELIGIBILITY`. From closure on, the setup reopens ONLY for `REAL_SAFETY_DEFECT`,
+stays distinct from `PRODUCT_ROUTING_ELIGIBILITY`, under which product routing may proceed by human disposition while
+closure obligations are pending, and from `FULL_REQUESTED_DUAL_ROUTE_COMPLETION`, which no deferral completes. From closure on, the setup reopens ONLY for `REAL_SAFETY_DEFECT`,
 `BROKEN_CONTINUITY`, `MATERIAL_CAPABILITY_CHANGE` or `MEASURED_REPEATED_WORK_REDUCTION`, each named with its evidence in
 the reopening prompt. Forbidden reopen reasons: wording polish; a P3 nit; style preference; "could be more complete";
 a new theoretical edge case outside the active contract; the desire for a stronger validator; generic architecture
@@ -2119,23 +2225,50 @@ and the 24.8 repair path (24.4, 24.8).
 
 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` — the one named conditional activation of `claude-sonnet-5-5` as
 `SECONDARY_AUDITOR`, run separately for each scope s in {`ORDINARY`, `PROTECTED`}; one scope's events never change the
-other's state. It needs no further governance amendment. The steps, each on attributable evidence and each consuming
-only earlier steps:
+other's state or origin. It needs no further governance amendment. The steps, each on attributable evidence and each
+consuming only earlier steps:
 1. `CORE_POLICY_ADOPTION` complete;
 2. an applicable human grant for the qualification of scope s (24.5); it may include conditional activation authority
    for the named model, role, host and qualified effort, which is not activation;
-3. a bounded qualification of scope s outside every candidate lifecycle: frozen, read-only, representative cases with
-   a source-grounded reference inventory withheld from the model (protected cases for `PROTECTED`), including at least
-   one whole-contract review, known material-defect detection, negative controls and false-positive adjudication, on
-   `PATH_A` at `xhigh` (24.12); plan mode or a UI label never proves `READ_ONLY` independence;
-4. independent adjudication of that evidence;
-5. human activation approval for scope s, or the conditional authority of step 2;
-6. at a proven `QUIESCENT_ACTIVATION_BOUNDARY`, the controller's explicit activation decision for scope s, recorded at
-   once with scope s `PUBLICATION_PENDING`;
+3. a bounded qualification of scope s outside every candidate lifecycle against the frozen rubric below, on `PATH_A`
+   at the literal of 24.12 `SECONDARY_AUDITOR_EFFORT_POLICY`; plan mode or a UI label never proves `READ_ONLY`
+   independence;
+4. independent adjudication of that evidence against the frozen rubric;
+5. the activation authority for scope s: a human activation approval, or the conditional authority of step 2, each
+   with its own completion condition and expiry, never indefinite;
+6. the controller's explicit activation decision for scope s, taken only when every pre-decision input below holds and
+   recorded at once with scope s `PUBLICATION_PENDING`;
 7. publication of a scope delta: the activation record enters the accepted handoff chain, and the Project
    Instructions change only the line of scope s;
-8. a fresh controller context verifies scope s from the published sources alone and records it; scope s is
-   `EFFECTIVE` for stages dispatched from that record on.
+8. a fresh controller context verifies scope s from the published sources alone, confirms that the activation
+   authority is still `APPLICABLE`, and records it; scope s is `EFFECTIVE` for stages dispatched from that record on.
+
+- Pre-decision inputs (step 6), each proven from current evidence and none consuming the decision, publication or
+  verification it precedes: the current resolved core route state (24.7, never `UNRESOLVED`) and the current state and
+  origin of each scope; the activation authority, and any qualification grant it depends on, `APPLICABLE` (24.5
+  `GRANT_APPLICABILITY`); a passed independent adjudication of scope s; a proven `QUIESCENT_ACTIVATION_BOUNDARY`; the
+  publication sources of step 7 — the accepted handoff chain and the external Project Instructions — available to the
+  controller; and no unresolved material contradiction. A missing input leaves scope s `QUALIFIED`.
+- Authority through effectiveness: the decision, the publication and the fresh verification each consume the
+  activation authority as current. When it expires, is revoked or superseded, or a material contradiction arises
+  before step 8 is recorded, scope s never becomes `EFFECTIVE`: the controller records that boundary, the scope returns
+  to `QUALIFIED` (`REVOKED` on a revocation), a line that step 7 already published is republished with that state, no
+  later step proceeds on the lapsed authority, and a later activation needs new applicable authority and repeats steps
+  6–8. The activation authority is spent when step 8 is recorded and never
+  routes a stage: each stage later routed to an `EFFECTIVE` scope needs its own applicable grant under 24.3
+  `SECONDARY_ROUTE_SELECTION`, and that grant never activates a scope. A failure of scope s never changes the state or
+  origin of the other scope or of an incumbent.
+- Frozen rubric (steps 3–4): before execution the controller freezes the scope's representative read-only cases, the
+  source-grounded reference findings and seeded defects, the negative controls, the severity criteria, the expected
+  coverage and the acceptance criteria; the reference answers are withheld from the model. The frozen set covers every
+  mandatory dimension: whole-contract review; known material P1/P2 detection; negative controls; false-positive
+  discrimination; mathematical correctness; `Decimal` and `Fraction` exactness; fees and funding; temporal ordering;
+  point-in-time availability; prefix invariance; replay; digest integrity; canonical serialization; provenance;
+  duplicate resistance; fail-closed trust transitions; state and authority boundaries; engine-verifier equivalence;
+  governance and ownership; supported-path materiality; and complete blocker collection, with protected cases for
+  `PROTECTED`. A pass requires every predetermined defect detected and every finding adjudicated; a digest-only or
+  governance-only case set never qualifies. Role eligibility, independent adjudication and the supported effort of
+  24.12 stay mandatory; there is no waiver and no benchmark machinery.
 
 - Scope states: `DORMANT`, `QUALIFYING`, `QUALIFIED` (after step 4), `PUBLICATION_PENDING` (steps 6–7), `EFFECTIVE`,
   `FAILED`, `DEFERRED` or `REVOKED`; a scope is routable only while `EFFECTIVE`. An `EFFECTIVE` `ORDINARY` scope keeps
@@ -2148,7 +2281,8 @@ only earlier steps:
   (D) incomplete substantive qualification; (E) material missed defect; (F) material false-positive burden;
   (G) independence failure; (H) known identity mismatch or disabled required thinking; (I) incorrect or contaminated
   evaluation case; (J) demonstrated lack of role suitability. For A–D and I, one scoped `BOUNDED_RECOVERY_DECISION`
-  (24.5) may cover a supported host correction, an eligible effort adjustment, safe continuation or a fresh bounded
+  (24.5) may cover a supported host correction, an explicitly named supported adequate native literal (24.12
+  `SECONDARY_AUDITOR_EFFORT_POLICY`), safe continuation or a fresh bounded
   qualification on fresh uncontaminated frozen cases; E and F first need an independent assessment of the cause, after
   which a justified requalification may follow under one bounded decision; G, H and a missing mandatory proof stay
   ineligible until the actual problem is corrected on a legitimate route; J ends the scope's upgrade. The model is
@@ -2741,4 +2875,8 @@ draft-only `PUBLICATION_DECISION` (24.5); `ROLE_ASSIGNMENT_STATE` and the active
 `RESEARCH_SUFFICIENCY_DECISION` and the Dot profile (24.9); `RUNTIME_ASSURANCE_TABLE` (24.12); the evidence states,
 `ADOPTION_SEQUENCE`, `SETUP_CLOSURE_DECISION` with host verification and per-scope
 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` (24.14). The transition records moved byte for byte after the 24.14 load
-boundary. Its own introduction stays under accepted-base rules. Docs/setup only.*
+boundary. Its own introduction stays under accepted-base rules. Its one consolidated repair completed the
+protected-route decision (24.3), the external limited-assurance admission and the qualification effort (24.12), repair
+entry, publication, ownership transfer, standing authorization and validation provenance (24.5, 24.8), Dot's separate higher-risk authority
+(24.9), and activation authority through effectiveness, the qualification rubric, adoption closeout and setup closure
+(24.14). Docs/setup only.*

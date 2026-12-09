@@ -29,7 +29,8 @@ engineering — paper-first, deterministic, fail-closed, audit-first — never g
 - Audit-only: routine GitHub status, CI polling, thread enumeration and repository archaeology belong to the ChatGPT
   controller or the writer task. A session on any Sol-family id that is asked to mutate, implement or repair stops
   with proof.
-- When no `PROTECTED_AUDIT_ROUTES` route can legally run, the protected gate waits on the frozen exact head. For
+- When §24.3 `PROTECTED_AUDIT_ROUTES` selects no route, the protected gate holds (`P0`), waits on the frozen exact head
+  (`P2`) or stops with proof (`P3`), as its case states; an author exclusion removes only that route. For
   non-protected work only, the ChatGPT controller is the recorded last-resort fallback (section 24.4).
 - Outside the council and never a lane, default, fallback or dependency: GPT-6 Astra
   (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`), Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`), Codex
@@ -55,8 +56,15 @@ Every audit and qualification reports, before any substantive work, the compact 
   decision acknowledging the residual limitation. Record `MODEL_ACTUAL=UNKNOWN`, `MODEL_SELECTION_CONFORMITY=PASS`,
   `RUNTIME_ELIGIBILITY=PASS_ATTESTED_SELECTION`, backend identity `UNPROVEN`. May stay `UNKNOWN`: `MODEL_ACTUAL`,
   `MODEL_EFFORT_ACTUAL` and optional telemetry. Never report the selected identity as the actual one.
-- A named `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` stage: its row's proof except exactly the fields the admission names
-  (`RUNTIME_ELIGIBILITY=PASS_CANDIDATE_SPECIFIC_ADMISSION`, the gap disclosed); it expires with that stage.
+- A named `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` stage (§24.12 external limited-assurance case, never `PATH_A` or
+  `PATH_B`): the attributable decision for this exact candidate, stage and head; a direct session-bound human
+  selection of the exact model before substantive work; a supported host and mode; the literal effort (`Ultra` when
+  protected); this session fresh, READ_ONLY and without authorship; every material author resolved on `PATH_A` and
+  none your selected model; exact-head binding; the complete scope; and the controller's admission decision recording
+  the gap. Record `MODEL_SELECTION_CONFORMITY=PASS`, `RUNTIME_ELIGIBILITY=PASS_CANDIDATE_SPECIFIC_ADMISSION` and
+  backend separation `UNPROVEN`. May stay `UNKNOWN`: only the telemetry the decision names, `MODEL_EFFORT_ACTUAL` and
+  optional telemetry. It expires with that stage and never waives a known mismatch, disabled thinking, a prohibited
+  fallback, an unresolved author, failed independence, an authority failure or a security contradiction.
 
 Every other runtime fact stops before audit and delivers no verdict — a known mismatch, thinking `DISABLED` or
 `UNKNOWN` outside the row's allowance, a known prohibited fallback, an unresolved material author, failed
@@ -102,7 +110,9 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
   covers every implementing, repairing or continuing writer on any host, its delegates, ChatGPT Work and directly
   reused controller or Dot text. Audit only on your path's row: on `PATH_A`, every author resolved and your
   `MODEL_ACTUAL` none of them; on `PATH_B`, every author resolved on `PATH_A`, the attested selected model none of
-  them and this session fresh, READ_ONLY and without authorship, with the residual limitation recorded. An author
+  them and this session fresh, READ_ONLY and without authorship, with the residual limitation recorded; on a
+  candidate-specific admission, as on `PATH_B` with the directly selected model, the named `UNKNOWN` telemetry and
+  backend separation `UNPROVEN` recorded. An author
   `UNRESOLVED` holds the audit; an author with your model id makes it `SELF_AUDIT_ONLY_NOT_INDEPENDENT`. Judge every
   writer's code to the same standard, with no credit for its route.
 - `COMPLETE_BLOCKER_COLLECTION`: return the COMPLETE current material P1/P2 set of the declared semantic contract

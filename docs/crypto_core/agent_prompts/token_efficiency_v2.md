@@ -9,8 +9,8 @@ proof come from §§24.3 and 24.12. Use the shared template in `docs/crypto_core
 
 `LANE:PRECHECK-STD(entry_kind=<kind>, expect=<state>)` - prove repo, expected HEAD, open PR count and the start
 state of the §24.5 `WRITER_ENTRY_DECISION` kind: `FIRST_START` clean main at the expected SHA with the branch absent;
-`AUTHORIZED_CONTINUATION` exactly the transferred state; `SAME_EXECUTION_RESUMES` exactly the execution's own preserved
-state; `REPAIR` the candidate's exact clean head with its draft PR. Stop on any other state, head mismatch, open-PR
+`AUTHORIZED_CONTINUATION` exactly the state of a completed ownership transfer, pending operations resolved;
+`SAME_EXECUTION_RESUMES` exactly the execution's own preserved state, re-proven visibly; `REPAIR` the candidate's exact clean head with its draft PR. Stop on any other state, head mismatch, open-PR
 conflict, or unavailable GitHub proof.
 
 `LANE:VALIDATE-STD(files=<paths>)` - one command at a time: scoped Ruff/format where code exists, targeted
@@ -65,8 +65,8 @@ push, force push, squash/rebase, self-approval, blind retry, or opportunistic ad
 
 ## 3. Executor handoff
 
-Name the local checkout and exact head/tree, changed paths, validation results, scoped commit and publication
-result. Include the runtime and setup fields, the entry kind and case, inherited blockers, the controller-pinned
+Name the local checkout and exact head/tree, changed paths, validation results, the scoped commit (none for an
+administrative publication recovery) and the publication result. Include the runtime and setup fields, the entry kind and case, inherited blockers, the controller-pinned
 actual cumulative specialist execution count and next action required by §24.6. Refer to the controller's exact-head remote evidence when available. Pending remote checks stay pending.
 
 ## 4. Research lanes (controller-orchestrated; read-only)

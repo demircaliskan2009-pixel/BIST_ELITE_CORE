@@ -66,7 +66,8 @@ Each role is routable only in the assignment state that section 24.7 `ROLE_ASSIG
 - **ChatGPT Work** — substantial multi-step execution when a cloud browser/computer, many files, apps or
   evidence collection materially help. Never governance authority.
 - **Dot** — `PERSISTENT_INTELLIGENCE`: optional advisory context, evidence preparation, routine research and bounded
-  read-only monitoring (section 24.9). Never an auditor, a mandatory dependency, a mutator or an authority.
+  read-only monitoring (section 24.9); higher-risk transmission, new connections and higher-risk delegation need a
+  separate specific grant. Never an auditor, a mandatory dependency, a mutator or an authority.
 - **Deep Research** — load-bearing external research when section 24.9 `RESEARCH_SUFFICIENCY_DECISION` requires it;
   read-only and advisory.
 
@@ -82,7 +83,8 @@ lane is never an automatic fallback. Protected audits follow section 24.3 `PROTE
 Every serious routed task reports the compact section 24.12 runtime block (`RUNTIME_ADMISSION_POLICY`) plus
 `SETUP_REQUESTED` / `SETUP_ACTUAL` / `SETUP_FILES_READ` / `SETUP_GAPS`. Runtime admission fails closed: each role
 proves, and may leave `UNKNOWN`, exactly what its row of section 24.12 `RUNTIME_ASSURANCE_TABLE` states — writers and
-the `SECONDARY_AUDITOR` only on `PATH_A`, the Sol auditor on `PATH_A` or an expressly authorized `PATH_B` — and a
+the `SECONDARY_AUDITOR` only on `PATH_A`, the Sol auditor on `PATH_A`, an expressly authorized `PATH_B` or, for one
+named stage, the limited-assurance `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` — and a
 selected identity is never reported as the actual one. A known mismatch, disabled required thinking, a field
 `UNKNOWN` that the role's row does not allow, a known prohibited fallback, failed independence, an unsupported
 selection or a material contradiction stops. Effort is
@@ -107,8 +109,8 @@ verification.
 - Every candidate gets one exhaustive independent audit that returns the COMPLETE current material P1/P2 set in one
   pass (`COMPLETE_BLOCKER_COLLECTION`, section 24.4) on an eligible auditor route, with independence decided before
   availability against the candidate's material author set (section 24.4 `INDEPENDENCE_ASSURANCE`; an unresolved
-  author holds the audit). Protected and control-plane work use only `PROTECTED_AUDIT_ROUTES` and otherwise wait on
-  the frozen exact head. For non-protected work only, a recorded section 24.4 fallback by the controller is the last
+  author holds the audit). Protected and control-plane work use only `PROTECTED_AUDIT_ROUTES` and otherwise hold, wait
+  on the frozen exact head or stop with proof, as its case states. For non-protected work only, a recorded section 24.4 fallback by the controller is the last
   resort. With no independent eligible reviewer, stop with proof.
 - `SOL_AUDIT_USAGE_EFFICIENCY_V1` (section 24.4): audit allowance buys independent judgment only. The controller
   supplies a compact preflight packet and does the status and CI polling; the auditor re-proves its exact head once,
@@ -120,17 +122,22 @@ verification.
   material relevance on a supported path inside the declared contract; theoretical hardening reachable only
   through bypassed construction, private-helper misuse or impossible states is P3; materiality never downgrades a
   supported-path defect; P3 never blocks merge.
-- Repair (section 24.8): one consolidated repair by default — the complete valid blocker inventory (material P1/P2
-  and any independently confirmed `CI_GATE_BLOCKER`), by root cause — then, once required CI on the repaired head is
+- Repair (section 24.8 `REPAIR_PATH_DECISION`, which consumes the lifecycle state): a valid complete first audit with
+  material P1/P2, or a valid `REPAIR_ONLY` first audit with a confirmed `CI_GATE_BLOCKER`, admits one consolidated
+  repair — the complete valid blocker inventory (material P1/P2 and any independently confirmed `CI_GATE_BLOCKER`),
+  by root cause — then, once required CI on the repaired head is
   terminal green, one whole-contract re-audit. A terminal candidate-caused required-check failure may admit only the
   FIRST audit, in whole-contract `REPAIR_ONLY` mode, which never accepts (`PRE_AUDIT_CI_FAILURE_RESOLUTION_V1`).
   Material P1/P2 left after a re-audit goes to `REPAIR_PATH_DECISION`: `FIXED_POINT_STOP` by default; a further
   repair and re-audit only under an applicable exact-candidate `ADDITIONAL_REPAIR_AND_REAUDIT` grant; otherwise
   `ROOT_CAUSE_ESCAPE` or `ADMINISTRATIVE_CLOSURE`. P3 never triggers it.
-- Writer entry and publication (section 24.5 `WRITER_ENTRY_DECISION`, `PUBLICATION_DECISION`): the controller names
-  the entry kind. An administrative publication recovery only completes the missing push or draft PR of an ended
-  writer's validated commit and ends there; a substantive stage performs only the actions its proven state still
-  needs, opening the candidate's one draft PR while none exists and otherwise updating it.
+- Writer entry and publication (section 24.5 `WRITER_ENTRY_DECISION`, `PUBLICATION_DECISION`): the controller derives
+  the entry kind from the actual remaining work and names it. An ended writer's validated commit with only
+  publication left goes to the administrative publication recovery, which completes only the missing push and draft
+  PR (`P0`), the draft PR (`P1`) or nothing (`P2`) and ends there; actual remaining construction is a substantive
+  stage — a transferred continuation after the controller's complete ownership transfer, or the same execution
+  resuming with its own visible re-proof — that performs only the actions its proven state still needs, opening the
+  candidate's one draft PR while none exists and otherwise updating it.
 - `ROOT_CAUSE_ESCAPE`: a later attempt needs a new explicit ChatGPT controller `TASK_INTENT=ARCHITECTURE`
   decision that inherits blocker identity, changes the architecture or boundary, and starts from accepted
   main. There is no automatic replacement chain. A blocker keeps its identity across rewording, renames,
@@ -141,7 +148,8 @@ verification.
 - `SETUP_FREEZE` (section 24.14): an amendment never governs its own introduction — its introducing change is
   accepted under the plane of its base and binds only later stages after its section 24.14 transition (for
   `CRYPTO_CORE_RESILIENT_DUAL_ROUTE_V1`, the `ADOPTION_SEQUENCE`). `SETUP_STATUS=CLOSED_FROZEN` is derived from live
-  evidence under `SETUP_CLOSURE_DECISION`, host setup verification included; the setup then reopens only for a real
+  evidence under `SETUP_CLOSURE_DECISION` — every mandatory obligation discharged, host setup verification included,
+  and each requested secondary-auditor scope effective or explicitly deferred; the setup then reopens only for a real
   safety defect, broken continuity, a material capability change, or measured repeated-work reduction, and the
   default next action is product work.
 
