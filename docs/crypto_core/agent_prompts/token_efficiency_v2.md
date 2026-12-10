@@ -7,18 +7,35 @@ proof come from §§24.3 and 24.12. Use the shared template in `docs/crypto_core
 
 `LANE:ENV-STD` - set noninteractive pager/color variables.
 
-`LANE:PRECHECK-STD(expect_main_at=<sha>)` - prove repo, clean main, expected HEAD, and open PR count. Stop
-on dirty state, head mismatch, open-PR conflict, or unavailable GitHub proof.
+`LANE:PRECHECK-STD(entry_case=<case>, remaining=<class>, expect=<state>)` - prove repo, expected HEAD, open PR count,
+settled operations (§24.5 `OPERATION_DISPOSITION`) and the state of the §24.5 `WRITER_ENTRY_DECISION` case with its
+`REMAINING_WORK` class: `FIRST_START` a clean checkout at the expected SHA, the branch absent or created there with no
+commit of its own; `AUTHORIZED_CONTINUATION` exactly the state of a completed ownership transfer, construction,
+validation or commit left; `SAME_EXECUTION_RESUMES` exactly the execution's own preserved state and operations,
+re-proven visibly, any remaining class, publication included; `REPAIR` the candidate's exact clean head with its draft
+PR. Stop on any other state, a pending or unknown operation, head mismatch, open-PR conflict, or unavailable GitHub
+proof.
 
-`LANE:VALIDATE-STD(files=<paths>)` - one command at a time: scoped Ruff/format where code exists, targeted
-validation, logged full suite when required, `git diff --check`, exact changed-file proof.
+`LANE:VALIDATE-STD(files=<paths>)` - one command at a time on the §24.5 `VALIDATION_LADDER_DECISION` case of the exact
+changed scope, implementation and repair alike: executable scope — scoped Ruff/format, targeted validation, logged
+full suite when required, `git diff --check`, exact changed-file proof; Markdown-only scope — `git diff --check`, `git
+diff --cached --check`, staged tree equals committed tree, applicable existing setup checks, reference and semantic
+checks, the product ladder `N/A`.
 
-`LANE:PR-STD(branch=<feature|chore path>, title=<title>)` - exact scope gate, scoped add, commit/push, one
-PR and exact-head handoff. The controller gathers CI and thread snapshots.
+`LANE:PR-STD(branch=<feature|chore path>, title=<title>)` - exact scope gate, scoped add, commit, normal push, the
+publication §24.5 `PUBLICATION_DECISION` admits (`gh pr create --draft` while the candidate has no PR, otherwise the
+push updates its draft PR) and exact-head handoff. The controller gathers CI and thread snapshots.
 
-`LANE:HANDOFF-STD` - end with an `AGENT_OS_HANDOFF_V1` packet: result, actual model, setup fields, state
-proof, files, validation, PR/check/thread state, audit class, blockers, exactly one next safe action;
-failure tails only.
+`LANE:ADMIN-PUBLICATION-RECOVERY(commit=<sha>, branch=<branch>)` - §24.5 `ADMINISTRATIVE_PUBLICATION_RECOVERY`, a
+terminal lane with no construction and no specialist slot: with every operation settled, prove exactly one case
+against the ended execution's validated commit — `P0_COMMITTED_UNPUSHED` normal push, then the candidate's one draft
+PR when it has none; `P1_PUSHED_NO_DRAFT` the draft PR; `P2_ALREADY_PUBLISHED` nothing; `PX_MISMATCH_OR_DISPUTE` stop
+— then `LANE:HANDOFF-STD`.
+
+`LANE:HANDOFF-STD` - end with an `AGENT_OS_HANDOFF_V1` packet: result, actual model, setup fields, state proof, the
+writer entry case and remaining work, operation dispositions, files, validation, PR/check/thread state, audit class,
+blockers, the controller-pinned actual cumulative specialist execution count, exactly one next safe action; failure
+tails only.
 
 ## 2. Controller procedures
 
@@ -27,7 +44,7 @@ evidence; never memory; output pinned state for downstream packets.
 
 `LANE:CONTROLLER_DESIGN_SYNTHESIS` - map surfaces/symbols/contracts from pinned evidence; define invariants,
 fail-closed matrix, raise-vs-REJECTED boundaries, allowed files, negative-path tests, validation ladder,
-stops; emit one bounded PR contract; decide whether Deep Research is required. No implementation.
+stops; emit one bounded PR contract; decide the §24.9 `RESEARCH_SUFFICIENCY_DECISION` case. No implementation.
 
 `LANE:CONTROLLER_TO_IMPLEMENTER` - issue the implementation packet: pinned state, exact read set, symbol
 map, exact allowed files, invariants, forbidden surfaces, protected-risk class, exact tests, validation
@@ -54,11 +71,16 @@ push, force push, squash/rebase, self-approval, blind retry, or opportunistic ad
 
 ## 3. Executor handoff
 
-Name the local checkout and exact head/tree, changed paths, validation results, scoped commit and publication
-result. Include the runtime and setup fields, inherited blockers, specialist count and next action required by
-§24.6. Refer to the controller's exact-head remote evidence when available. Pending remote checks stay pending.
+Name the local checkout and exact head/tree, changed paths, validation results, the scoped commit (none for an
+administrative publication recovery) and the publication result. Include the runtime and setup fields, the entry case
+and remaining work, operation dispositions, the ladder case, inherited blockers, the controller-pinned actual
+cumulative specialist execution count and next action required by §24.6. Refer to the controller's exact-head remote
+evidence when available. Pending remote checks stay pending.
 
 ## 4. Research lanes (controller-orchestrated; read-only)
+
+Each lane runs only when the controller's §24.9 `RESEARCH_SUFFICIENCY_DECISION` returns `ROUTINE_RESEARCH` or
+`DEEP_RESEARCH_REQUIRED`; sufficient verified current evidence is reused (`REUSE_EXISTING_EVIDENCE`).
 
 `LANE:DEEP_RESEARCH_FACT_CHECK` - XR_FACT_CHECK: one narrow current external question; official/primary
 sources first; retrieval date + source version; unresolved facts stay UNKNOWN; no implementation.
@@ -68,10 +90,11 @@ Freqtrade / NautilusTrader / QuantConnect LEAN / credible institutional systems 
 evidence (never stars/marketing); architectural intent vs implemented proof; bounded repo-relevant
 recommendations; no blind copy; license/IP respected.
 
-`LANE:DEEP_RESEARCH_PHASE_GATE` - XR_PHASE_GATE_REVIEW: mandatory before material phase transitions with
+`LANE:DEEP_RESEARCH_PHASE_GATE` - XR_PHASE_GATE_REVIEW: for a material phase transition with load-bearing
 external/current assumptions (paper-DONE claims, machine-time, first connector/readiness, Deribit,
-shadow/live, custody/security/regulatory, resilience); also after major phase bundles, before roadmap
-changes on external assumptions, on stale prior evidence.
+shadow/live, custody/security/regulatory, resilience), a roadmap change on external assumptions or a major phase
+bundle, whenever the evidence in hand is insufficient under §24.9 (missing, stale for its fact class, conflicting or
+carrying a load-bearing `UNKNOWN`).
 
 `LANE:DEEP_RESEARCH_OVERENGINEERING` - XR_OVERENGINEERING_AUDIT: artifact proliferation vs end-to-end
 wiring; duplicates/unused modules/excess governance layers; freeze/consolidate/integrate recommendations;
