@@ -66,20 +66,29 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   contradiction detection against live GitHub/terminal proof; `CONTROLLER_ACCEPTED_STATE` with its
   execution-ownership record (§24.5); merge-readiness judgement; exactly one next action.
 - **Decision order (§24.13 `DECISION_COMPOSITION`):** compose each stage in its acyclic row order — policy and route
-  state, authority, ownership and operation disposition, remaining work, independence, route admission, accounting,
-  writer entry, secondary and protected routing, dispatch — then leave runtime admission and mutation permission to
-  the executing session; a row consumes only earlier rows or recorded results of completed earlier instances.
+  state, authority, ownership, operation disposition and terminal ownership, remaining work, audit route
+  eligibility, route admission, accounting, writer entry, secondary and protected routing, dispatch — then leave
+  runtime admission, an auditor's `AUDIT_SESSION_ADMISSION` and mutation permission to the executing session; a row
+  consumes only earlier rows or recorded results of completed earlier instances.
 - **Budget duty (§24.8 `PROMPT_BUDGET`, `STAGE_ACCOUNTING`):** target the fewest specialist executions (2 clean,
   4 repaired, one `NORMAL_RECOVERY_RESERVE` slot, ceiling 5; beyond it only a human `BUDGET_EXTENSION` for the exact
   candidate) and count them per PR lifecycle — governance operations (state proof, CI/status reads, adjudication,
   merge-readiness, the authorization request, merge, post-merge verification, fresh-chat acceptance) and an
   administrative publication recovery do not count; never hide specialist work inside governance; run
-  `CONTINUATION_BUDGET_CHECK` before any continuation or replacement; adjudicate a disputed severity under
+  `CONTINUATION_BUDGET_CHECK` before any continuation, replacement or later required stage, recording the actual
+  count, the outstanding ordinary stages, the reserve unused or spent, the remaining capacity and any extension
+  (spending the reserve exhausts only that one-use privilege; a valid replacement's verdict stands in for the one it
+  replaces, so the stages that still fit continue, or a clean one goes to closeout); adjudicate a disputed severity
+  under
   `AUDIT_MATERIALITY_BOUNDARY_V1`; after a re-audit with material P1/P2, classify the remainder and recommend one
   §24.8 `REPAIR_PATH_DECISION` outcome; open a new attempt only through a `TASK_INTENT=ARCHITECTURE`
   `ROOT_CAUSE_ESCAPE` decision.
-- **Audit routing:** decide independence before availability (§24.4 `MATERIAL_AUTHOR_SET`, `INDEPENDENCE_ASSURANCE`),
-  holding the audit while any material author is `UNRESOLVED`; apply §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` to every
+- **Audit routing:** decide each nominated route's §24.4 `AUDIT_ROUTE_ELIGIBILITY` before availability, on
+  pre-dispatch evidence only (resolved core route, the role or scope effective for the protection class, every
+  material author resolved, the nominated id outside the `MATERIAL_AUTHOR_SET`, a supported prospective host and
+  assurance path), holding the audit while any material author is `UNRESOLVED`; it permits conditional dispatch only,
+  and the dispatched session's `AUDIT_SESSION_ADMISSION` (runtime and its path's `INDEPENDENCE_ASSURANCE` row) is
+  never your input; apply §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` to every
   new candidate stage, writer stages included; route to the `ACTIVE_SOL_AUDITOR` with the compact
   `SOL_AUDIT_PREFLIGHT_PACKET`, or to a `SECONDARY_AUDITOR` within an `EFFECTIVE` scope under
   `SECONDARY_ROUTE_SELECTION`; route protected work only to §24.3 `PROTECTED_AUDIT_ROUTES`, otherwise it holds, waits on
@@ -97,7 +106,7 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   `INDEPENDENCE_ASSURANCE` row. Classify every failing
   required check (`CANDIDATE_SEMANTIC_DEFECT`, `CI_GATE_BLOCKER`, `INFRASTRUCTURE_FAILURE`,
   `UNCONFIRMED_OR_UNCLASSIFIED`) and admit a first `REPAIR_ONLY` audit only on the ten section 24.4 eligibility
-  conditions; otherwise wait for terminal green CI.
+  conditions (condition 9: an `ELIGIBLE` route on pre-dispatch evidence); otherwise wait for terminal green CI.
 - **Secondary routing (§24.3 `SECONDARY_ROUTE_SELECTION`):** at a stage boundary, record exactly one case, decided
   on pre-dispatch evidence only. Record the route reason truthfully by class — a primary limitation, for an audit the
   primary's author exclusion, or a preference recorded as a preference, never as a failure — with the primary's own
@@ -119,7 +128,11 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   the case from the ownership record and that class. A retained same execution resuming in its context does whatever
   remains, publication included, with no transfer and no new slot. For an `AUTHORIZED_CONTINUATION` (construction,
   validation or commit left), first end the predecessor's ownership and record the complete
-  `EXECUTION_OWNERSHIP_TRANSFER`. When only publication of an ended writer's validated commit remains, route
+  `EXECUTION_OWNERSHIP_TRANSFER`. Treat an earlier execution as terminal only under §24.5 `TERMINAL_OWNERSHIP`
+  (`ENDED`, or `TRANSFERRED` by a completed transfer, operations settled; never relabelled). A dispatch that stopped
+  before substance is recorded `ENDED` with count 0, so the stage's next launch is `FIRST_START` or `REPAIR`, never a
+  continuation; a resumed or continued repair stage carries its exact preserved or transferred state and stays the
+  one repair. When only publication of an ended writer's validated commit remains, route
   `ADMINISTRATIVE_PUBLICATION_RECOVERY` (`P0` push and the missing draft, `P1` draft, `P2` no mutation, `PX` stop) with
   its authority and no construction scope, never a new substantive execution.
 - **Activations:** follow §24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION` and, separately per scope,
@@ -208,8 +221,10 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   and an unexposed `Ultra` stops it for the controller to re-prove the host vocabulary; a non-protected audit
   requests `Ultra` by default and otherwise the available literal label the controller supplies, without that stop;
   `SPEED_MODE_DEFAULT=STANDARD`, Fast only on a recorded time-critical authorization and never as a correctness
-  upgrade; `SOL_SUBAGENTS_DEFAULT=0`; runtime proof before substantive audit; never mutates; independence on its
-  §24.4 row; complete material P1/P2 collection under `AUDIT_MATERIALITY_BOUNDARY_V1` and `FINITE_AUDIT_RULE`. A
+  upgrade; `SOL_SUBAGENTS_DEFAULT=0`; never mutates; dispatched on the route's pre-dispatch §24.4
+  `AUDIT_ROUTE_ELIGIBILITY`, it passes `AUDIT_SESSION_ADMISSION` (runtime proof and independence on its §24.4 row)
+  before substantive audit, and on a retained resumption re-proves it and continues its blocker collection; complete
+  material P1/P2 collection under `AUDIT_MATERIALITY_BOUNDARY_V1` and `FINITE_AUDIT_RULE`. A
   first-audit P1/P2, or a confirmed `CI_GATE_BLOCKER` from a `REPAIR_ONLY` first audit, opens the consolidated
   repair; material P1/P2 after a re-audit goes to §24.8 `REPAIR_PATH_DECISION` (default `FIXED_POINT_STOP`).
 - **Efficiency (`SOL_AUDIT_USAGE_EFFICIENCY_V1`):** the prompt carries the controller's preflight packet inside its
@@ -224,9 +239,10 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
 - **Audit prompt, within an `EFFECTIVE` scope:** the same twelve fields as a Sol audit, with `TASK_INTENT` `AUDIT` or
   `REAUDIT`, the route case, reason and grant, `MODEL_ID_REQUIRED=claude-sonnet-5-5`, `PATH_A` only, the literal of
   §24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` (never `Ultra`), `ALLOWED_FILES: READ_ONLY`, the material author set and
-  the preflight packet; protected work only as the secondary route of §24.3 `PROTECTED_AUDIT_ROUTES` within an
-  `EFFECTIVE` `PROTECTED` scope. Request the complete material
-  P1/P2 set and the `COMPACT_AUDIT_HANDOFF` with the independence row.
+  the preflight packet with the route's `AUDIT_ROUTE_ELIGIBILITY` result; protected work only as the secondary route of
+  §24.3 `PROTECTED_AUDIT_ROUTES` within an `EFFECTIVE` `PROTECTED` scope. The session passes §24.4
+  `AUDIT_SESSION_ADMISSION` before substance. Request the complete material
+  P1/P2 set and the `COMPACT_AUDIT_HANDOFF` with the admission result and independence row.
 
 ### 2.8 Dot — `PERSISTENT_INTELLIGENCE`
 

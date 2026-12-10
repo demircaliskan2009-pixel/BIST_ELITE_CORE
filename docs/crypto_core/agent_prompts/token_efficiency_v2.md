@@ -9,11 +9,14 @@ proof come from §§24.3 and 24.12. Use the shared template in `docs/crypto_core
 
 `LANE:PRECHECK-STD(entry_case=<case>, remaining=<class>, expect=<state>)` - prove repo, expected HEAD, open PR count,
 settled operations (§24.5 `OPERATION_DISPOSITION`) and the state of the §24.5 `WRITER_ENTRY_DECISION` case with its
-`REMAINING_WORK` class: `FIRST_START` a clean checkout at the expected SHA, the branch absent or created there with no
-commit of its own; `AUTHORIZED_CONTINUATION` exactly the state of a completed ownership transfer, construction,
-validation or commit left; `SAME_EXECUTION_RESUMES` exactly the execution's own preserved state and operations,
-re-proven visibly, any remaining class, publication included; `REPAIR` the candidate's exact clean head with its draft
-PR. Stop on any other state, a pending or unknown operation, head mismatch, open-PR conflict, or unavailable GitHub
+`REMAINING_WORK` class: `FIRST_START` no substantive execution of the stage yet (a pre-substance stop counts 0) and a
+clean checkout at the expected SHA, the branch absent or created there with no commit of its own;
+`AUTHORIZED_CONTINUATION` exactly the state of a completed ownership transfer, construction, validation or commit
+left; `SAME_EXECUTION_RESUMES` exactly the execution's own preserved state and operations, re-proven visibly, any
+remaining class, publication included (for a repair stage, its exact authorized diff, validation or publication, the
+same repair); `REPAIR` every earlier execution terminal (§24.5 `TERMINAL_OWNERSHIP`) and the candidate's exact clean
+audited head with its draft PR. Stop on any other state, a pending or unknown operation, head mismatch, open-PR
+conflict, or unavailable GitHub
 proof.
 
 `LANE:VALIDATE-STD(files=<paths>)` - one command at a time on the §24.5 `VALIDATION_LADDER_DECISION` case of the exact

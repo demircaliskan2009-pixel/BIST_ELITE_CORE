@@ -92,7 +92,8 @@ unavailable-model quality.
 Each audit starts from the controller's serious prompt (`SERIOUS_PROMPT_COMPILER` and `PROMPT_COMPACTION_V1`,
 section 24.6) and its preflight packet: PR number, base SHA, head SHA, head tree when known, changed files,
 semantic boundary, required-check snapshot, review-thread snapshot, known P1/P2 identities, the candidate's material
-author set, after adoption the resolved route state and its record origin (section 24.7) and, for a re-audit, the old
+author set, after adoption the resolved route state and its record origin (section 24.7), the route's pre-dispatch
+§24.4 `AUDIT_ROUTE_ELIGIBILITY` result (conditional dispatch only) and, for a re-audit, the old
 head and the previous audit's blocker identities. The packet travels inside the canonical prompt fields —
 state in `STATE_PIN`, the boundary in `SEMANTIC_BOUNDARY`, blocker identities in `BLOCKER_INVENTORY` — and the
 twelve top-level fields keep their canonical order. Re-prove the exact head, changed scope and required checks
@@ -108,9 +109,12 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
 
 - Full `GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1` standard: fresh context, exact pinned head, READ_ONLY, zero
   repository or GitHub mutation, ending in an AUDITOR_TO_CONTROLLER handoff.
-- Independence before availability (§24.4 `MATERIAL_AUTHOR_SET`, `INDEPENDENCE_ASSURANCE`): the material author set
-  covers every implementing, repairing or continuing writer on any host, its delegates, ChatGPT Work and directly
-  reused controller or Dot text. Audit only on your path's row: on `PATH_A`, every author resolved and your
+- Independence in two layers (§24.4 `MATERIAL_AUTHOR_SET`, `AUDIT_ROUTE_ELIGIBILITY`, `AUDIT_SESSION_ADMISSION`,
+  `INDEPENDENCE_ASSURANCE`): the material author set covers every implementing, repairing or continuing writer on any
+  host, its delegates, ChatGPT Work and directly reused controller or Dot text. The controller's pre-dispatch route
+  eligibility (every author resolved, the nominated id outside the set) permits conditional dispatch only. Before any
+  substantive work, pass `AUDIT_SESSION_ADMISSION` in this session: your runtime row, a fresh READ_ONLY context, no
+  contradiction, and your path's row on this session's own evidence: on `PATH_A`, every author resolved and your
   `MODEL_ACTUAL` none of them; on `PATH_B`, every author resolved on `PATH_A`, the attested selected model none of
   them and this session fresh, READ_ONLY and without authorship, with the residual limitation recorded; on a
   candidate-specific admission, as on `PATH_B` with the directly selected model, the named `UNKNOWN` telemetry and
@@ -120,7 +124,8 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
 - `COMPLETE_BLOCKER_COLLECTION`: return the COMPLETE current material P1/P2 set of the declared semantic contract
   in one pass — never stop at the first defect — each finding with exact file:line evidence and a concrete
   failure scenario. An incomplete collection is a procedurally invalid audit.
-- `REPAIR_ONLY` mode (section 24.4): first re-verify the controller's eligibility and classification yourself and
+- `REPAIR_ONLY` mode (section 24.4): after `AUDIT_SESSION_ADMISSION`, first re-verify the controller's eligibility
+  conditions 1–8 and classification yourself and
   reject them when unsupported; still audit the ENTIRE contract; return the complete P1/P2 inventory and, separately,
   `CI_GATE_BLOCKERS` (confirmed actionable CI-only problems with evidence and the correction each admits, no semantic
   severity). A genuine defect behind a failing check is the P1/P2 it is. Never `ACCEPT`, never declare merge
@@ -165,12 +170,16 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
 
 - READ_ONLY: no edits, commits, pushes, PRs, merges, thread resolution, workflow reruns or approvals.
 - Interruption or platform restriction (sections 24.6 and 24.8): stop, report only safely available status as
-  `INCOMPLETE`, never reconstruct withheld content or route around the restriction; an audit that cannot resume in
-  its retained context is incomplete, and the controller adjudicates any replacement.
+  `INCOMPLETE`, never reconstruct withheld content or route around the restriction. Resuming in the retained context
+  (same session, model, exact head and authority; §24.8 `OPERATIONAL_INTERRUPTION`), re-prove
+  `AUDIT_SESSION_ADMISSION` visibly and continue the incomplete blocker collection, with no writer entry,
+  `REMAINING_WORK`, checkout or publication state and no new slot; an audit that cannot resume in its retained
+  context is incomplete, and the controller adjudicates any replacement.
 - Use named files and targeted `rg`; no broad scan without a concrete material audit question.
 - Budget (§24.8 `PROMPT_BUDGET`, `STAGE_ACCOUNTING`): target 2 specialist executions clean and 4 repaired (writer and
   auditor symmetric; a stage routed under §24.3 `SECONDARY_ROUTE_SELECTION` takes the slot of the stage it replaces),
-  one recovery reserve, ceiling 5, beyond it only a granted `BUDGET_EXTENSION`; no audit fragmented across
+  one one-use recovery reserve (a valid replacement's verdict stands in for the one it replaces; the stages that
+  still fit continue), ceiling 5, beyond it only a granted `BUDGET_EXTENSION`; no audit fragmented across
   executions; controller governance (state proof, status and CI reads, the preflight packet, adjudication, merge
   closeout, post-merge verification) consumes none.
 
@@ -179,7 +188,8 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
 `VERDICT`, `AUDIT_MODE`, `RUNTIME_PROOF` (with `RUNTIME_ELIGIBILITY` and, for `PATH_B` or a candidate-specific
 admission, the residual limitation), `HEAD_SHA`, `HEAD_TREE`, `CI`, `P1_BLOCKERS`, `P2_BLOCKERS`, `CI_GATE_BLOCKERS`
 (`REPAIR_ONLY` only, else `N/A`), `P3_NOTES`, `COMPLETE_BLOCKER_COLLECTION_STATUS`, `MERGE_READINESS` and
-`NEXT_SAFE_ACTION`, with the auditing role (`PRIMARY_AUDITOR`) and its §24.4 independence row, the protected-trigger
+`NEXT_SAFE_ACTION`, with the auditing role (`PRIMARY_AUDITOR`), its §24.4 `AUDIT_SESSION_ADMISSION` result and
+independence row, the protected-trigger
 classification, the specialist prompt count, and the speed and usage telemetry. Detailed evidence only for a material
 P1/P2, an authority conflict, a runtime or procedural stop, or a novel trust-boundary adjudication. No full logs,
 successful-test narratives or unsupported state claims.

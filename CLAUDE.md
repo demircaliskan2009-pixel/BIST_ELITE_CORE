@@ -130,13 +130,17 @@ controller before mutation or substantive work, and an admissible one authorizes
 - Entry (section 24.5 `WRITER_ENTRY_DECISION`): the controller derives the case from the execution-ownership record,
   settled operations (`OPERATION_DISPOSITION`) and the `REMAINING_WORK` class and names it in `TASK_INTENT`. Re-prove
   that state locally before any mutation; any other state, or a pending or unknown operation, stops with proof:
-  - `FIRST_START` — a clean isolated checkout at the accepted base; construction remains.
+  - `FIRST_START` — no substantive execution of the stage yet (an earlier dispatch that stopped before substance
+    counts 0 and is terminal); a clean isolated checkout at the accepted base; construction remains.
   - `SAME_EXECUTION_RESUMES` — this execution's own preserved state in its retained context, re-proven visibly with
     runtime, ownership, authority and its own operations' dispositions; whatever work remains, publication included;
     no new slot and no transfer.
   - `AUTHORIZED_CONTINUATION` — exactly the state of a completed section 24.5 `EXECUTION_OWNERSHIP_TRANSFER`, every
     operation settled; construction, validation or commit remains.
-  - `REPAIR` — the candidate's exact clean head with its draft PR; the complete blocker inventory remains.
+  - `REPAIR` — every earlier execution terminal (section 24.5 `TERMINAL_OWNERSHIP`: `ENDED`, or `TRANSFERRED` by a
+    completed transfer, operations settled); the candidate's exact clean audited head with its draft PR; the complete
+    blocker inventory remains. A resumption or continuation of a repair stage continues that one repair from its
+    exact preserved or transferred state (authorized diff, tree-bound validation or publication), never a second one.
   - `ADMINISTRATIVE_PUBLICATION_RECOVERY` — an ended execution's validated commit, every operation settled; do only
     its case: `P0_COMMITTED_UNPUSHED` → normal push, then the candidate's one draft PR when it has none;
     `P1_PUSHED_NO_DRAFT` → the draft PR; `P2_ALREADY_PUBLISHED` → nothing; `PX_MISMATCH_OR_DISPUTE` →
@@ -177,12 +181,20 @@ controller before mutation or substantive work, and an admissible one authorizes
 
 ## Audit-only operating contract
 
-- After the runtime row and `COMMON_AUDITOR_ROUTE_ADMISSION`, decide independence on the `PATH_A` row of section 24.4
-  `INDEPENDENCE_ASSURANCE` before any substantive audit work; a failed row stops and delivers no verdict.
+- The controller's dispatch rests on `COMMON_AUDITOR_ROUTE_ADMISSION` and the route's pre-dispatch section 24.4
+  `AUDIT_ROUTE_ELIGIBILITY`, which permit conditional dispatch only. In session, pass section 24.4
+  `AUDIT_SESSION_ADMISSION` before any substantive audit work: the `PATH_A` runtime row, then the `PATH_A` row of
+  `INDEPENDENCE_ASSURANCE` on this session's own evidence, a fresh READ_ONLY context and no contradiction; a failure
+  stops before substance and delivers no verdict.
+- Resuming in the retained context (section 24.8 `OPERATIONAL_INTERRUPTION`): the same session, model, exact head
+  and authority re-prove that admission visibly, then continue the incomplete blocker collection; no writer entry,
+  `REMAINING_WORK`, checkout or publication state applies, and no new slot is consumed. A qualification resumes its
+  frozen subject the same way.
 - READ_ONLY throughout: zero repository or GitHub mutation.
 - Audit the whole declared contract under `GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1` with `COMPLETE_BLOCKER_COLLECTION`,
   `AUDIT_MATERIALITY_BOUNDARY_V1` and `FINITE_AUDIT_RULE`, reusing exact-head evidence under
   `SOL_AUDIT_USAGE_EFFICIENCY_V1`; a re-audit stays whole-contract and delta-aware.
 - Hand off with `COMPACT_AUDIT_HANDOFF` (section 24.6): the role `SECONDARY_AUDITOR` with its effective scope, the
-  independence row, the protected-trigger classification, the controller-pinned count and exactly one next safe
+  `AUDIT_SESSION_ADMISSION` result and independence row, the protected-trigger classification, the controller-pinned
+  count and exactly one next safe
   action.

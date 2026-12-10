@@ -57,11 +57,15 @@ or any state other than the named case's, stops with proof and consumes no slot.
   the draft PR; `P2_ALREADY_PUBLISHED` → nothing; `PX_MISMATCH_OR_DISPUTE` → `STOP_WITH_PROOF`. Then the handoff;
   nothing below applies.
 - `FIRST_START`, `AUTHORIZED_CONTINUATION`, `SAME_EXECUTION_RESUMES` or `REPAIR` — first the activation record below;
-  then prove the case's state (a clean isolated checkout at the accepted base, construction remaining; exactly the
-  state of a completed ownership transfer with every operation settled, construction, validation or commit remaining;
+  then prove the case's state (no substantive execution of the stage yet — an earlier dispatch that stopped before
+  substance counts 0 — and a clean isolated checkout at the accepted base, construction remaining; exactly the state
+  of a completed ownership transfer with every operation settled, construction, validation or commit remaining;
   exactly this execution's preserved state, re-proven visibly with its own operations before its next dependent
-  action, any remaining work including publication; the candidate's exact clean head with its draft PR), the sole
-  writer and the ability to finish the whole validation ladder, then do only the actions the remaining work needs.
+  action, any remaining work including publication; every earlier execution terminal under §24.5
+  `TERMINAL_OWNERSHIP` and the candidate's exact clean audited head with its draft PR), the sole writer and the
+  ability to finish the whole validation ladder, then do only the actions the remaining work needs. A resumed or
+  continued repair stage carries its exact authorized diff, tree-bound validation or publication and stays that one
+  repair.
 
 ## Activation record (section 24.3 `ACTIVATION_GATES`)
 
@@ -73,7 +77,9 @@ that case, and each A–G decision with its source and time. Gate G carries the 
 `ACTIVE_SOL_AUDITOR` id — and every implementing or repairing id, and for protected work the
 `ELIGIBLE_PROTECTED_ROUTE_SET` of §24.3 `PROTECTED_AUDIT_ROUTES` (the primary or an `EFFECTIVE` `PROTECTED` secondary
 scope, each outside the material author set); it passes only when an auditor route the protection class requires stays
-independent. A held route state fails G and nothing mutates, and neither A–F evidence nor a waiver compensates.
+`ELIGIBLE` under §24.4 `AUDIT_ROUTE_ELIGIBILITY` (pre-dispatch, on the nominated id; the later audit session's own
+admission is never a G input). A held route state fails G and nothing mutates, and neither A–F evidence nor a waiver
+compensates.
 Confirm D and E in this session before creating a branch or editing. An executor handoff cannot supply a missing
 controller decision.
 

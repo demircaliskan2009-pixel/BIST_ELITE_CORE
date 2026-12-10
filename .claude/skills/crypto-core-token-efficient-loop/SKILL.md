@@ -36,7 +36,11 @@ authority. Token saving is subordinate to correctness; no gate may be skipped to
      actions the remaining-work class still needs and never repeating a completed one. A continuation starts only from
      the controller's completed ownership transfer with every operation settled and has construction, validation or
      commit left; a resumption re-proves its own preserved state, runtime, authority and operations visibly before its
-     next dependent action and finishes whatever remains, publication included, without a transfer.
+     next dependent action and finishes whatever remains, publication included, without a transfer. `FIRST_START`
+     and `REPAIR` admit a stage whose earlier dispatch stopped before substance (count 0); `REPAIR` needs every
+     earlier execution terminal (§24.5 `TERMINAL_OWNERSHIP`: `ENDED`, or `TRANSFERRED` with operations settled) and
+     the clean audited head, while a resumed or continued repair carries its exact authorized diff, tree-bound
+     validation or publication and stays that one repair.
 4. Read the named set; use symbol search before full files; build one source surface map.
 5. Close the whole semantic boundary as the largest safe semantic closure (§24.8) inside the allowed files,
    preserving paper-only, fail-closed and digest-boundary rules. A `REPAIR` stage, admitted only by §24.8
@@ -73,7 +77,8 @@ authority. Token saving is subordinate to correctness; no gate may be skipped to
   `INACTIVE_UNAVAILABLE`. Work that needs no independence stays with the writer task or the controller and is never
   routed to an auditor (§24.4 `SOL_AUDIT_USAGE_EFFICIENCY_V1`).
 - Budget (§24.8 `PROMPT_BUDGET`, `STAGE_ACCOUNTING`): the fewest specialist executions — target 2 clean, 4 repaired,
-  one recovery reserve, ceiling 5, beyond it only a granted `BUDGET_EXTENSION`; controller governance consumes none.
+  one one-use recovery reserve (spending it never voids the stages that still fit), ceiling 5, beyond it only a
+  granted `BUDGET_EXTENSION`; controller governance consumes none.
   Material P1/P2 after a re-audit goes to §24.8 `REPAIR_PATH_DECISION` (default `FIXED_POINT_STOP`); P3 never blocks.
 - No Claude writer session satisfies an independent or protected audit.
 - `CONTROL_PLANE_CLAIM_MINIMIZATION` (§24.13): no new validator, registry, filesystem or host-discovery

@@ -161,12 +161,17 @@ further repair under an applicable exact-candidate `ADDITIONAL_REPAIR_AND_REAUDI
 Never for one finding at a time.
 
 ```text
-TASK_INTENT: REPAIR | ENTRY_CASE REPAIR | REPAIR_BASIS <first consolidated repair | ADDITIONAL_REPAIR_AND_REAUDIT
+TASK_INTENT: REPAIR | ENTRY_CASE <REPAIR | AUTHORIZED_CONTINUATION or SAME_EXECUTION_RESUMES of this repair stage> |
+  REMAINING_WORK <class> | REPAIR_BASIS <first consolidated repair | ADDITIONAL_REPAIR_AND_REAUDIT
   grant: actor, exact head, scope, BUDGET_EXTENSION>
 SEMANTIC_BOUNDARY: repair the complete set by root cause in one change on branch <branch> at head <sha>;
   the original contract is unchanged except for the defects; no opportunistic cleanup
-STATE_PIN: draft PR <n> OPEN; head <sha> == local == origin; clean; base <sha>; every earlier execution ENDED and
-  every operation SETTLED; current §24.5 approval source if applicable
+STATE_PIN: <REPAIR: draft PR <n> OPEN; audited head <sha> == local == origin; clean; base <sha>; every earlier
+  execution terminal under §24.5 TERMINAL_OWNERSHIP (ENDED, or TRANSFERRED by a completed transfer; none ACTIVE or
+  RESUMABLE) and every operation SETTLED |
+  AUTHORIZED_CONTINUATION or SAME_EXECUTION_RESUMES of this repair: the transferred or preserved state as in 3.1 —
+  the exact authorized repair diff, its tree-bound validation or its publication — continuing the same repair, never
+  a second one>; current §24.5 approval source if applicable
 MODEL_RUNTIME_PROOF: <as 3.1>
 ALLOWED_FILES: <exact files>; no new files unless named
 INVARIANTS: <as 3.1; the original contract's invariants are unchanged by the repair>

@@ -99,7 +99,8 @@ verification.
   authorization, a protected boundary that cannot be audited together, inability to validate the whole
   result, or a real context/correctness risk.
 - Budget (section 24.8 `PROMPT_BUDGET`, `STAGE_ACCOUNTING`): the fewest specialist executions — target **2** clean
-  and **4** repaired, one recovery reserve and the operational ceiling **5**; beyond it only a bounded human
+  and **4** repaired, one recovery reserve (a one-use privilege: spending it leaves the ordinary stages that still fit
+  the ceiling admissible, `CONTINUATION_BUDGET_CHECK`) and the operational ceiling **5**; beyond it only a bounded human
   `BUDGET_EXTENSION` for the exact candidate. A specialist execution is an implementation, independent audit, repair
   or whole-contract re-audit: a pre-substance stop counts 0, substantive work counts 1 whatever its result.
   Controller governance — state proof, CI/status reads, the audit preflight packet, evidence adjudication,
@@ -107,9 +108,12 @@ verification.
   and fresh-chat acceptance — consumes none, and specialist work never hides inside it. A stage routed under
   `SECONDARY_ROUTE_SELECTION` takes the slot of the stage it replaces; no model or provider change resets the count.
 - Every candidate gets one exhaustive independent audit that returns the COMPLETE current material P1/P2 set in one
-  pass (`COMPLETE_BLOCKER_COLLECTION`, section 24.4) on an eligible auditor route, with independence decided before
-  availability against the candidate's material author set (section 24.4 `INDEPENDENCE_ASSURANCE`; an unresolved
-  author holds the audit). Protected and control-plane work use only `PROTECTED_AUDIT_ROUTES` and otherwise hold, wait
+  pass (`COMPLETE_BLOCKER_COLLECTION`, section 24.4) on an eligible auditor route. The controller dispatches it only
+  on a pre-dispatch `AUDIT_ROUTE_ELIGIBILITY` decided before availability against the candidate's material author set
+  (an unresolved author holds the audit; a nominated id in the set is self-audit), and the dispatched session passes
+  `AUDIT_SESSION_ADMISSION` — its runtime row and path-specific `INDEPENDENCE_ASSURANCE` row — before any substantive
+  audit work; resuming in its retained context, it re-proves that admission and continues its blocker collection.
+  Protected and control-plane work use only `PROTECTED_AUDIT_ROUTES` and otherwise hold, wait
   on the frozen exact head or stop with proof, as its case states. For non-protected work only, a recorded section 24.4 fallback by the controller is the last
   resort. With no independent eligible reviewer, stop with proof.
 - `SOL_AUDIT_USAGE_EFFICIENCY_V1` (section 24.4): audit allowance buys independent judgment only. The controller
@@ -139,7 +143,11 @@ verification.
   complete ownership transfer; an ended writer's validated commit with only publication left goes to the
   administrative publication recovery, which completes only the missing push and draft PR (`P0`), the draft PR (`P1`)
   or nothing (`P2`) and ends there. Every case performs only the actions its proven state still needs, opening the
-  candidate's one draft PR while none exists and otherwise updating it.
+  candidate's one draft PR while none exists and otherwise updating it. An earlier execution is terminal only when
+  `ENDED`, or `TRANSFERRED` by a completed transfer, with its operations settled (`TERMINAL_OWNERSHIP`); a dispatch
+  that stopped before substance consumed nothing, so the stage's next launch enters by its own case (`FIRST_START` or
+  `REPAIR`); a resumption or continuation of a repair stage continues that one repair from its exact preserved or
+  transferred state.
 - `ROOT_CAUSE_ESCAPE`: a later attempt needs a new explicit ChatGPT controller `TASK_INTENT=ARCHITECTURE`
   decision that inherits blocker identity, changes the architecture or boundary, and starts from accepted
   main. There is no automatic replacement chain. A blocker keeps its identity across rewording, renames,
