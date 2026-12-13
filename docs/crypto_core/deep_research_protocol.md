@@ -20,16 +20,17 @@ The build is broad and mature; the dominant risks are **artifact proliferation v
 **PRD/roadmap drift**, and **stale external assumptions**. Deep Research is the high-leverage tool for
 current / external / high-stakes facts that are not provable from the repo, and — paired with the GitHub
 connector — for combined repo+external architecture review that keeps PR sequencing honest against a top-1
-external standard. It is never a substitute for local proof, Class-C Codex audit, the connector
+external standard. It is never a substitute for local proof, the protected Class-C audit, the connector
 source-of-truth gate, or explicit human merge authorization.
 
 ## 2. Controller orchestration (who runs research, and how)
 
 ChatGPT GPT-5.6 Thinking owns the research lifecycle end to end:
 
-1. **Trigger decision** — is research REQUIRED / RECOMMENDED / NOT_REQUIRED (section 5)? Executors (Claude/
-   Codex/Copilot) never run web research inside repo tasks; they emit `DEEP_RESEARCH_REQUIRED` with the
-   exact question and stop.
+1. **Sufficiency decision** — the controller decides the `agent_workflow.md` section 24.9
+   `RESEARCH_SUFFICIENCY_DECISION` case: `NOT_REQUIRED`, `REUSE_EXISTING_EVIDENCE`, `ROUTINE_RESEARCH` or
+   `DEEP_RESEARCH_REQUIRED` (section 5). Executors never run web research inside repo tasks; they return the exact
+   question and stop.
 2. **Packet construction** — every major run starts from a `CONTROLLER_TO_DEEP_RESEARCH` packet (section 6)
    with pinned repo evidence from the GitHub connector. Deep Research never infers repo state from memory.
 3. **Execution** — Deep Research runs in the selected XR submode (section 4), read-only, primary-source
@@ -52,7 +53,7 @@ research on backtest risk, safe execution, agentic trading.
 **Do NOT use Deep Research for (repo-native or controller-owned):** local repo state (git/`gh`/connector);
 PR state; CI polling; review threads; branch hygiene; Ruff/pytest failures; ordinary local implementation
 or repair; already-documented internal doctrine; internal deterministic module contracts with no external
-fact; replacing Class-C Codex audit, the connector final gate, tests/CI, or post-merge verification.
+fact; replacing the protected Class-C audit, the connector final gate, tests/CI, or post-merge verification.
 
 ## 4. XR submodes
 
@@ -67,13 +68,14 @@ fact; replacing Class-C Codex audit, the connector final gate, tests/CI, or post
   resilience, venue abstraction. Compare capabilities and evidence — never stars or marketing; distinguish
   architectural intent from implemented proof; compare against current official documentation; produce
   bounded repo-relevant recommendations; respect license/IP.
-- **`XR_PHASE_GATE_REVIEW`** — MANDATORY before material phase transitions involving external/current
-  assumptions: declaring paper-trading DONE; machine-time provenance when external time-source semantics
-  matter; first venue connector/readiness design; Deribit readiness; shadow-readiness; live-readiness; real
-  execution architecture; custody/security design; regulatory-sensitive design; production operational
-  resilience; any phase-completion claim dependent on current industry standards. Also triggered after a
-  major phase bundle is implemented, before roadmap changes based on external capability assumptions, when
-  prior external evidence may be stale, and when official exchange/framework behavior changes.
+- **`XR_PHASE_GATE_REVIEW`** — the controller applies the section 24.9 decision before material phase transitions
+  involving external/current assumptions, and this submode runs when it is `DEEP_RESEARCH_REQUIRED`: declaring
+  paper-trading DONE; machine-time provenance when external time-source semantics matter; first venue
+  connector/readiness design; Deribit readiness; shadow-readiness; live-readiness; real execution architecture;
+  custody/security design; regulatory-sensitive design; production operational resilience; any phase-completion
+  claim dependent on current industry standards. The decision is also applied after a major phase bundle is
+  implemented, before roadmap changes based on external capability assumptions, and when official exchange/framework
+  behavior changes; possibly stale evidence is judged under section 9.
 - **`XR_OVERENGINEERING_AUDIT`** — at milestone boundaries: artifact proliferation vs end-to-end wiring;
   duplicate validation contracts; unused modules; excessive governance layers; missing integration paths;
   freeze-new-artifacts / consolidate / delete decisions; whether the next PR should be integration rather
@@ -82,18 +84,21 @@ fact; replacing Class-C Codex audit, the connector final gate, tests/CI, or post
 
 ## 5. Trigger policy (event-triggered, never calendar-driven)
 
-**`DEEP_RESEARCH_REQUIRED`** when correctness depends on: current exchange or Deribit facts; fees / rate
+The cases are those of section 24.9 `RESEARCH_SUFFICIENCY_DECISION`; exactly one applies.
+
+**Load-bearing external facts** — correctness depends on: current exchange or Deribit facts; fees / rate
 limits / funding / margin / liquidation; current market microstructure; custody / security / regulation;
 current framework comparison; paper/live parity benchmarks; readiness / live / shadow gate standards;
 overengineering-vs-underbuilding external comparison; top-1 capability benchmarking; current model/tool
-behavior; externally sourced machine-time semantics.
+behavior; externally sourced machine-time semantics. `REUSE_EXISTING_EVIDENCE` when verified evidence answers the
+question under section 9; otherwise `DEEP_RESEARCH_REQUIRED`.
 
-**`DEEP_RESEARCH_RECOMMENDED`** at: major architecture phase start; major phase closeout; roadmap reorder;
-material connector/execution/risk design; every top-level readiness claim; after a substantial group of
-merged PRs where architecture drift is plausible; when artifact count grows without clear end-to-end
-capability gain.
+**Review points** — the controller applies the decision at: major architecture phase start; major phase closeout;
+roadmap reorder; material connector/execution/risk design; every top-level readiness claim; after a substantial
+group of merged PRs where architecture drift is plausible; when artifact count grows without clear end-to-end
+capability gain. A gap that is not load-bearing is `ROUTINE_RESEARCH` (Dot or controller, same evidence standard).
 
-**`DEEP_RESEARCH_NOT_REQUIRED`** for: local repo state; PR state; CI polling; review threads; branch
+**`NOT_REQUIRED`** for: local repo state; PR state; CI polling; review threads; branch
 hygiene; Ruff/pytest failures; ordinary local implementation; already-documented internal doctrine; direct
 deterministic module contracts needing no external facts; SM-5/SM-6 repo-internal semantics unless an
 external comparator/venue assumption appears.
@@ -170,16 +175,19 @@ only — the stricter safety rule wins.
 
 ## 9. Freshness and reuse
 
-A prior result may be reused only when: the exact question is materially unchanged; relevant repo state is
-unchanged or differences are accounted for; source versions are still current; the research date remains
-acceptable for the fact class; no official documentation update is known; no conflicting repo or external
-evidence appeared. Refresh immediately when: exchange/API docs changed; pricing/fees/rate limits changed;
-regulation/security guidance changed; framework architecture materially changed; the repo phase or design
-question changed; the prior report contains UNKNOWN on a load-bearing fact; a current external decision is
-being authorized. Output always states: research date; repo commit/PR head used; source versions/update
-dates where available; reusable findings; stale findings; UNKNOWN findings; exact refresh trigger.
+A prior verified result is reused (`REUSE_EXISTING_EVIDENCE`) when: the exact question is materially unchanged;
+relevant repo state is unchanged or differences are accounted for; source quality is adequate and source versions are
+still current; the research date remains acceptable for the fact class; no official documentation update is known; no
+conflicting repo or external evidence appeared. Reuse also holds when a current external decision is being
+authorized. Refresh when: exchange/API docs changed; pricing/fees/rate limits changed; regulation/security guidance
+changed; framework architecture materially changed; the design question materially changed; the prior report
+contains UNKNOWN on a load-bearing fact. Output always states: research date; repo commit/PR head used; source
+versions/update dates where available; reusable findings; stale findings; UNKNOWN findings; exact refresh trigger.
 
-## 10. Mandatory upcoming checkpoints (event-triggered; they authorize research only, never implementation)
+## 10. Upcoming checkpoints (event-triggered review points; they authorize research only, never implementation)
+
+At each checkpoint the controller applies section 24.9 `RESEARCH_SUFFICIENCY_DECISION`: sufficient verified current
+evidence is reused (`REUSE_EXISTING_EVIDENCE`), and the research named below runs only when the decision requires it.
 
 1. **After the Agent OS PR is independently audited, merged, and postverified:** top-1 external
    architecture + overengineering benchmark (`XR_ARCHITECTURE_BENCHMARK` + `XR_OVERENGINEERING_AUDIT`).
@@ -199,7 +207,7 @@ authorization through the normal Agent OS chain.
 
 Deep Research must never: mutate repo or GitHub state (no branch/file/commit/push/PR-open/PR-close/comment/
 review/thread-resolve/workflow-rerun/merge/auto-merge — even when the underlying work is authorized);
-justify skipping tests/CI/audit; replace the connector final gate, Class-C Codex audit, tests/CI, or local
+justify skipping tests/CI/audit; replace the connector final gate, the protected Class-C audit, tests/CI, or local
 post-merge verification; authorize live/private API/order routing or any forbidden surface; weaken a
 fail-closed gate; replace explicit per-PR merge authorization; produce broad PRD rewrites unless the
 controller explicitly asks; or claim readiness/live/order/capital authority. It may recommend a mutation
