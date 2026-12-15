@@ -74,15 +74,18 @@ with its evidence and the applicable grant, §24.5 `GRANT_APPLICABILITY`: actor,
 `R1_ROUTE_SECONDARY` case the controller derived from A, C, its D record, F and G before dispatch, gate B recording
 that case, and each A–G decision with its source and time. Gate G carries the stage's §24.7
 `COMMON_AUDITOR_ROUTE_ADMISSION` result — the verified route state, its record origin and the resolved
-`ACTIVE_SOL_AUDITOR` id — and every implementing or repairing id, and for protected work the
-`ELIGIBLE_PROTECTED_ROUTE_SET` of §24.3 `PROTECTED_AUDIT_ROUTES` (the primary or an `EFFECTIVE` `PROTECTED` secondary
-scope, each outside the material author set); it passes only when an auditor route the protection class requires stays
-structurally `ELIGIBLE` under §24.4 `AUDIT_ROUTE_ELIGIBILITY` (pre-dispatch, on the nominated id, this stage's executor
-counted as an author). G is independence only: the later audit stage's capability, availability, reason, grant,
-selection and session admission are never G inputs. A held route state fails G and nothing mutates, and neither A–F
-evidence nor a waiver compensates.
-Confirm D and E in this session before creating a branch or editing. An executor handoff cannot supply a missing
-controller decision.
+`ACTIVE_SOL_AUDITOR` id — the actual material authors and, labelled apart from them, the author projection that adds
+your nominated id (§24.4 `MATERIAL_AUTHOR_SET`), and one witness with its host, literal and path: an audit route that
+the protection class permits (for protected work a member of the `ELIGIBLE_PROTECTED_ROUTE_SET` of §24.3
+`PROTECTED_AUDIT_ROUTES`: the primary or an `EFFECTIVE` `PROTECTED` secondary scope) that is itself both structurally
+`ELIGIBLE` against that projection (§24.4 `AUDIT_ROUTE_ELIGIBILITY`) and technically `CAPABLE`
+(`AUDIT_ROUTE_CAPABILITY`). Without that witness G fails: an incapable, unproven or contradictory route, a scope not
+yet `EFFECTIVE`, the ordinary controller fallback or evidence combined from two routes never supplies it. The later
+audit stage's availability, reason, grant, selection and session admission are never G inputs, and G grants none of
+them. A held route state fails G and nothing mutates, and neither A–F evidence nor a waiver compensates.
+Confirm D and E in this session before creating a branch or editing. A known contradiction of the record — an actual
+id other than the nominated one, an author outside the projection, a lapsed authority or a lost witness — stops with
+proof before mutation (§24.5 `MUTATION_PERMISSION`). An executor handoff cannot supply a missing controller decision.
 
 ## Execution contract (sections 24.8 and 5)
 

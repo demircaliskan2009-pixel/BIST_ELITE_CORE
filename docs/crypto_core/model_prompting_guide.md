@@ -119,13 +119,16 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   `SECONDARY_WRITER` stage put the attributable §24.3 A–G decisions in `MODEL_RUNTIME_PROOF` in this order: A, the
   route reason with its evidence and the grant (an input of the decision, never its output); C; your D host record;
   F, why the named writer can finish this scope and validation; G, the verified route state, its origin and the
-  resolved `ACTIVE_SOL_AUDITOR` from §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION`, the cumulative authorship and, for
-  protected work, the structural `ELIGIBLE_PROTECTED_ROUTE_SET` of §24.3 `PROTECTED_AUDIT_ROUTES` (G fails while the
-  route is unresolved, whatever A–F or a waiver show); then derive the case from them, and B records
-  `R1_ROUTE_SECONDARY`. A missing grant gives `R2_NO_APPLICABLE_GRANT`, a held G `R3_SECONDARY_NOT_ROUTABLE`. Leave
-  executing-session D and E
-  confirmation to the writer before mutation (§24.5 `MUTATION_PERMISSION`); a failed confirmation returns the
-  unstarted stage to you as new evidence. A proven effort conflict proceeds only under §24.12
+  resolved `ACTIVE_SOL_AUDITOR` from §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION`, the actual material authors, the labelled
+  projection that adds the nominated executor id, and one witness with its host, literal and path: an audit route the
+  protection class permits (for protected work a member of the `ELIGIBLE_PROTECTED_ROUTE_SET` of §24.3
+  `PROTECTED_AUDIT_ROUTES`) that is itself both structurally `ELIGIBLE` against that projection and technically
+  `CAPABLE`. G fails without that witness or while the route is unresolved, whatever A–F or a waiver show; the later
+  audit stage's availability, grant and session admission are never its inputs. Then derive the case from them, and B
+  records `R1_ROUTE_SECONDARY`. A missing grant gives `R2_NO_APPLICABLE_GRANT`, a held or failed G
+  `R3_SECONDARY_NOT_ROUTABLE`. Leave executing-session D and E confirmation to the writer before mutation (§24.5
+  `MUTATION_PERMISSION`); a failed confirmation or a known contradiction of the A–G record returns the stage to you as
+  new evidence. A proven effort conflict proceeds only under §24.12
   `EFFORT_MISMATCH_WAIVER`: record the human waiver's binding and your sufficiency judgement with F before mutation;
   it never fills D or E.
 - **Writer entry (§24.5 `WRITER_ENTRY_DECISION`):** first prove `CANDIDATE_OPERATIONS_SETTLED` (§24.5

@@ -837,8 +837,9 @@ one eligibility Boolean:
   is unsuitable for the stage, or when the recorded human reasons contradict each other.
 - `ELIGIBLE_PROTECTED_ROUTE_SET` — the protected routes whose B is `ELIGIBLE`: structural independence only, decided
   before capability, availability, route reasons and grants. It is empty while A is unresolved; an `ORDINARY` scope
-  never enters it, and a self-audit exclusion removes only the excluded model's route. Gate G (below) consumes this
-  set, never a capability, an availability, a selected route or a session's admission.
+  never enters it, and a self-audit exclusion removes only the excluded model's route. Membership never proves that a
+  route can run: writer gate G (below) also needs the same member's C to be `CAPABLE`. Neither the set nor gate G
+  consumes an availability, a selected route or a session's admission.
 - G · post-dispatch: the selected session's 24.4 `AUDIT_SESSION_ADMISSION` (its 24.12 runtime row and its path's
   `INDEPENDENCE_ASSURANCE` row) precedes substantive work; a failed admission stops before substance with no slot and
   returns the unstarted stage here as recorded evidence for a new instance.
@@ -952,14 +953,14 @@ boundary. Record the decision in the existing prompt fields (24.6).
    another.
 5. For implementation or repair, apply `SECONDARY_ROUTE_SELECTION` on its pre-dispatch evidence; unknown primary
    availability goes back to the controller.
-6. Match the entire stage to an adopted role. Check its dependencies, trust boundaries, host, validation
-   access, known quota/context constraints and separate eligible auditor against A–G as applicable. A bounded
-   edit still has to pass the complete validation ladder for its scope. A known shortfall blocks dispatch.
-   Among equally qualified, authorized choices within the same routing priority, prefer the one with better
-   observed usage per independently accepted comparable contract, including interruptions, repairs and
-   re-audits. Keep API price, subscription allowance, credits and observed usage separate. With no comparable
-   evidence, retain the accepted priority and record usage benefit as unproven. An unresolved tie with no
-   adopted order returns to the controller before dispatch.
+6. Match the entire stage to an adopted role. Check its dependencies, trust boundaries, host, validation access,
+   known quota/context constraints and separate eligible auditor (in gate G, its witness) against A–G as
+   applicable. A bounded edit still has to pass the complete validation ladder for its scope. A known shortfall
+   blocks dispatch. Among equally qualified, authorized choices within the same routing priority, prefer the one
+   with better observed usage per independently accepted comparable contract, including interruptions, repairs
+   and re-audits. Keep API price, subscription allowance, credits and observed usage separate. With no
+   comparable evidence, retain the accepted priority and record usage benefit as unproven. An unresolved tie
+   with no adopted order returns to the controller before dispatch.
 7. The controller fixes one exact ID before substantive execution. The executing session confirms 24.12 and, for a
    writer, its local preconditions under 24.5 `MUTATION_PERMISSION`, for an auditor 24.4 `AUDIT_SESSION_ADMISSION`.
    An unmet gate returns to the controller. An interruption after work
@@ -1010,21 +1011,26 @@ exception to the Sol-family prohibition; no amendment proposes one.
     boundary or blocker inventory and its validation. Give the basis (scope, dependencies, capacity constraints)
     before dispatch. Known shortfalls block. Unavailable usage figures stay `UNKNOWN`. An executor estimate, a
     successful handoff or a decision made after substantive work cannot fill a missing controller judgement.
-  - **G · Independence.** Consume the stage's `COMMON_AUDITOR_ROUTE_ADMISSION` result (24.7) and record: the current
-    verified route state and its record origin; the resolved `ACTIVE_SOL_AUDITOR` model id; every known actual
-    implementing or repairing model id of the candidate lifecycle, this stage's executor included; each auditor
-    route's structural 24.4 `AUDIT_ROUTE_ELIGIBILITY` against them (pre-dispatch: the nominated id, never a later
-    session's actual identity); and, for protected work, the `ELIGIBLE_PROTECTED_ROUTE_SET` that
-    `PROTECTED_AUDIT_ROUTES` derives before capability and availability (the primary, or an `EFFECTIVE` `PROTECTED`
-    secondary scope, each outside the material author set). G passes only when at least one auditor route that the
-    candidate's protection class requires stays structurally `ELIGIBLE` against that authorship; an author-excluded
-    primary removes only its own route. G judges prospective independence only: it never consumes the later audit
-    stage's capability, availability, route reason, grant, selection or session admission, which that stage's
-    `PROTECTED_AUDIT_ROUTES` case decides. While
-    `ACTIVE_SOL_AUDITOR` is `UNRESOLVED`, G cannot pass: no mutation, no guessed auditor, no automatic fallback, and no
-    secondary route substitutes for the unresolved core route authority. Independence from every possible Sol id
-    never substitutes for the resolved id, and neither A–F nor an `EFFORT_MISMATCH_WAIVER` (24.12) compensates for a
-    failed G.
+  - **G · Independent audit feasibility.** Consume the stage's `COMMON_AUDITOR_ROUTE_ADMISSION` result (24.7) and
+    record: the current verified route state and its record origin; the resolved `ACTIVE_SOL_AUDITOR` model id; the
+    candidate's actual `MATERIAL_AUTHOR_SET` and, labelled apart from it, its author projection (24.4: that set plus
+    this stage's nominated executor id); and, for each audit route that the candidate's protection class permits, its
+    24.4 `AUDIT_ROUTE_ELIGIBILITY` against that projection and its `AUDIT_ROUTE_CAPABILITY`. Permitted are, for
+    protected work, the members of the `ELIGIBLE_PROTECTED_ROUTE_SET` of `PROTECTED_AUDIT_ROUTES` (the primary, or an
+    `EFFECTIVE` `PROTECTED` secondary scope), otherwise the primary or an `EFFECTIVE` `ORDINARY` secondary scope.
+    - G passes exactly when the core route and every material author are resolved and at least one permitted route is
+      itself both `ELIGIBLE` and `CAPABLE` on current attributable evidence: the witness, recorded with its host,
+      literal and path. Evidence of different routes or hosts never combines into a witness. An `INCAPABLE`,
+      `UNPROVEN` or `CONTRADICTORY` route is no witness; nor is a scope that is not yet `EFFECTIVE`, because 24.14
+      `QUIESCENT_ACTIVATION_BOUNDARY` admits no activation while this candidate is open; nor is the
+      `NON_PROTECTED_AUDIT_FALLBACK`. An excluded or incapable route removes only itself.
+    - G judges prospective feasibility only. It never consumes the later audit stage's availability (`UNKNOWN` or a
+      temporary `LIMITED` never fails G), route reason, grant, selection, dispatch or session admission, and it
+      supplies none of them: that stage's own `PROTECTED_AUDIT_ROUTES` case decides on the evidence current then.
+    - Without a witness G fails: the stage is not dispatched and nothing is mutated. While `ACTIVE_SOL_AUDITOR` is
+      `UNRESOLVED`, G cannot pass: no mutation, no guessed auditor, no automatic fallback, and no secondary route
+      substitutes for the unresolved core route authority. Independence from every possible Sol id never substitutes
+      for the resolved id, and neither A–F nor an `EFFORT_MISMATCH_WAIVER` (24.12) compensates for a failed G.
   - Gates A–G, the sole writer, writer-local validation and the publication its entry case admits stay mandatory. A
     route selected here before its stage is a controller route, never a provider's unapproved internal model
     substitution (`MODEL_FALLBACK`, 24.12).
@@ -1128,21 +1134,26 @@ exception to the Sol-family prohibition; no amendment proposes one.
   implementing, repairing or continuing writer, its delegates and subagents, ChatGPT Work, and controller or Dot text
   adopted into the candidate by direct material reuse. Neutral advice, requirements and review findings that a writer
   independently implements are not authorship. A contributor whose identity or materiality is unresolved stays in the
-  set as `UNRESOLVED`; a label, host, family name or role claim proves nothing.
+  set as `UNRESOLVED`; a label, host, family name or role claim proves nothing. The set records actual authorship
+  only, so a writer that is merely nominated is no member: for writer gate G (24.3) the controller judges eligibility
+  against a labelled hypothetical projection — this set plus the nominated executor id, an input fixed before any
+  selection — which is never recorded or reported as actual authorship.
 - `AUDIT_ROUTE_ELIGIBILITY` — the one structural pre-dispatch decision per nominated audit or re-audit route (24.3
   `PROTECTED_AUDIT_ROUTES` layer B), taken by the controller before capability and availability on evidence that
   exists before dispatch: (1) the core route authority resolved (24.7, never `UNRESOLVED`); (2) every material
-  author's identity resolved; (3) the nominated model id outside the `MATERIAL_AUTHOR_SET` (`NO_SELF_AUDIT`); (4) the
-  role routable for the stage — the resolved `ACTIVE_SOL_AUDITOR` as primary, or the `SECONDARY_AUDITOR` with the scope
-  of the stage's protection class `EFFECTIVE` (24.14; an `ORDINARY` scope never for protected work). The first failing
-  condition decides: HOLD (1 or 2, for every route); `AUTHOR_EXCLUDED` for that route only (3, a self-audit);
-  `NOT_ROUTABLE` for that route only (4); otherwise `ELIGIBLE`. It never consumes host capability, availability, a
-  route reason or a grant. Dispatching a secondary route also needs `R1_ROUTE_SECONDARY` (24.3: its recorded route
-  reason and applicable grant), which consumes this result. This pre-dispatch layer — the three typed route results
-  below, and `R1` for a secondary route — permits conditional dispatch only: it never consumes, and never substitutes
-  for, the dispatched session's evidence.
+  author's identity resolved; (3) the nominated model id outside the `MATERIAL_AUTHOR_SET` (`NO_SELF_AUDIT`), for
+  writer gate G outside its labelled projection; (4) the role routable for the stage — the resolved
+  `ACTIVE_SOL_AUDITOR` as primary, or the `SECONDARY_AUDITOR` with the scope of the stage's protection class
+  `EFFECTIVE` (24.14; an `ORDINARY` scope never for protected work). The first failing condition decides: HOLD (1 or
+  2, for every route); `AUTHOR_EXCLUDED` for that route only (3, a self-audit); `NOT_ROUTABLE` for that route only
+  (4); otherwise `ELIGIBLE`. It never consumes host capability, availability, a route reason or a grant. Dispatching a
+  secondary route also needs `R1_ROUTE_SECONDARY` (24.3: its recorded route reason and applicable grant), which
+  consumes this result. This pre-dispatch layer — the three typed route results below, and `R1` for a secondary route
+  — permits conditional dispatch only: it never consumes, and never substitutes for, the dispatched session's
+  evidence.
 - `AUDIT_ROUTE_CAPABILITY` — the one prospective technical-capability decision per nominated route (layer C), on the
-  controller's host record (24.3 `EXECUTOR_EVIDENCE_KINDS`) and independent of B and D. Its elements: a supported
+  controller's current host record (24.3 `EXECUTOR_EVIDENCE_KINDS`) and independent of B and D. Each host-and-path
+  combination on that record is judged on its own, never a guessed one. Its elements: a supported
   host; the required literal offered there (24.12 `SOL_AUDIT_EFFORT_POLICY`: `Ultra` for a protected primary audit,
   the controller's recorded available literal for a non-protected one; `SECONDARY_AUDITOR_EFFORT_POLICY`: the scope's
   qualified literal); an assurance path the role may use — `PATH_A` for the `SECONDARY_AUDITOR`; for the primary
@@ -1150,9 +1161,16 @@ exception to the Sol-family prohibition; no amendment proposes one.
   other mandatory prospective host prerequisite. The first that applies decides: `INCAPABLE` (an element positively
   absent, recorded as `HOST_UNSUPPORTED`, `LITERAL_UNAVAILABLE`, `ASSURANCE_PATH_UNAVAILABLE` or
   `PREREQUISITE_MISSING`); `CONTRADICTORY` (conflicting evidence on an element); `CAPABLE` (every element positively
-  evidenced); otherwise `UNPROVEN`. Only `CAPABLE` permits dispatch, so no route is dispatched at an unauthorized
-  alternative literal; `INCAPABLE` is a positive limitation; `UNPROVEN` and `CONTRADICTORY` are neither and need
-  evidence or resolution.
+  evidenced); otherwise `UNPROVEN`, as is a route with no recorded combination. With several combinations the route is
+  `CAPABLE` when one of them is, and is then nominated — availability and dispatch included — on such a one; it is
+  `INCAPABLE` only when every one is, otherwise `CONTRADICTORY` when one is, else `UNPROVEN`. Only `CAPABLE` permits
+  dispatch, so no route is dispatched at an unauthorized alternative literal; `INCAPABLE` is a positive limitation;
+  `UNPROVEN` and `CONTRADICTORY` are neither and need evidence or resolution. Writer gate G (24.3) consumes this
+  result before the audit stage exists, so for G the path element is positive when 24.12 admits the path for that role
+  and scope and the recorded host can supply what the path requires of a host. The audit stage's own express
+  authorization, attestation and admission stay mandatory for that stage; G neither requires nor presumes them. A path
+  that 24.12 or a current human decision excludes, or a candidate-specific admission without its attributable
+  decision, is absent.
 - `AUDIT_ROUTE_AVAILABILITY` — the one operational-availability decision per nominated route (layer D), on the
   route's own limit or error message, a current attributable firsthand human statement (24.3 reason evidence) or a
   recorded earlier instance. The first that applies decides: `CONTRADICTORY` (conflicting evidence); `LIMITED`
@@ -1559,7 +1577,9 @@ execution as the sole `ACTIVE` owner, or no ownership for the administrative bra
 mutating action class (grants above, the stage's `GITHUB_AUTHORIZATION`). It permits only the actions the
 `REMAINING_WORK` class needs and ends at the publication handoff (`HANDOFF_OWNERSHIP`). A missing input means no
 mutation: before substantive work the session stops with no slot consumed and returns to the controller, and no earlier
-decision is taken from this result.
+decision is taken from this result. For a secondary stage a known contradiction of its A–G record is a missing input:
+an executing id other than the nominated one, a material author outside gate G's projection, a lapsed authority, or
+evidence that gate G's witness is no longer both `ELIGIBLE` and `CAPABLE`.
 
 `PUBLICATION_DECISION` — a candidate has exactly one draft PR, decided by the proven publication state under
 `CANDIDATE_OPERATIONS_SETTLED`: an operation that may still push or create a PR holds every publication. A substantive
@@ -2249,12 +2269,12 @@ admission follows `COMMON_AUDITOR_ROUTE_ADMISSION` (24.7) and never replaces it:
   translated into one another).
   - Protected audit or re-audit (any protected trigger of 24.4, including protected T4 `CLASS_C_CROSS_CONTRACT`):
     `PROTECTED_AUDIT_EFFORT_REQUESTED=Ultra`, the exact current host literal. Known before dispatch, a host whose
-    selector does not expose `Ultra` makes the primary `INCAPABLE` (`LITERAL_UNAVAILABLE`, 24.4
-    `AUDIT_ROUTE_CAPABILITY`): a `P2_PRIMARY_UNAVAILABLE` limitation (24.3) that no route selection requires the
-    primary to pass. Found in session, the audit stops with proof before substantive work, records that limitation
-    and returns to the controller to re-prove the host effort vocabulary. It never runs at another label, is never
-    normalized to `max`, and nothing substitutes outside `PROTECTED_AUDIT_ROUTES` (24.3). An auditor qualification at
-    protected standard likewise requires literal `Ultra`.
+    selector does not expose `Ultra` cannot carry the primary (`LITERAL_UNAVAILABLE`, 24.4 `AUDIT_ROUTE_CAPABILITY`);
+    with every recorded combination positively excluded, the primary is `INCAPABLE`: a `P2_PRIMARY_UNAVAILABLE`
+    limitation (24.3) that no route selection requires the primary to pass. Found in session, the audit stops with
+    proof before substantive work, records that limitation and returns to the controller to re-prove the host effort
+    vocabulary. It never runs at another label, is never normalized to `max`, and nothing substitutes outside
+    `PROTECTED_AUDIT_ROUTES` (24.3). An auditor qualification at protected standard likewise requires literal `Ultra`.
   - Non-protected audit or re-audit: `Ultra` is the default request; when the selector does not expose it, the
     controller supplies another available literal label appropriate to that bounded audit, recorded literally. The
     protected-only `Ultra` availability stop does not apply, while identity, required thinking and a known
@@ -2323,15 +2343,15 @@ onward only as recorded evidence for a new instance.
 | 2 | `GRANT_APPLICABILITY`, `STANDING_OPERATIONAL_AUTHORIZATION`, `BOUNDED_RECOVERY_DECISION` (24.5) | Attributable human sources | Applicable authority per operation, stage and role |
 | 3 | Execution-ownership record, `OPERATION_DISPOSITION` and then `TERMINAL_OWNERSHIP` (24.5) | Local and live evidence | Ownership states; `CANDIDATE_OPERATIONS_SETTLED` or HOLD; terminal or not per entry |
 | 4 | `REMAINING_WORK` (24.5) | Row 3 settled; the exact state and its tree-bound validation evidence | One class |
-| 5 | `MATERIAL_AUTHOR_SET`, `NO_SELF_AUDIT`, `AUDIT_ROUTE_ELIGIBILITY`, `AUDIT_ROUTE_CAPABILITY`, `AUDIT_ROUTE_AVAILABILITY` (24.4); `ELIGIBLE_PROTECTED_ROUTE_SET` (24.3) | Rows 1, 3; the controller's prospective host record (24.3 `EXECUTOR_EVIDENCE_KINDS`); availability evidence and recorded earlier admission stops | Per nominated audit route, three separate typed results (conditional dispatch only): structural `ELIGIBLE`, `AUTHOR_EXCLUDED`, `NOT_ROUTABLE` or HOLD; `CAPABLE`, `INCAPABLE`, `UNPROVEN` or `CONTRADICTORY`; `AVAILABLE`, `UNKNOWN`, `LIMITED` or `CONTRADICTORY`; the structural eligible protected set |
+| 5 | `MATERIAL_AUTHOR_SET`, `NO_SELF_AUDIT`, `AUDIT_ROUTE_ELIGIBILITY`, `AUDIT_ROUTE_CAPABILITY`, `AUDIT_ROUTE_AVAILABILITY` (24.4); `ELIGIBLE_PROTECTED_ROUTE_SET` (24.3) | Rows 1, 3; the controller's prospective host record (24.3 `EXECUTOR_EVIDENCE_KINDS`); availability evidence and recorded earlier admission stops; for gate G the nominated executor id, an input fixed before selection | Per nominated audit route, three separate typed results (conditional dispatch only): structural `ELIGIBLE`, `AUTHOR_EXCLUDED`, `NOT_ROUTABLE` or HOLD; `CAPABLE`, `INCAPABLE`, `UNPROVEN` or `CONTRADICTORY`; `AVAILABLE`, `UNKNOWN`, `LIMITED` or `CONTRADICTORY`; the structural eligible protected set; for gate G the structural and capability results against the labelled author projection |
 | 6 | `COMMON_AUDITOR_ROUTE_ADMISSION` (24.7) | Row 1 | Admissible or HOLD per new candidate stage |
 | 7 | `REPAIR_PATH_DECISION`, `STAGE_ACCOUNTING`, `NORMAL_RECOVERY_RESERVE`, `CONTINUATION_BUDGET_CHECK` (24.8) | Rows 2, 3; recorded audit results | Admissible stage and slot |
 | 8 | `WRITER_ENTRY_DECISION` (24.5) | Rows 3, 4, 6, 7 | Entry case or HOLD/STOP |
-| 9 | `SECONDARY_ROUTE_SELECTION` with gates A, C, D (controller record), F, G (24.3) | Rows 1, 2, 5, 6, 8; the recorded route reason and its evidence | `R0`–`R3`; gate B records `R1` |
+| 9 | `SECONDARY_ROUTE_SELECTION` with gates A, C, D (controller record), F, G (24.3) | Rows 1, 2, 5, 6, 8; the recorded route reason and its evidence; gate G reads only rows 1, 5 (never its availability) and 6 | `R0`–`R3`; gate B records `R1` |
 | 10 | `PROTECTED_AUDIT_ROUTES`, the total disjoint audit-route partition (24.3), protected and non-protected | Rows 1, 5, 6, 9; the recorded human route reasons | Exactly one of `P0`–`P5`: a conditional primary, secondary or non-protected fallback dispatch, HOLD, WAIT or `STOP_WITH_PROOF` |
 | 11 | Dispatch: the serious prompt (24.6) | Rows 1–10 | One stage and one exact id, conditional on row 12 |
 | 12 | Runtime admission (24.12; for a `SECONDARY_WRITER` gates D and E in session); for an auditor `AUDIT_SESSION_ADMISSION` with its path's `INDEPENDENCE_ASSURANCE` row (24.4) | Rows 3, 5, 11; the session's execution evidence | PASS, or a stop before substance with no slot, recorded as evidence for a new instance of rows 5–11 |
-| 13 | `MUTATION_PERMISSION` (24.5) | Rows 2, 3, 8, 9, 11, 12 | Permitted actions up to the publication handoff |
+| 13 | `MUTATION_PERMISSION` (24.5) | Rows 2, 3, 8, 9, 11, 12; for a secondary stage any known contradiction of its A–G record | Permitted actions up to the publication handoff |
 | 14 | `VALIDATION_LADDER_DECISION` (24.5) | Exact changed paths of the final tree | Ladder case; tree-bound evidence |
 | 15 | `PUBLICATION_DECISION` (24.5) | Rows 3, 4, 13, 14 | Push, draft PR or none |
 | 16 | Independent audit and its repair outcome (24.4, 24.8) | Rows 5, 10, 12; exact-head CI | Verdict and inventory for row 7's next instance |
@@ -3125,11 +3145,12 @@ decision is defined once in section 24 with mutually exclusive cases (24.13 `CAN
 owners compose in one acyclic order (24.13 `DECISION_COMPOSITION`), and each consumer carries its role's projection
 only: `SECONDARY_ROUTE_SELECTION` on pre-dispatch evidence, with gate A its input and gate B its record, and
 `PROTECTED_AUDIT_ROUTES` as one total, disjoint audit-route partition keyed by the primary's typed state, with its
-structural `ELIGIBLE_PROTECTED_ROUTE_SET` (24.3); the material author set, the separately typed structural, capability
-and availability route results and the path-specific independence table (24.4); standing authorization,
-`GRANT_APPLICABILITY`, `BOUNDED_RECOVERY_DECISION`, `OPERATION_DISPOSITION`, `REMAINING_WORK`, `WRITER_ENTRY_DECISION`
-keyed by ownership, operations and remaining work, `MUTATION_PERMISSION`, `VALIDATION_LADDER_DECISION` (also consumed
-by sections 4–6) and
+structural `ELIGIBLE_PROTECTED_ROUTE_SET`, and writer gate G on one same-route witness that is both structurally
+`ELIGIBLE` against a labelled author projection and technically `CAPABLE` (24.3); the material author set, the
+separately typed structural, capability and availability route results and the path-specific independence table
+(24.4); standing authorization, `GRANT_APPLICABILITY`, `BOUNDED_RECOVERY_DECISION`, `OPERATION_DISPOSITION`,
+`REMAINING_WORK`, `WRITER_ENTRY_DECISION` keyed by ownership, operations and remaining work, `MUTATION_PERMISSION`,
+`VALIDATION_LADDER_DECISION` (also consumed by sections 4–6) and
 draft-only `PUBLICATION_DECISION` (24.5); `ROLE_ASSIGNMENT_STATE` and the active-policy load boundary (24.7);
 `STAGE_ACCOUNTING`, the recovery reserve, `BUDGET_EXTENSION`, `REPAIR_PATH_DECISION` and `ADMINISTRATIVE_CLOSURE` on
 settled operations (24.8); `RESEARCH_SUFFICIENCY_DECISION` and the Dot profile (24.9); `RUNTIME_ASSURANCE_TABLE` and
