@@ -813,3 +813,27 @@ section 12 ledger construction is unchanged and reads none of these methods. No 
 artifact holds the 30-day window; DEC-1, HC-05d, HC-11a, HC-11b, HC-11e, C1–C9 and every source qualification remain
 pending, so no nonurgent protective child is derived. No entry is admitted by this record. REAL_PAPER_EXECUTION and
 Stage-4 remain blocked.
+
+## 25. S1 unified protective doctrine — doctrine adoption candidate (recorded 2026-12-16)
+
+The [S1 unified protective doctrine adoption record](s1_unified_protective_doctrine_adoption_v1.md) records three human
+decisions, each revision r1: `S1_TRAILING_STOP_METHOD_DECISION_V1` (HC-11a and DEC-9),
+`S1_PROTECTIVE_REDUCTION_METHOD_DECISION_V1` (HC-11b, approved 2026-12-02) and `S1_PROTECTIVE_EXIT_METHOD_DECISION_V1`
+(HC-11e, approved 2026-12-02). The exact approval time of the first is unknown; it came before the other two. The record
+adopts them together, with one reading of how they work with HC-11c, HC-11f, HD-04 and PE-1:
+
+- doctrine, from the adoption merge: a monotonic stop that trails the favorable mark by the strictest applicable width,
+  with the ATR distance tightened by 4/5 after 8 h and again after 16 h; a KS-2 and SS-2 reduction to half of the
+  immutable anchor quantity, at once for KS-2 and over 1,800 seconds for SS-2, that a full closure joins without any
+  reset; and a close-only taker exit simulated by the one existing economics engine, with no exchange-native claim;
+- construction: none. Accepted main builds no trailing component, no partial reduction and no nonurgent protective
+  child, and its policies, ledger and gate checks keep their labels and bytes, `FB-STOP-TIGHTENING` blocked included.
+  All 103 acceptance requirements stay future obligations of a separately authorized, versioned successor contract, and
+  no serialized version number is selected or reserved;
+- production: none. DEC-1 production authority, HC-05d, the class-specific depth and CTR applicability, splitting above
+  1% of ADV, venue-native cancellation, every source qualification, C1–C9, risk-policy approval and the own-history
+  residuals stay open (record section 7).
+
+The adoption conditions in the record's section 0.1 govern when it takes effect. Sections 1 to 24 of this map are
+unchanged and stay true of their dates. No entry is admitted by this record. REAL_PAPER_EXECUTION and Stage-4 remain
+blocked.
