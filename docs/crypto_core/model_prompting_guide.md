@@ -10,14 +10,15 @@ rule win. Nothing in this guide proves repository state or authorizes a merge.
 
 Active council (section 24.3; each role routable only as §24.7 `ROLE_ASSIGNMENT_STATE` resolves it): the ChatGPT
 controller (read-only first, `CONTROLLER_READONLY_FIRST_POLICY`); Claude Opus 5.5 (`claude-opus-5-5`) as
-`PRIMARY_WRITER`; GPT-6.2 Astra (`gpt-6.2-astra`) as `SECONDARY_WRITER`, routed only under §24.3
+`PRIMARY_WRITER`; GPT-6.3 Astra (`gpt-6.3-astra`) as `SECONDARY_WRITER`, routed only under §24.3
 `SECONDARY_ROUTE_SELECTION`; the `ACTIVE_SOL_AUDITOR` as `PRIMARY_AUDITOR` (resolved under §24.7
 `SOL_ROUTE_STATE_RESOLUTION`: GPT-6.1 Sol, `gpt-6.1-sol`, for a verified pre-activation state; GPT-6.2 Sol,
 `gpt-6.2-sol`, for a verified post-activation state after the named activation of section 24.14; no route if
 unknown); Claude Sonnet 5.5 (`claude-sonnet-5-5`) as `SECONDARY_AUDITOR` candidate, DORMANT per scope until §24.14
 `SECONDARY_AUDITOR_SCOPE_ACTIVATION`; ChatGPT Work; Dot (`PERSISTENT_INTELLIGENCE`, advisory); Deep Research.
 GPT-6.1 Terra (`gpt-6.1-terra`) is `EVALUATION_ONLY`. Not routable, and never an automatic fallback: GPT-6 Astra
-(`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`); Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`); Claude
+(`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`); GPT-6.2 Astra (`SUPERSEDED_BY_GPT_6_3_ASTRA`);
+Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`); Claude
 Sonnet 5 (a different model id from `claude-sonnet-5-5`), Codex GPT-5.6 Terra and Codex GPT-5.6 Luna
 (`NOT_IN_ACTIVE_COUNCIL`); Claude Opus 5 (`SUPERSEDED_BY_OPUS_5_5`); Claude Opus 4.8 (`SUPERSEDED_BY_OPUS_5`); Claude
 Fable 5 (`INACTIVE_EXPIRED_RETIRED`); Copilot (`INACTIVE_UNAVAILABLE`).
@@ -201,13 +202,14 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   under §24.12 `CLAUDE_EFFORT_POLICY` (`xhigh` where offered and appropriate, otherwise an adequate native literal, no
   equivalence claim). Use the Opus playbook templates.
 
-### 2.5 GPT-6.2 Astra — `SECONDARY_WRITER`
+### 2.5 GPT-6.3 Astra — `SECONDARY_WRITER`
 
 - **Prompt:** name the entry case and remaining work, the dependency chain, financial or authority boundary, and the
   negative case that would expose a broken link. For difficult repairs, supply the complete blocker set and require
   root-cause and regression evidence. Supply the same complete contract and validation, plus the route case, reason,
   grant and §24.3 A–G controller record inside `MODEL_RUNTIME_PROOF`. Prefer `xhigh`, `max` only on a named critical
-  trigger, never `ultra`; a different supported native literal may be selected explicitly without an equivalence
+  trigger, never `ultra` or the unadopted `persistent`; a different supported native literal may be selected
+  explicitly without an equivalence
   claim. For a CLI writer, name the literal config option and require proof this execution accepted it. For desktop,
   name the actual selector label and the §24.12 evidence path. Ask for the writer's separate session and checkout
   proof; then, for a substantive case, only the construction, validation, scoped commit and publication its proven
@@ -274,10 +276,11 @@ runtime/thinking evidence reported separately. A prospective profile cannot auth
 
 ### 2.9 Superseded lanes
 
-GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`) and Codex GPT-5.6 Sol
+GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`), GPT-6.2 Astra
+(`SUPERSEDED_BY_GPT_6_3_ASTRA`) and Codex GPT-5.6 Sol
 (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`) are no crypto_core lane, default, fallback or dependency, and their
-dated records are HISTORICAL. GPT-6.2 Astra (`gpt-6.2-astra`) is a different model id, routable only as the
-`SECONDARY_WRITER` of section 2.5. Neither superseded model ID receives a new prompt.
+dated records are HISTORICAL. GPT-6.3 Astra (`gpt-6.3-astra`) is a different model id, routable only as the
+`SECONDARY_WRITER` of section 2.5. No superseded model ID receives a new prompt.
 
 ## 3. Shared serious prompt
 

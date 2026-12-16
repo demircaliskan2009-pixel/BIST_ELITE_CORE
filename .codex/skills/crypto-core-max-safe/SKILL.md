@@ -38,7 +38,8 @@ engineering — paper-first, deterministic, fail-closed, audit-first — never g
   secondary scope outside the material author set stays a structurally eligible protected route. For non-protected
   work only, the ChatGPT controller is the recorded last-resort fallback in the `P2` case (section 24.4).
 - Outside the council and never a lane, default, fallback or dependency: GPT-6 Astra
-  (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`), Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`), Codex
+  (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`), GPT-6.2 Astra (`SUPERSEDED_BY_GPT_6_3_ASTRA`),
+  Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`), Codex
   GPT-5.6 Terra and Luna (`NOT_IN_ACTIVE_COUNCIL`), Claude Fable 5 (`INACTIVE_EXPIRED_RETIRED`); Copilot is
   `INACTIVE_UNAVAILABLE`. The ChatGPT controller (`CONTROLLER_READONLY_FIRST_POLICY`) routes, compiles prompts, judges
   evidence and owns accepted state.

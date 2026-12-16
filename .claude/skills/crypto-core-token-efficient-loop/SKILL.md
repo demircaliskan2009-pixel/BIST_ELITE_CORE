@@ -67,12 +67,13 @@ authority. Token saving is subordinate to correctness; no gate may be skipped to
 ## Boundaries
 
 - Council (§24.3; each role routable only as §24.7 `ROLE_ASSIGNMENT_STATE` resolves it): the ChatGPT controller
-  (`CONTROLLER_READONLY_FIRST_POLICY`); Claude Opus 5.5 (`claude-opus-5-5`) as `PRIMARY_WRITER`; GPT-6.2 Astra as
+  (`CONTROLLER_READONLY_FIRST_POLICY`); Claude Opus 5.5 (`claude-opus-5-5`) as `PRIMARY_WRITER`; GPT-6.3 Astra as
   `SECONDARY_WRITER`, routed only by the controller under §24.3 `SECONDARY_ROUTE_SELECTION`; the `ACTIVE_SOL_AUDITOR`
   (resolved by the controller under §24.7 `SOL_ROUTE_STATE_RESOLUTION`) as `PRIMARY_AUDITOR`; a `SECONDARY_AUDITOR`
   only within a §24.14-effective scope; protected audits only on §24.3 `PROTECTED_AUDIT_ROUTES`; the ChatGPT
   controller as the last-resort non-protected audit fallback (§24.4); ChatGPT Work; Dot (advisory); Deep Research.
-  Outside the council and never a fallback: GPT-6 Astra, Codex GPT-5.6 Sol, Claude Sonnet 5, Codex GPT-5.6 Terra and
+  Outside the council and never a fallback: GPT-6 Astra, GPT-6.2 Astra, Codex GPT-5.6 Sol, Claude Sonnet 5,
+  Codex GPT-5.6 Terra and
   Luna, Claude Fable 5 (`INACTIVE_EXPIRED_RETIRED`), Claude Opus 5 and Claude Opus 4.8; Copilot is
   `INACTIVE_UNAVAILABLE`. Work that needs no independence stays with the writer task or the controller and is never
   routed to an auditor (§24.4 `SOL_AUDIT_USAGE_EFFICIENCY_V1`).

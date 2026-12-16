@@ -48,11 +48,11 @@ Each role is routable only in the assignment state that section 24.7 `ROLE_ASSIG
   `ROOT_CAUSE_ESCAPE` implementation, with the repo-native navigation, dependency tracing, engineering, test and
   validation work of that same task. Never an independent or protected auditor, controller, governance or merge
   authority.
-- **GPT-6.2 Astra** (`gpt-6.2-astra`, Codex host) — `SECONDARY_WRITER`: one whole implementation or repair stage, only
+- **GPT-6.3 Astra** (`gpt-6.3-astra`, Codex host) — `SECONDARY_WRITER`: one whole implementation or repair stage, only
   when the controller routes it under section 24.3 `SECONDARY_ROUTE_SELECTION` (a recorded route reason plus an
   applicable human grant) and every activation gate holds. It changes executor only at a stage boundary, takes the
   replaced stage's budget slot, never audits, never runs on a Sol-family model and never switches automatically.
-  GPT-6.2 Astra is a different model id from the superseded GPT-6 Astra.
+  GPT-6.3 Astra is a different model id from the superseded GPT-6.2 Astra and GPT-6 Astra.
 - **The `ACTIVE_SOL_AUDITOR`** — `PRIMARY_AUDITOR`: GPT-6.1 Sol (`gpt-6.1-sol`) or, after the complete section 24.14
   `GPT62_SOL_SUCCESSOR_ACTIVATION`, GPT-6.2 Sol (`gpt-6.2-sol`), resolved only by section 24.7
   `SOL_ROUTE_STATE_RESOLUTION` from positive current evidence; every new candidate stage first passes section 24.7
@@ -75,6 +75,7 @@ Each role is routable only in the assignment state that section 24.7 `ROLE_ASSIG
 state. Any future Copilot activation, and any new host auto-discovery integration, is a
 `MATERIAL_CAPABILITY_CHANGE` that requires a separate audited control-plane change before use. Not in the
 council and not routable, as a lane, fallback or dependency: GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`),
+GPT-6.2 Astra (`SUPERSEDED_BY_GPT_6_3_ASTRA`),
 Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`), Claude Fable 5 (`INACTIVE_EXPIRED_RETIRED`),
 Claude Opus 5 (`SUPERSEDED_BY_OPUS_5_5`), Claude Opus 4.8 (`SUPERSEDED_BY_OPUS_5`), and Claude Sonnet 5 (a different
 model id from `claude-sonnet-5-5`), Codex GPT-5.6 Terra and Codex GPT-5.6 Luna (`NOT_IN_ACTIVE_COUNCIL`). A superseded

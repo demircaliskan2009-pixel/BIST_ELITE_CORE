@@ -35,7 +35,7 @@ wins.
 |---|---|
 | **ChatGPT controller** | Controller and router, architecture adjudication, prompt compiler, evidence judge, live GitHub verification, the Sol audit preflight packet and the CI/status polling around audits, contradiction detection, merge-readiness judgement, exactly one next action; severity adjudication under section 24.4; an independent audit only as the last-resort non-protected fallback of section 24.4. |
 | **Claude Opus 5.5** (`claude-opus-5-5`) — `PRIMARY_WRITER` | Primary deep semantic implementation and repair, with the repo-native navigation, dependency-tracing, mechanical, test and local-validation work of that same task. |
-| **GPT-6.2 Astra** (`gpt-6.2-astra`) — `SECONDARY_WRITER` | One whole implementation or repair stage, only when the controller routes it under section 24.3 `SECONDARY_ROUTE_SELECTION` (a recorded route reason plus an applicable human grant) and every section 24.3 activation gate holds; never an audit, never a Sol-family model, never an automatic switch. |
+| **GPT-6.3 Astra** (`gpt-6.3-astra`) — `SECONDARY_WRITER` | One whole implementation or repair stage, only when the controller routes it under section 24.3 `SECONDARY_ROUTE_SELECTION` (a recorded route reason plus an applicable human grant) and every section 24.3 activation gate holds; never an audit, never a Sol-family model, never an automatic switch. |
 | **GPT-6.1 Sol** (`gpt-6.1-sol`) | Incumbent `ACTIVE_SOL_AUDITOR` (section 24.3) while the route state resolves to `PRE_ACTIVATION_VERIFIED` (section 24.7 `SOL_ROUTE_STATE_RESOLUTION`): PRIMARY independent auditor (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`): READ_ONLY exhaustive whole-contract audit and whole-contract re-audit, and for protected work the protected T4 audit in the same execution (section 24.3 `PROTECTED_AUDIT_ROUTES`); an audit-only lane, never implementation, repair or routine status work. |
 | **GPT-6.2 Sol** (`gpt-6.2-sol`) | Named prospective successor auditor: only a separately authorized bounded qualification before activation; the `ACTIVE_SOL_AUDITOR` with the role above only when the route state resolves to `POST_ACTIVATION_VERIFIED` (section 24.7) after the complete section 24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION`. Never an executor. |
 | **Claude Sonnet 5.5** (`claude-sonnet-5-5`) — `SECONDARY_AUDITOR` candidate | DORMANT per scope until section 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes `ORDINARY` or `PROTECTED` effective; then an audit-only `PATH_A` auditor within that scope, routed under section 24.3 `SECONDARY_ROUTE_SELECTION`. Never a writer. |
@@ -43,9 +43,10 @@ wins.
 | **Dot** — `PERSISTENT_INTELLIGENCE` | Optional advisory context, evidence preparation, routine research and bounded read-only monitoring (section 24.9); never an auditor, dependency or authority. |
 | **Deep Research** — `EXTERNAL_RESEARCH` | Load-bearing external research when the section 24.9 `RESEARCH_SUFFICIENCY_DECISION` requires it; advisory. |
 
-GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`) and Codex GPT-5.6 Sol
+GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`), GPT-6.2 Astra
+(`SUPERSEDED_BY_GPT_6_3_ASTRA`) and Codex GPT-5.6 Sol
 (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`) are no active lane, default, fallback or dependency (section 24.3).
-GPT-6.2 Astra (`gpt-6.2-astra`) is a different model id, routable only as the `SECONDARY_WRITER`. GPT-6.1 Terra
+GPT-6.3 Astra (`gpt-6.3-astra`) is a different model id, routable only as the `SECONDARY_WRITER`. GPT-6.1 Terra
 (`gpt-6.1-terra`) is `EVALUATION_ONLY`.
 
 Every serious prompt/report carries the runtime-proof block of section 24.12. Model strength is never proof.
@@ -737,6 +738,8 @@ validation ladder and publication (sections 4–6, 24.5), role assignment state 
 (24.7), lifecycle accounting and the repair path
 (24.8), research sufficiency and the persistent-intelligence profile (24.9), the runtime assurance table (24.12) and
 adoption, setup closure and per-scope secondary-auditor activation (24.14), subject to its own 24.14 transition.
+The prospective `GPT63_ASTRA_SECONDARY_WRITER_SUCCESSOR_V1` amendment replaces only the `SECONDARY_WRITER` model id
+(24.3, with its host's unadopted `persistent` literal in 24.12), subject to its own 24.14 transition.
 This section governs how crypto_core development work is routed, sized, audited, repaired, stopped and resumed.
 Sections 1-19 bind where they agree with it; on any conflict this section wins, and between safety rules the
 stricter rule wins. Sections 20-23 and the transition records after the 24.14 `ACTIVE_POLICY_LOAD_BOUNDARY` are
@@ -786,7 +789,7 @@ listed role is routable only in the assignment state that 24.7 `ROLE_ASSIGNMENT_
 |---|---|---|
 | **ChatGPT controller** — `CONTROLLER` | Controller and router; architecture adjudication; prompt compiler (24.6); evidence judge; severity adjudication under `AUDIT_MATERIALITY_BOUNDARY_V1` (24.4); live GitHub verification through the connector/`gh`; the compact `SOL_AUDIT_PREFLIGHT_PACKET` and the CI/status polling around every audit (24.4); contradiction detection; merge-readiness judgement; exactly one next action; an independent audit only as the last resort of `NON_PROTECTED_AUDIT_FALLBACK` (24.4) | Product implementation; any independent audit outside that fallback; auditing a candidate it implemented or repaired; any protected audit; a substitute for local tests or unverified repository state; GitHub mutation without an exact human action authorization; merge authority |
 | **Claude Opus 5.5** (`claude-opus-5-5`) — `PRIMARY_WRITER` | Primary deep semantic IMPLEMENTATION and REPAIR, including every repair stage 24.8 `REPAIR_PATH_DECISION` admits and the `ROOT_CAUSE_ESCAPE` implementation (24.8), together with the repo-native navigation, dependency-tracing, mechanical, static-inspection, test-generation, local validation and CI-diagnosis work that belongs to that same task | Any independent audit of its own work; any protected audit; controller, governance or merge authority |
-| **GPT-6.2 Astra** (`gpt-6.2-astra`, on a Codex host) — `SECONDARY_WRITER` | Implementation and repair executor for ONE whole specialist stage — an IMPLEMENTATION, including a `ROOT_CAUSE_ESCAPE` implementation, or a repair stage that 24.8 admits — only when the ChatGPT controller routes that stage to it under `SECONDARY_ROUTE_SELECTION` (below) and every activation gate below holds, under the same prompt shape, validation ladder, budget slot and gates as the primary stage it replaces | Any audit or re-audit; any Sol-family model id; a route without its grant and gates; switching or being switched mid-stage; mutation concurrent with any other writer; automatic or self-selected routing; controller, governance or merge authority |
+| **GPT-6.3 Astra** (`gpt-6.3-astra`, on a Codex host) — `SECONDARY_WRITER` | Implementation and repair executor for ONE whole specialist stage — an IMPLEMENTATION, including a `ROOT_CAUSE_ESCAPE` implementation, or a repair stage that 24.8 admits — only when the ChatGPT controller routes that stage to it under `SECONDARY_ROUTE_SELECTION` (below) and every activation gate below holds, under the same prompt shape, validation ladder, budget slot and gates as the primary stage it replaces | Any audit or re-audit; any Sol-family model id; a route without its grant and gates; switching or being switched mid-stage; mutation concurrent with any other writer; automatic or self-selected routing; controller, governance or merge authority |
 | **GPT-6.1 Sol** (`gpt-6.1-sol`, on the ChatGPT Work/Codex host) — `PRIMARY_AUDITOR` | The incumbent `ACTIVE_SOL_AUDITOR` (below) while the route state is `PRE_ACTIVATION_VERIFIED`, as the PRIMARY independent auditor (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`, 24.4): the READ_ONLY fresh-context exhaustive whole-contract audit and each whole-contract re-audit of serious candidates, and for protected work the primary protected T4 `CLASS_C_CROSS_CONTRACT` route of `PROTECTED_AUDIT_ROUTES` (below) in the same execution, run under `SOL_AUDIT_USAGE_EFFICIENCY_V1` (24.4). Requested effort `Ultra`, mandatory for protected audits; speed `STANDARD`; subagents 0 by default (24.12) | Mutation; implementation or repair; routine GitHub status, CI polling, thread enumeration, repository archaeology or mechanical work that belongs to the controller or Claude; auditing a candidate that it, or any execution on its model id, implemented or repaired; any protected route outside `PROTECTED_AUDIT_ROUTES`; an automatic fallback after the successor activation |
 | **GPT-6.2 Sol** (`gpt-6.2-sol`) — `PRIMARY_AUDITOR` | Named prospective successor auditor (`GPT62_SOL_SUCCESSOR_ACTIVATION`, 24.14). Before activation: only the separately authorized bounded read-only qualification of 24.14, outside any candidate lifecycle. When the route state is `POST_ACTIVATION_VERIFIED` after the complete activation: the `ACTIVE_SOL_AUDITOR`, with the GPT-6.1 Sol role above (requested effort `Ultra`, mandatory for protected audits; speed `STANDARD`; subagents 0 by default) | Any production audit, protected audit or route before activation; implementation, repair or any executor role; mutation; self-activation; auditing a candidate that any execution on its model id implemented or repaired |
 | **Claude Sonnet 5.5** (`claude-sonnet-5-5`) — `SECONDARY_AUDITOR` candidate, per scope | DORMANT until 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes a scope (`ORDINARY` or `PROTECTED`) effective; before that, only a separately authorized bounded qualification outside every candidate lifecycle. Within an effective scope and only when routed under `SECONDARY_ROUTE_SELECTION`, an independent auditor to the same 24.4 standard as the primary: a fresh READ_ONLY exact-head whole-contract audit or re-audit with complete blocker collection, admitted on `PATH_A` only (24.12); protected work only as the secondary route of `PROTECTED_AUDIT_ROUTES` within an `EFFECTIVE` `PROTECTED` scope. An `ORDINARY`-only activation never reaches protected work | Implementation, repair or any mutation; self-activation; `PATH_B`; a scope that is not effective; auditing its own introducing amendment or a candidate whose material author set (24.4) includes `claude-sonnet-5-5`; controller, governance or merge authority |
@@ -856,9 +859,9 @@ the `DISPATCHABLE` state), and together they cover every input. Each dispatch is
 | `P4_SECONDARY_SELECTED` | Primary `DISPATCHABLE`; `R1_ROUTE_SECONDARY` selects the secondary on a recorded human reason | The secondary | The secondary |
 | `P5_PRIMARY_UNSETTLED` | Primary `UNSETTLED`; or primary `DISPATCHABLE`, a human reason `WITHHOLDS` it and `R1` does not select the secondary | The secondary when `R1_ROUTE_SECONDARY` selects it on a human reason; otherwise HOLD for the missing capability evidence, the contradiction's resolution, a grant or the human's decision | The same; never the fallback |
 
-Nothing else reassigns or silently substitutes T4 — not the other Sol id, GPT-6 Astra, Codex GPT-5.6 Sol, Claude Opus
-5.5, GPT-6.2 Astra, an `ORDINARY`-only secondary auditor, the ChatGPT controller, ChatGPT Work, Dot or any other lane;
-an `ORDINARY` scope never reaches protected work. A retired or permanently unavailable protected auditor with no
+Nothing else reassigns or silently substitutes T4 — not the other Sol id, GPT-6 Astra, GPT-6.2 Astra, Codex GPT-5.6 Sol,
+Claude Opus 5.5, GPT-6.3 Astra, an `ORDINARY`-only secondary auditor, the ChatGPT controller, ChatGPT Work, Dot or
+any other lane; an `ORDINARY` scope never reaches protected work. A retired or permanently unavailable protected auditor with no
 authorized eligible successor is a `MATERIAL_CAPABILITY_CHANGE` (24.13), never permission for arbitrary
 substitution. Non-protected work continues under 24.4. A reference to `GPT61_SOL_T4_EXCLUSIVE`, or to the primary as
 the exclusive protected auditor in a historical record (24.14) or an adapter, names this rule. The rule binds only
@@ -871,7 +874,8 @@ providers, model families or client surfaces, or infer a selector label from an 
 each lane. Protected audits by the `ACTIVE_SOL_AUDITOR` require the literal selector `Ultra`.
 
 Outside the council — none is routable, a fallback or a dependency: **Copilot `INACTIVE_UNAVAILABLE`** (24.13);
-**GPT-6 Astra `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`**; **Codex GPT-5.6 Sol
+**GPT-6 Astra `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`**; **GPT-6.2 Astra
+`SUPERSEDED_BY_GPT_6_3_ASTRA`**; **Codex GPT-5.6 Sol
 `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`**; **Claude Fable 5 `INACTIVE_EXPIRED_RETIRED`**; **Claude Opus 5
 `SUPERSEDED_BY_OPUS_5_5`**; **Claude Opus 4.8 `SUPERSEDED_BY_OPUS_5`**; **Claude Sonnet 5, Codex GPT-5.6 Terra and
 Codex GPT-5.6 Luna `NOT_IN_ACTIVE_COUNCIL`** (Claude Sonnet 5 is a different model id from `claude-sonnet-5-5`). A
@@ -922,15 +926,18 @@ applies:
   route change that bypasses a safeguard. The model changes only at a stage boundary; the route returns to the primary
   at a later boundary; two writers never mutate concurrently.
 
-- `SECONDARY_WRITER_ADOPTED_IDS` — exactly one id is adopted: `gpt-6.2-astra` (GPT-6.2 Astra), adopted under
-  `CODEX_EXECUTOR_QUOTA_FALLBACK_V1` and continued without requalification: temporary quota, host unavailability, an
+- `SECONDARY_WRITER_ADOPTED_IDS` — exactly one id is adopted: `gpt-6.3-astra` (GPT-6.3 Astra), adopted under
+  `GPT63_ASTRA_SECONDARY_WRITER_SUCCESSOR_V1` as the successor of `gpt-6.2-astra`, routable only once its 24.14
+  `GPT63_ASTRA_SUCCESSOR_TRANSITION` is effective, and then continued without requalification: temporary quota, host
+  unavailability, an
   effort adjustment or instruction synchronization never revokes the adoption, and only a material capability change
   that invalidates its evidence needs proportionate fresh evidence. A host that lists a model never adopts it; adopting, retiring or re-scoping an executor id is a
   `MATERIAL_CAPABILITY_CHANGE` (24.13) proven on host evidence. No lower-cost executor is adopted: a bounded
-  mechanical stage routes to `gpt-6.2-astra` or waits for Claude until a lower-cost id is adopted on evidence that it
+  mechanical stage routes to `gpt-6.3-astra` or waits for Claude until a lower-cost id is adopted on evidence that it
   can close a complete bounded stage and its validation. No Sol-family model id (`gpt-6.1-sol` or any other GPT Sol
-  id) is ever a Codex executor. GPT-6.2 Astra is a different model id from GPT-6 Astra (`gpt-6-astra`), which stays
-  `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT` and outside the council.
+  id) is ever a Codex executor. GPT-6.3 Astra is a different model id from GPT-6.2 Astra (`gpt-6.2-astra`,
+  `SUPERSEDED_BY_GPT_6_3_ASTRA`) and GPT-6 Astra (`gpt-6-astra`, `SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`), which
+  both stay outside the council.
 
 **Controller stage selection.** Apply these decisions in the order of 24.13 `DECISION_COMPOSITION` at the stage
 boundary. Record the decision in the existing prompt fields (24.6).
@@ -1101,7 +1108,7 @@ exception to the Sol-family prohibition; no amendment proposes one.
   (`P0_UNRESOLVED_AUTHORITY`, `P5_PRIMARY_UNSETTLED`, or `P3_PRIMARY_AUTHOR_EXCLUDED` pending a grant, evidence or the
   secondary's recovery), WAITS on the frozen exact head (`P2_PRIMARY_UNAVAILABLE`,
   `CLASS_C_LANE_REQUIRED_BUT_UNAVAILABLE`) or stops with proof (`P3_PRIMARY_AUTHOR_EXCLUDED` with no independent
-  route); GPT-6 Astra, Codex GPT-5.6 Sol, Claude Opus 5.5, GPT-6.2 Astra, an
+  route); GPT-6 Astra, GPT-6.2 Astra, Codex GPT-5.6 Sol, Claude Opus 5.5, GPT-6.3 Astra, an
   `ORDINARY`-only secondary auditor, the ChatGPT controller, ChatGPT Work, Dot and any self-review never satisfy a
   protected audit, and none silently substitutes for it.
 - `NON_PROTECTED_AUDIT_FALLBACK` — for a candidate with NO protected trigger only, and only in the non-protected
@@ -2242,7 +2249,8 @@ admission follows `COMMON_AUDITOR_ROUTE_ADMISSION` (24.7) and never replaces it:
   audit in a scope uses the literal that scope qualified at; another literal needs requalification evidence for that
   scope. It is never mapped to `Ultra` or to another host's label.
 - `CODEX_EXECUTOR_EFFORT_POLICY` — for the `SECONDARY_WRITER`, prefer `xhigh` for complex ordinary executor work, and `max` only on the same
-  named critical triggers; a different supported native literal follows `HOST_SENSITIVE_EFFORT_POLICY`. Record the
+  named critical triggers; a different supported native literal follows `HOST_SENSITIVE_EFFORT_POLICY`. The
+  `persistent` literal that the `gpt-6.3-astra` host lists is not adopted and is no permitted literal. Record the
   literal host selection alongside the request. Gate D uses one of these paths for the exact adopted executor id:
   - **CLI/config:** require the selected literal on this invocation or in a session-bound loaded setting.
     Cite `HOST_CONFIG_ACCEPTANCE_EVIDENCE` showing this execution accepted that value. For example, the matching CLI process invocation
@@ -2452,6 +2460,18 @@ each consuming only earlier steps:
 Synchronization happens while adoption is pending: it is an input to completion, never its consequence. Every
 instruction draft, continuity note and publication step consumes the same predecessor event, step 3, for
 synchronization eligibility. No step waits for setup closure, qualification, activation or Dot alignment.
+
+`GPT63_ASTRA_SUCCESSOR_TRANSITION` — `GPT63_ASTRA_SECONDARY_WRITER_SUCCESSOR_V1` reopens the setup for
+`MATERIAL_CAPABILITY_CHANGE` alone: `gpt-6.3-astra` replaces `gpt-6.2-astra` as the one `SECONDARY_WRITER` id (24.3),
+and no role, routing decision, gate, runtime path, budget or authority changes. Accepted-base section 24 and its host
+adapters govern the introducing candidate, and `gpt-6.3-astra` implements, repairs and accepts no part of it. The
+successor is effective only once `ADOPTION_SEQUENCE` steps 1–6, applied to this change, are complete and recorded in
+the controller's accepted handoff, and it binds only stages that start afterwards. Until the merge the accepted base
+keeps `gpt-6.2-astra` as the adopted id; from the merge until that record the `SECONDARY_WRITER` is unresolved, so
+that role alone is unroutable on either id (24.7 `ROLE_ASSIGNMENT_STATE`) while every other role and
+`CORE_POLICY_ADOPTION` stay unaffected; from that record on `gpt-6.2-astra` is `SUPERSEDED_BY_GPT_6_3_ASTRA` and never
+a fallback. The adoption rests on host-capability evidence, which is no execution identity evidence: every stage still
+proves its actual model and thinking on `PATH_A` (24.12).
 
 `SETUP_CLOSURE_DECISION` — `SETUP_STATUS=CLOSED_FROZEN` is derived from live evidence and never written into a durable
 file. It holds only when every mandatory completion obligation is discharged and every requested optional upgrade is
@@ -3158,3 +3178,15 @@ the single qualification effort owner (24.12); the evidence states, `ADOPTION_SE
 host verification, per-scope `SECONDARY_AUDITOR_SCOPE_ACTIVATION` and the operation-aware
 `QUIESCENT_ACTIVATION_BOUNDARY` (24.14). The transition records moved byte for byte after the 24.14 load boundary. Its
 own introduction stays under accepted-base rules. Docs/setup only.*
+
+*v6.7 (2026-12-16; prospective, binding only after its 24.14 `GPT63_ASTRA_SUCCESSOR_TRANSITION`):
+`GPT63_ASTRA_SECONDARY_WRITER_SUCCESSOR_V1` — a setup reopening under `MATERIAL_CAPABILITY_CHANGE`: GPT-6.3 Astra
+(`gpt-6.3-astra`) replaces GPT-6.2 Astra (`gpt-6.2-astra`, then `SUPERSEDED_BY_GPT_6_3_ASTRA`) as the one adopted
+`SECONDARY_WRITER` id, on host-capability evidence observed on 2026-12-16: the Codex VS Code host's model catalog listed
+it with the effort levels `low`, `medium`, `high`, `xhigh`, `max`, `ultra` and `persistent`, and a session with it
+selected at `xhigh` had host tooling available and reported reasoning output. That session's `MODEL_ACTUAL` stayed
+`UNKNOWN`, and no implementation result or comparison with GPT-6.2 Astra existed, so no execution identity, performance
+or superiority is claimed and every stage proves identity at runtime on `PATH_A`. The `persistent` literal is not
+adopted (24.12). The GPT-6.2 Astra adoption and execution records stay unchanged. Unchanged: every other role and route
+state, `SECONDARY_ROUTE_SELECTION` and gates A–G, runtime assurance, independence, budget, recovery, validation,
+publication, merge authority and every product, paper, live, capital and security boundary. Docs/setup only.*
