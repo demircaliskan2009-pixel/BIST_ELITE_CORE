@@ -813,3 +813,26 @@ section 12 ledger construction is unchanged and reads none of these methods. No 
 artifact holds the 30-day window; DEC-1, HC-05d, HC-11a, HC-11b, HC-11e, C1–C9 and every source qualification remain
 pending, so no nonurgent protective child is derived. No entry is admitted by this record. REAL_PAPER_EXECUTION and
 Stage-4 remain blocked.
+
+## 25. S1 unified protective doctrine — doctrine adoption candidate (recorded 2026-12-17)
+
+The [S1 unified protective doctrine adoption record](s1_unified_protective_doctrine_adoption_v2.md) adopts three human
+decisions, each at revision r1, as methodology for open S1 INTRADAY / Family B positions:
+`S1_TRAILING_STOP_METHOD_DECISION_V1` (DEC-9 and HC-11a), `S1_PROTECTIVE_REDUCTION_METHOD_DECISION_V1` (HC-11b) and
+`S1_PROTECTIVE_EXIT_METHOD_DECISION_V1` (HC-11e). Its rules are written independently; the decision records are
+identified by digest and traced item by item.
+
+- Stop: the ATR distance shrinks to 4/5 of itself at 8 and again at 16 hours after the opening fill. The stop trails the
+  best eligible mark at the tightest of the 1.5%, time-decay, KS and SS widths, only ever tightens, and triggers at
+  equality.
+- Reduction: KS-2 demands half of the anchored position at once, SS-2 the same half over 30 minutes; the larger target
+  binds, not the sum. When KS-3 or SS-3 joins later, full closure runs from a second fixed reference on the same
+  schedule and shares the participation already consumed.
+- Exit: every protective exit is a simulated close-only taker instruction on the one engine. Obligation, attempt, fill
+  and discharge stay separate, and only a verified zero position discharges.
+
+The record's section 0.1 governs when it takes effect. Nothing is built: the accepted engine, stop policy and ledger are
+unchanged, and the KS-1, KS-2, SS-1 and SS-2 position actions and FB-STOP-TIGHTENING stay blocked. HC-05d, DEC-1, the
+participation, depth and CTR sources, INTRADAY splitting above 1% of ADV, venue-native cancellation, the successor's
+causal order and verifier, C1–C9 and every production approval remain open. No entry is admitted by this record.
+REAL_PAPER_EXECUTION and Stage-4 remain blocked.
