@@ -1,0 +1,1020 @@
+# S1 Unified Protective Doctrine Adoption V2
+
+> One protective doctrine for open `S1_INTRADAY` / Family B positions on the governed paper path of
+> `LIMITED_S1_PAPER_V1`, contract `S1_UNIFIED_PROTECTIVE_DOCTRINE_ADOPTION_V2`. It adopts three human-approved decisions
+> together: how the protective stop tightens and trails (DEC-9 and HC-11a), how KS-2 and SS-2 reduce a position
+> (HC-11b), and how a protective exit is simulated (HC-11e). It is Tier III methodology for a later construction. It
+> builds nothing, approves no authority or source, and admits no entry.
+
+## 0. Status, authority and reading
+
+> **Status: ADOPTED** — binding from the adoption merge.
+
+### 0.1 When this document takes effect
+
+This document and section 25 of the phase map take effect together, once all of the following have happened:
+
+1. the `ACTIVE_SOL_AUDITOR` has accepted the exact head in an independent protected audit
+   (`docs/crypto_core/agent_workflow.md` sections 24.3 and 24.4);
+2. the required CI, CodeQL included, has succeeded on that head;
+3. the human has separately authorized the standard merge by naming the pull request, the exact head and the merge
+   command (section 24.5 there);
+4. the merge is done, and a check after it shows that `main` holds both files exactly as at that head.
+
+That merge, so verified, is "the adoption merge" below. Before it this document has no force: HC-11a, HC-11b, HC-11e and
+the DEC-9 reading stay pending, and every accepted text binds as written. The human's approval of the methods is not an
+approval of this document.
+
+### 0.2 Which text governs
+
+- **Evidence.** The three decision records of section 1 are what the human approved. They are identified by digest and
+  stay outside the repository; this document neither quotes nor reproduces them.
+- **Adopted form.** The numbered rules of sections 3 to 10 are the doctrine. They were written independently for this
+  document, and a construction implements them.
+- **Discrepancy.** The records remain the standard these rules are checked against. Where a rule and its record differ
+  in meaning, this document is defective: the affected behaviour stays blocked until a separate doctrine change corrects
+  it. A discrepancy never permits a third reading.
+- **Other doctrine.** PRDV4 governs this document. Among the accepted adoption records this document governs only what
+  section 11 lists; everything else in them binds as written. Between two safety rules the stricter one applies.
+- **Earlier records.** The HC-11 and HD-04 records bind their own decisions in those decisions' exact words. That stays
+  so. It is their format, not a requirement on this document.
+
+### 0.3 Kinds of text
+
+| Text | Sections | Force |
+|---|---|---|
+| Rules `ST`, `RD`, `FC`, `PI`, `EX`, `OB`, `CO`, `VV` | 3 to 10 | Doctrine from the adoption merge; not implemented |
+| Effects on accepted text; open dependencies `OD` and limits `NA` | 11 and 12 | Binding statements of status |
+| Derived consequences and worked cases `WC` | 13 | Explanation only. They follow from the rules and add none; if one disagrees with a rule, the rule governs |
+| Trace, provenance and checks | 14 and 15 | Reference |
+
+A **construction obligation** is something the rules require a later construction to prove. It is not decided here, and
+no default may be read from it. Missing, unknown or unproven evidence never counts as a pass.
+
+"Companion" is `s1_approved_doctrine_adoption_v1.md`, "the HC-11 record" is
+`s1_protective_nonurgent_method_doctrine_adoption_v1.md`, and "the HD-04 record" is
+`s1_hd04_pe1_method_doctrine_adoption_v1.md`, all in `docs/crypto_core`. Line numbers point into the base blobs of
+section 15.2.
+
+## 1. Requirement evidence
+
+> **Status: REFERENCE** — identity and limits of the evidence.
+
+| Short name | Decision, revision r1 | Decides | Clauses | Requirements | Bytes | SHA-256 |
+|---|---|---|---|---|---|---|
+| T | `S1_TRAILING_STOP_METHOD_DECISION_V1` | DEC-9, HC-11a | A–K (11) | T-01 to T-28 (28) | 12,069 | `3d6066bb19b64d156f66af32326b2f6aa676e836fd1819e0ec8ce6321cbe972d` |
+| R | `S1_PROTECTIVE_REDUCTION_METHOD_DECISION_V1` | HC-11b | A–N (14) | R-01 to R-35 (35) | 17,742 | `89c999c2d55792c45e9ac5d13f89d35a7bca8fc392ed02bbfeb1899669f01e39` |
+| E | `S1_PROTECTIVE_EXIT_METHOD_DECISION_V1` | HC-11e | A–S (19) | E-01 to E-40 (40) | 18,589 | `3de2fa1ace4a3525336a39b799096211035188cdff4517f2d6223f2495992788` |
+
+A digest covers the record text from its first marker line to its last marker line, both included, as UTF-8 with LF line
+ends and no final newline.
+
+What this evidence does not prove:
+
+- The digests authenticate the texts handed to this construction, not the bytes of the original platform messages.
+- For T, the original message and its exact time are unknown. For R, the approval was given separately and the
+  controller bound it to revision r1. For E, the message ids and time were supplied by the controller. None of the three
+  was checked against the platform.
+- Which model, if any, drafted a record's wording is not known and is not claimed.
+
+The methods adopted here, by identifier:
+
+| Method id | Rules |
+|---|---|
+| `PRDV4_1_9_TIGHTEN_GEOMETRIC_0_8_PER_COMPLETE_8H_FROM_FIRST_OPEN_FILL_V1` | ST-1 to ST-3 |
+| `MONOTONIC_STRICTEST_BOUND_TRAILING_STOP_V1` | ST-4 to ST-15 |
+| `IMMUTABLE_ANCHOR_PROTECTIVE_REDUCTION_V1` | Sections 4 to 6 and 8 |
+| `DETERMINISTIC_CLOSE_ONLY_TAKER_EXIT_V1` | Section 7 |
+
+## 2. Terms
+
+> **Status: ADOPTED** — binding from the adoption merge.
+
+The decision records and the accepted doctrine use "t0" for two different instants. This document keeps them apart.
+
+| Term | Meaning | Name elsewhere |
+|---|---|---|
+| B, t_open | Price and instant of the opening fill of the excursion | t0 in record T |
+| ATR0 | The accepted DEC-7 ATR_4h reading bound to that opening | — |
+| t_anchor, Q0 | Opening instant of the position schedule, and the verified absolute position there after every fill that precedes it | `ANCHOR_OPENED`, `ANCHOR_Q0` (companion 6.2); t0 in record R, HC-11c and HD-04 |
+| t_full, C_full, Q_full | When full closure joins a schedule that a reduction opened: the opening instant of the first full-closure obligation, C there, and Q0 − C_full | tf, Cf, Qf in record R |
+| t_ss2 | First proven SS-2 opening instant on the schedule | ts in record R |
+| C(t), Rem(t), F(t) | Closed quantity (RD-6), verified remaining position (RD-7), participation consumption (PI-4) | Companion 6.2; HD-04 A6 |
+| Excursion | The life of one position, from its opening fill to verified zero | — |
+| Proven KS-n or SS-n | An independently proven lower bound of at least that level. It is not a proof of the exact state | Phase map section 12 |
+| Reduction obligations | `KS2_REDUCE`, `SS2_REDUCE` | New here |
+| Full-closure obligations | `KS3_CLOSE`, `SS3_CLOSE`, `KS4_FLATTEN`, `SS4_FLATTEN` | Companion 6.2 |
+| Nonurgent | `KS2_REDUCE`, `SS2_REDUCE`, `KS3_CLOSE` and `SS3_CLOSE` | Companion 6.4 |
+| Integrity class | `KS4_FLATTEN` and `SS4_FLATTEN`, proven under IR-2 | Companion 6.5 |
+| v1 obligations | The accepted STOP and MAX_HOLD lifecycle | Companion 6.1 |
+| Full closure already required | A triggered v1 obligation is outstanding, a full-closure obligation is open, or both. Each asks for the whole remaining position. A v1 obligation is still not a full-closure obligation and never joins the schedule | Record R; companion 6.1, 6.4 |
+| P-A, P-B | The HD-04 caps on ADV over time and on real-time market volume | HD-04 A4 |
+
+Instants are integer nanoseconds; "8 h" and "300 s" are exact counts of them. Every quantity, width, price, share and
+cap is an exact rational until a rule here truncates it. Rendering or storing a value never changes a comparison.
+
+## 3. Protective stop
+
+> **Status: APPROVED_METHODOLOGY** — record T; binding for a later construction from the adoption merge, not
+> implemented.
+
+### 3.1 Widths
+
+**ST-1 — Opening inputs are fixed.** B, t_open and ATR0 are set once per excursion. Another fill, a partial close, a
+change of risk state, a new day or a restart neither changes them nor restarts the time schedule.
+
+**ST-2 — Initial width.** The stop starts at the nearer of two distances, as CL2-10 already requires:
+
+    d_A = (3/2) · ATR0          ATR distance
+    d_I = (3/200) · B           INTRADAY initial-stop distance, 1.5%
+    W0  = min(d_A, d_I)         normal trailing width
+
+**ST-3 — Time decay (DEC-9).** Only the ATR distance shrinks with time, by one fifth at each of two milestones:
+
+    k(t) = min(2, floor((t − t_open) / 8 h))        t ≥ t_open
+    d_D(t) = d_A · (4/5)^k(t)
+
+The milestones are exactly t_open + 8 h and t_open + 16 h. There is no third one. d_I never shrinks.
+
+**ST-4 — Favourable reference.** H(t) starts at B. For a LONG position it is the highest of B and every eligible mark so
+far; for a SHORT position it is the lowest.
+
+**ST-5 — Eligible marks.** A mark may move H only if it is authenticated and positive, is of the exact instrument, meets
+the accepted freshness and visibility rules at the evaluation, and was observed within this excursion. A mark observed
+before the opening never moves H, however late it becomes visible. H uses observed marks only: no price is interpolated
+between them, read out of an OHLC bar or taken from an unauthenticated source. A mark that becomes visible late counts
+from the next eligible evaluation and changes no earlier stop, decision or outcome.
+
+**ST-6 — Risk-state factors.** A proven risk state narrows the trailing width:
+
+| Proven lower bound | Factor on W0 |
+|---|---|
+| KS-1 or higher | m_KS = 3/4 |
+| SS-1, but not SS-2 | m_SS = 17/20 |
+| SS-2 or higher | m_SS = 1/2 |
+| Not proven | 1, for the arithmetic only. It is no evidence of KS-0, SS-0 or health |
+
+Each factor multiplies W0, never the other factor and never a width that is already tightened. Seeing the same state
+again changes nothing. KS-2, KS-3, KS-4, SS-3 and SS-4 keep the factors in the table and get none of their own; the
+closure, cancellation and halt duties of those levels bind separately.
+
+**ST-7 — Width in force.** The tightest applicable width binds:
+
+    W(t) = min(d_I, d_D(t), W0 · m_KS, W0 · m_SS)
+
+### 3.2 Stop level and trigger
+
+**ST-8 — Effective stop.** S_prev is the last valid effective stop of the same excursion. It starts at B − W0 for LONG
+and at B + W0 for SHORT.
+
+    LONG    S(t) = max(S_prev, B − d_I, B − d_D(t), H(t) − W(t))
+    SHORT   S(t) = min(S_prev, B + d_I, B + d_D(t), H(t) + W(t))
+
+The fixed initial stop and the ATR stop remain separately computed and recorded. Trailing adds to them and replaces
+neither.
+
+**ST-9 — One-way movement.** A LONG stop never falls and a SHORT stop never rises. An adverse price, a lower risk-state
+bound, a missing later reading, a change in volatility, a smaller position, a new day or a restart cannot loosen it.
+Repeating one input at one coordinate yields the same stop.
+
+**ST-10 — Gaps in evidence.** A mark that is missing, stale, invalid, conflicting or unauthenticated neither moves H nor
+proves that the stop was reached. An unknown risk state adds no tightening and removes none. A proven lower bound still
+applies its factor when the exact state is unknown. A milestone or a newly proven state may tighten the stop from the
+last valid H; that asserts no current mark, executable price or fill.
+
+**ST-11 — State that cannot be rebuilt.** If the stop, an opening input or the identity of the excursion cannot be
+reconstructed from sealed evidence, the successor's evidence fails closed. A caller's statement never seeds a
+replacement.
+
+**ST-12 — Trigger.** One evaluation works in this order: the admissible facts visible now, then H and the components,
+then S, then the test. With a valid current mark, a LONG position triggers at mark ≤ S and a SHORT position at mark ≥ S.
+Equality triggers. The trigger raises the accepted STOP obligation. It is not a fill, and neither a later price recovery
+nor a lower risk-state bound withdraws it.
+
+**ST-13 — v1 obligations stand.** MAX_HOLD falls due at t_open + 24 h whatever the stop does. The accepted identity,
+order, retry and terminal rules of STOP and MAX_HOLD are unchanged.
+
+**ST-14 — Boundary.** These rules yield stop levels and trigger conditions, nothing else. They add no order type and no
+second engine; an exit follows section 7 and never assumes the stop price. They never delay, replace or discharge a
+mandatory closure.
+
+**ST-15 — End.** Only an independently verified zero position ends the excursion. A later opening fill starts a new
+excursion with its own inputs, after fresh entry admission.
+
+## 4. Partial reduction
+
+> **Status: APPROVED_METHODOLOGY** — record R; binding for a later construction from the adoption merge, not
+> implemented.
+
+**RD-1 — Scope.** These rules reduce the one S1 INTRADAY position on KS-2 and SS-2. MICRO, SWING and several positions
+at once are outside them. The SS-1 cut of 30% concerns allocation: by itself it closes no part of an open position,
+although SS-1 does tighten the stop (ST-6).
+
+**RD-2 — Opening and anchor.** A proven KS-2 opens `KS2_REDUCE` and a proven SS-2 opens `SS2_REDUCE` only while full
+closure is not already required (section 2); otherwise FC-2 applies and nothing opens. The first reduction obligation
+of an excursion thus opens while no v1 obligation is outstanding and no full-closure obligation is open. It opens the
+position schedule and fixes t_anchor and Q0, with Q0 > 0. The schedule binds its own identity, the excursion, the
+instrument, the trigger proof and the position proof. No later trigger, fill, recovery, replay or restart changes
+t_anchor or Q0.
+
+**RD-3 — KS-2 target.** The cumulative target is Q0 / 2, so at most half of Q0 should remain. It applies in full from
+the proven opening instant and has no completion deadline. It creates immediate demand, not an immediate execution:
+position, authority, participation, impact and depth still bound every child.
+
+**RD-4 — SS-2 target.** The cumulative target rises in a straight line to Q0 / 2 over 30 minutes of injected time:
+
+    D_ss2 = t_ss2 + 1800 s
+    TARGET_ss2(t) = (Q0 / 2) · min(1, max(0, (t − t_ss2) / 1800 s))
+
+From D_ss2 on, the whole Q0 / 2 stays demanded, within every cap. The human chose the half and the 30 minutes as new
+methodology. PRDV4 does not state them, and they are not claimed to be calibrated or optimal.
+
+**RD-5 — Repeats.** Another trigger of a kind that the schedule already holds adds no obligation, target or deadline.
+
+**RD-6 — Closed quantity.** C(t) adds up every verified close-only fill on the excursion since t_anchor, each exactly
+once, v1 fills included. A request, a quantity in flight, a rejected child and a cancelled remainder add nothing.
+
+**RD-7 — Position identity.** Rem(t) = Q0 − C(t) must equal the independently verified absolute position. If fills
+contradict each other, are missing or are counted twice, the state is `POSITION_UNPROVEN` and no child is derived. A new
+anchor never repairs an inconsistent history.
+
+**RD-8 — Reduction demand.** The obligations share one demand, set by the larger target and never by the sum:
+
+    TARGET_R(t) = max of the cumulative targets of the recorded reduction obligations
+    DEMAND_R(t) = max(0, TARGET_R(t) − C(t))
+
+An obligation that does not apply adds no target. Reduction alone never asks for more than Q0 / 2 in total; v1 and
+full-closure obligations may ask for more.
+
+## 5. Reduction and full closure on one schedule
+
+> **Status: APPROVED_METHODOLOGY** — record R; binding for a later construction from the adoption merge, not
+> implemented.
+
+**FC-1 — One schedule.** However many obligations are open, a position has a single protective schedule, run by the one
+engine, with at most one close-only attempt in flight.
+
+**FC-2 — Full closure first.** A KS-2 or SS-2 proven while full closure is already required (section 2) opens no
+reduction obligation. This holds alike under an outstanding v1 STOP, an outstanding v1 MAX_HOLD and an open full-closure
+obligation. The trigger is recorded as covered, with its kind, its proof, the coordinate at which that proof became
+causally available and each obligation that already required full closure there. A covered trigger fixes no t_anchor,
+Q0 or t_ss2 and adds no target, demand or deadline, so it can never miss one. It keeps its proof for the verifier, and
+its level keeps every effect that needs no reduction obligation, such as the stop factor of ST-6. Once required, full
+closure stays required until verified zero ends the excursion, because a v1 obligation is re-attempted until the
+position is closed and a full-closure obligation stays open until `DISCHARGED` (companion 6.4 and 6.7); a covered
+trigger therefore never opens a reduction later. At one coordinate v1 and full-closure triggers are processed before
+reduction triggers (CO-4), so a reduction trigger proven together with a stronger one is covered by it. A schedule that
+full closure opened keeps the accepted anchor and HC-11c unchanged. While only a v1 obligation is outstanding there is
+no schedule: the covered record then belongs to the successor (VV-1) and changes no v1 byte, record or digest (VV-2).
+How the successor holds it is a construction obligation.
+
+**FC-3 — Full closure second.** When the first full-closure obligation joins a schedule that a reduction opened, the
+reduction obligation stays on record and the schedule binds t_full, C_full and Q_full once. Q_full must match the
+position the verifier derives at t_full. The schedule, its anchor and its participation budget stay the same; it has
+only gained a second starting point. Nothing that joins later moves it.
+
+**FC-4 — Deadlines.** `KS3_CLOSE` is due 30 minutes after its own opening instant and INTRADAY `SS3_CLOSE` 15 minutes
+after its own. D_full(t) is the earlier of the deadlines among these obligations that are open, and it never moves later
+while they are open. D_ss2 is the deadline of a half target. It never enters D_full.
+
+**FC-5 — Full-closure target on a schedule that a reduction opened.** It closes the rest of the position, starting from
+what was already closed:
+
+    TARGET_F(t) = C_full + Q_full · min(1, max(0, (t − t_full) / (D_full(t) − t_full)))    if D_full(t) > t_full
+    TARGET_F(t) = Q0                                                                        if D_full(t) ≤ t_full
+
+**FC-6 — Combined nonurgent demand.** Over the targets that apply:
+
+    TARGET(t) = max(TARGET_R(t), TARGET_F(t))
+    DEMAND(t) = max(0, TARGET(t) − C(t))
+
+**FC-7 — No step back.** A joining obligation never lowers an established target, cancels an earlier obligation or
+postpones a mandatory full-closure deadline.
+
+**FC-8 — v1 and integrity class.** v1 STOP and MAX_HOLD keep their accepted precedence and stay off the schedule. A v1
+obligation that follows a reduction leaves that reduction on record with its anchor, target and any deadline, binds no
+full-closure reference (only a full-closure obligation binds FC-3) and is never subject to v2 caps. While it is
+outstanding its attempts occupy the one in-flight place and no v2 child is derived; its fills count in C(t), not in
+F(t). A proven `KS4_FLATTEN` or `SS4_FLATTEN` demands Rem(t) and keeps IR-1 to IR-6 with their exemptions.
+
+## 6. Participation and impact
+
+> **Status: APPROVED_METHODOLOGY** — record R, read with the HD-04 and HC-11 records; binding for a later construction
+> from the adoption merge, not implemented. No source is qualified by it.
+
+**PI-1 — Extension.** HD-04, HC-11f and PE-1 now also cover `KS2_REDUCE` and `SS2_REDUCE`. Their evidence rules come
+with them unchanged: the exact instrument, one quantity unit, authenticated conversion, qualified sources, the frozen
+30-day ADV and complete point-in-time market volume.
+
+**PI-2 — References.** Every schedule has the shared reference. When full closure joins a schedule that a reduction
+opened, the full-closure reference applies as well:
+
+| | Shared reference | Full-closure reference |
+|---|---|---|
+| Starts at | t_anchor | t_full |
+| Parent quantity | Q0 | Q_full |
+| ADV | Read by HD-04 A2 for t_anchor and frozen there | Read separately by the same method for t_full and frozen there (ADV_full) |
+| Market volume | Complete over [t_anchor, t) | Complete over [t_full, t) |
+| P-B applies if | Q0 > ADV / 20 | Q_full > ADV_full / 20 |
+| P-B cap | r(t) · V_market over that interval | r(t) · V_market over that interval |
+| P-A applies if | A `KS3_CLOSE` obligation that requires it is open | The same |
+| P-A cap | r(t) · ADV · (t − t_anchor) / 86,400 s | r(t) · ADV_full · (t − t_full) / 86,400 s |
+
+**PI-3 — Applicability.** The 1/20 test is strict, so equality leaves P-B out. It uses the parent quantity of its
+reference and never a child, a partial target or what is left. KS-2 or SS-2 alone never brings in P-A.
+
+**PI-4 — One consumption.** F(t) adds up every uniquely attributed, verified v2 child fill since t_anchor, whatever
+obligation it served, integrity-class children included. v1 fills count in C(t) but not in F(t).
+
+**PI-5 — Remaining allowance.** For each applicable cap j, R_j(t) = max(0, A_j(t) − F(t)), and the smallest R_j binds.
+
+- The caps of both references bind together against the same F(t). Reductions filled before full closure joined still
+  count. Nothing resets F(t), credits it back or gives an obligation its own budget.
+- Two references that coincide are one cap, not two budgets.
+- If a cap that applies, or a test of whether it applies, is unproven, no nonurgent child is derived.
+- A cap proven not to apply is left out. No reading is invented in its place.
+
+**PI-6 — Rate.** r(t) is 1/50 for a proven applicable liquidity state other than CRISIS, and 1/100 for CRISIS or an
+unknown state.
+
+**PI-7 — Impact.** For each verified nonzero nonurgent child fill, m = |fill VWAP − decision mid| / decision mid. The
+mid must be positive, exact and authenticated for the child's decision, and the VWAP independently rebuilt. m > 1/100
+blocks further nonurgent children over [t_fill, t_fill + 300 s); m = 1/100 does not. If the required evidence is
+missing, derivation stays blocked, and no expiry is inferred.
+
+**PI-8 — Other caps and exemptions.** Every other applicable hard cap keeps binding on its own. The accepted exemptions
+of v1 exits and of the proven integrity class (IR-5) stay exactly as they are. They reach neither an unproven integrity
+trigger nor an ordinary nonurgent exit.
+
+## 7. Protective exit
+
+> **Status: APPROVED_METHODOLOGY** — record E; binding for a later construction from the adoption merge, not
+> implemented.
+
+### 7.1 What an exit is
+
+**EX-1 — Method.** Every newly built S1 protective exit is a simulated close-only taker instruction. The one accepted
+economics engine runs it through the taker fill model it already has. This covers eight classes: STOP, MAX_HOLD,
+`KS2_REDUCE`, `SS2_REDUCE`, `KS3_CLOSE`, `SS3_CLOSE` and, when proven, `KS4_FLATTEN` and `SS4_FLATTEN`. There is no
+second engine and no order routing.
+
+**EX-2 — Simulation only.** This is how the offline path reads PRDV4's market exits. It says nothing about what a venue
+supports: no native order type, time in force, reduce-only flag, cancel acknowledgment or matching guarantee. Each needs
+its own production qualification. Falling back to a maker or resting limit order is not authorized.
+
+**EX-3 — Direction.** A LONG position closes by SELL and a SHORT position by BUY. An instruction makes the absolute
+position smaller or zero. It never opens, enlarges, reverses or crosses zero.
+
+**EX-4 — Content.** An instruction says which obligation it serves and in which excursion, the side and quantity it asks
+for, the verified position it starts from, the coordinate it was decided at, and the authority that covers it.
+
+**EX-5 — Four separate facts.** The obligation, the attempt, the verified outcome and the exposure that remains are
+recorded separately, append-only and individually attributable. An obligation is not a request, a request is not an
+execution, and an execution is not a discharge. An attempt that is blocked, rejected, cancelled, partly filled or still
+pending leaves its obligation in place.
+
+### 7.2 Quantity
+
+**EX-6 — Requested quantity.**
+
+| Class | Request |
+|---|---|
+| STOP, MAX_HOLD | The whole remaining position, with the accepted v1 semantics and precedence; no historical attempt, fill or digest is reread |
+| Nonurgent v2 child | The smallest of DEMAND(t), Rem(t), every applicable R_j(t) and every applicable authenticated order-size or depth bound |
+| Proven integrity class | Rem(t), with the IR-5 exemptions, limited by the independently authenticated book, the fill model and every constraint that IR-5 does not exempt |
+
+**EX-7 — Grid.** A request is truncated toward zero on the accepted quantity grid and never rounded up. A strict bound
+must still hold strictly after truncation. If the result is not positive or cannot be represented, there is no child. A
+remainder below the grid stays on record as unsatisfied (OB-7).
+
+**EX-8 — Strict size bound.** The accepted size limit of PRDV4 §7.2, below 2% of the visible depth within 5 bps of mid,
+is strict: where it applies, the requested quantity, not just the filled one, must lie below it, with the authenticated
+CTR adjustment of companion section 5 wherever that applies. Equality fails. An applicable depth or CTR reading that is
+unproven refuses the derivation, and top-of-book quantity never stands in for depth within 5 bps. The fill model's own
+depth cap is a different limit and does not prove this one.
+
+**EX-9 — Where each depth limit applies.** The exit decision frees the integrity class from none of these: authority, an
+authentic book, the spread limit, depth. The construction must first settle, for every existing depth constraint, which
+classes it binds and which component proves it to which. If that cannot be reconciled with the v1 or integrity rules,
+work stops before construction. Successor rules never reach back to v1 artifacts.
+
+**EX-10 — INTRADAY splitting.** PRDV4 §1.27 requires splitting above 1% of ADV. §1.14 and §7.8 set participation duties
+above 5%. These are separate thresholds, and HD-04 answers only the second. No split grid, child count, random delay or
+schedule is authorized here. Where a splitting duty applies and no complete compliant construction of it is proven, the
+derivation stays blocked, and the construction preflight reports the missing method or authority to the controller. v1
+semantics and the proven integrity exemptions stay as separately authorized.
+
+### 7.3 Time, books and fills
+
+**EX-11 — Timing.** A trigger creates demand at the coordinate where its proof became known, never a fill. An attempt
+can execute no earlier than its own instant plus the admitted latency. Under the accepted standing-attempt model the
+book must be observed after the attempt instant and become visible no earlier than that earliest execution instant,
+inside the evaluation window. A trigger price, a stop price, an old book or an invented later one never fills an
+attempt. No monitoring cadence or timing parameter is added.
+
+**EX-12 — Two books.** A nonurgent child binds the book it was decided on, with that book's positive authenticated mid.
+The book it executes on is qualified separately and may be a different one. All accepted constraints apply: on venue,
+instrument and source, on the book and its spread and depth, and on latency. Passing at decision time proves nothing
+about execution time; where doctrine asks for a constraint at both, it is proven at both. A sent request is never
+resized, resealed or reinterpreted to hide a failure at execution; the failure gets its typed refusal or fill-model
+outcome.
+
+**EX-13 — Fill model.** The accepted exact taker arithmetic is used as it is: a positive, uncrossed book; the spread
+limit; the visible quantity of the side that is hit and the depth cap on it; grid quantization; the slippage floor;
+impact from spread and participation; the taker fee; and the transition check. Its price is not the stop price and is
+not evidence of a venue fill. It is rebuilt independently from the authenticated book and the admitted policy. No fee,
+latency, spread, slippage or impact value is newly calibrated.
+
+**EX-14 — Outcomes.**
+
+| Outcome | Meaning |
+|---|---|
+| FILLED | The verified fill equals the request |
+| PARTIALLY_FILLED | A positive part is filled; the model records the rest of the request as cancelled |
+| REJECTED | No admitted fill, hence no fee and no change of position |
+| UNFILLED | Nothing executed under the evaluation's evidence |
+| PENDING | The evaluation ended with the attempt unresolved. It proves no rejection, cancellation or fill |
+
+Only verified, attributed fills enter C(t) and, for v2 children, F(t). A cancelled remainder protects nothing. The
+resulting position is rebuilt independently.
+
+**EX-15 — Remainder of a partial fill.** In this simulation one attempt gets one eligible book, and whatever it leaves
+unfilled is cancelled at once, while the obligation lives on. The human approved this as a limited reading for the
+simulator. It is no claim of native IOC support and does not implement the timeout and cancel/replace rules of PRDV4
+§7.7, which a later venue contract must reconcile. It adds no resting-order or partial-order timer, and no cancel
+acknowledgment is invented to free the in-flight slot.
+
+### 7.4 Attempts and authority
+
+**EX-16 — One attempt, accepted retries.** At most one close-only attempt per position is in flight. v1 keeps its own
+retry rule. For v2, the accepted 30-second wait applies after a missing admissible book or a proven exchange outage. It
+is not a minimum gap between children. After a partial fill, new demand or new authority, the accepted rules for that
+case decide. After an authority refusal, an attempt resumes only at a coordinate where protective authority is
+independently established. An earlier request is by itself no reason to retry. A pending attempt stays pending until an
+outcome with a proven cause resolves it. No busy loop, scheduler or invented instant is introduced.
+
+**EX-17 — A stronger obligation arrives in flight.** It starts no second attempt. The attempt in flight keeps its
+identity, its real outcome and its fills, and is not presumed cancelled where no accepted cancellation exists. Once it
+resolves, the strongest remaining obligation acts at the next supported coordinate, in the order of CO-4. At an
+integrity halt the duties to refuse exposure, cancel orders and disable engines all stand; one that cannot be
+represented or proven is recorded as such and fails closed. An offline record never proves that a venue cancelled
+anything. No later trigger resets an anchor, F(t) or a missed deadline.
+
+**EX-18 — Authority.** Every newly built governed protective attempt, and every fill of one, needs DEC-1 authority
+independently verified for its instant, under the accepted half-open windows and forward-effective revocation. An entry
+ceiling, a cycle permission or an entry refusal is no substitute, and entry admission stays a separate question.
+Authority that is missing, expired, revoked or contradictory refuses the action and leaves the obligation open.
+
+**EX-19 — Integrity evidence.** An integrity-class action also needs the IR-2, IR-3 and IR-4 evidence. A threatened or
+unproven book yields no fill.
+
+## 8. Life of an obligation
+
+> **Status: APPROVED_METHODOLOGY** — records R and E; binding for a later construction from the adoption merge, not
+> implemented.
+
+**OB-1 — Satisfied.** A reduction obligation becomes `REDUCTION_SATISFIED` once real attributed fills have reached its
+final target of Q0 / 2 and the verifier has proven it. A sent order, an elapsed deadline or a quantity in flight proves
+nothing.
+
+**OB-2 — Each deadline against its own target.** A deadline is met or missed by the target of the obligation that owns
+it, never by another obligation's target.
+
+- A full-closure deadline (FC-4, and the immediate deadline of the integrity class) keeps the accepted test and record
+  of companion 6.3: passed with Rem(t) > 0, it is missed, and the record states the remaining exposure.
+- D_ss2 belongs to the half target and is never judged by the remaining exposure. C(D_ss2) is the closed quantity of
+  RD-6 over the fills whose own coordinate is at or before D_ss2:
+
+      met      when the verifier proves C(D_ss2) ≥ Q0 / 2
+      missed   otherwise; the unsatisfied quantity is Q0 / 2 − C(D_ss2)
+
+  A met D_ss2 records no miss, however much exposure remains. A miss is recorded for good with the obligation id, the
+  exact D_ss2, the unsatisfied quantity, the proven reason, and the fills that make up C(D_ss2) with their coordinates.
+- The test runs under the accepted convention, at the first injected instant at or after D_ss2 (companion 6.6). A fill
+  later than D_ss2 stays out of C(D_ss2), even when it is attributed at that instant. It may still bring the reduction
+  to `REDUCTION_SATISFIED` (OB-1), but the miss stays and the satisfaction is never on time.
+- Neither test answers for the other. Meeting D_ss2 meets no full-closure deadline, and a full-closure miss is recorded
+  whatever D_ss2 showed. No miss is withdrawn or rewritten. After D_ss2 the target stays Q0 / 2 (RD-4) and the remaining
+  demand continues under the same caps. `KS2_REDUCE` has no deadline to test.
+
+**OB-3 — Satisfied is not discharged.** `DISCHARGED` needs an independently verified zero position. While exposure
+remains, the schedule stays attached to the excursion. When only satisfied reductions are left, no further reduction
+child is derived, and their targets and fills stay available to a stronger obligation. Meeting a partial target, on
+time or late, satisfies no full-closure obligation and meets none of its deadlines.
+
+**OB-4 — No new exposure.** Once a reduction has opened a schedule, no fill may increase exposure in that excursion
+until verified zero ends it. The human chose this restriction as conservative; it is not claimed to be required by PRDV4
+or to be best for performance. A new excursion needs fresh admission.
+
+**OB-5 — No inferred recovery.** A smaller lower bound does not prove recovery. Recovery erases no target, missed
+deadline or fill, restores no exposure and loosens no stop. Who may declare recovery is not decided here.
+
+**OB-6 — Stop and reduction do not interfere.** A partial reduction leaves B, t_open, ATR0, H, the established stop and
+the DEC-9 milestones as they are. A stop calculation never delays, weakens or discharges another protective obligation.
+
+**OB-7 — Below the grid.** An unsatisfied quantity too small for the grid stays on record. It neither satisfies nor
+discharges anything.
+
+## 9. Causal order
+
+> **Status: APPROVED_METHODOLOGY** — records T, R and E; binding for a later construction from the adoption merge, not
+> implemented.
+
+**CO-1 — Accepted orders stay.** The engine's phases (funding, protective, decision, fill, valuation) and the protective
+precedence of companion 6.6 are unchanged; CO-4 only inserts the two reduction triggers.
+
+**CO-2 — Knowledge.** A trigger counts from the coordinate where its proof became causally available. Only independently
+established bounds and trigger proofs count. A digest or a state asserted by a caller has no authority.
+
+**CO-3 — Decision-phase readings.** The PROTECTIVE phase of a nanosecond runs before its DECISION phase, so a risk-state
+reading made in the latter cannot act on the former. It acts only from a later coordinate that the construction supports
+and proves.
+
+**CO-4 — One protective transition.** Within one eligible transition:
+
+1. attribute the fill outcomes that precede it;
+2. apply v1 STOP and MAX_HOLD;
+3. process new full-closure triggers in the accepted order `KS4_FLATTEN`, `SS4_FLATTEN`, `KS3_CLOSE`, `SS3_CLOSE`;
+4. process new reduction triggers, `KS2_REDUCE` before `SS2_REDUCE`; each opens its obligation, or is recorded as
+   covered where full closure is already required after steps 2 and 3 (FC-2);
+5. derive at most one child;
+6. refuse entries and exposure increases wherever a refusal applies.
+
+Within a kind the order follows the trigger proof digest (companion 6.6).
+
+**CO-5 — No invented order.** A dependency cycle or an ambiguous order fails closed; no order is picked to break it. An
+epsilon timestamp, an invented observation, an unauthorized polling cadence or an autonomous loop is no substitute for a
+proof.
+
+**CO-6 — Construction obligation.** The construction must define the exact coordinate from which a reading acts, show
+which component produces and which consumes it, and make both independently reconstructible.
+
+## 10. Versioning and verification
+
+> **Status: APPROVED_METHODOLOGY** — records T, R and E; binding for a later construction from the adoption merge, not
+> implemented.
+
+**VV-1 — Successor contract.** New behaviour is built only under a separately authorized contract with explicit new
+versions. This document picks no version number. The numeric values adopted here must then sit in one digest-bound
+policy artifact (companion 12.3); none is created here.
+
+**VV-2 — History keeps its bytes.** Every accepted policy, schedule, rule set, outcome, evidence and seal identity stays
+byte-identical, and nothing sealed is reread under a new meaning.
+
+**VV-3 — Independent reconstruction.** Using only authenticated inputs that were visible in time, the verifier rebuilds:
+
+- for the stop: the opening inputs, H, milestones, factors, every effective stop, trigger coordinates and the end of the
+  excursion;
+- for the schedule: excursion and schedule identity, the anchor and full-closure reference, trigger proofs (covered ones
+  included, FC-2), partial and full targets, C(t), F(t), the verified position, satisfaction, each deadline tested
+  against its own target (OB-2), missed deadlines and discharge;
+- for an exit: the instruction, authority, requested quantity, execution coordinate, both books, fill arithmetic,
+  outcome, attribution, remaining position and obligation state, with the participation and impact evidence.
+
+**VV-4 — What proves nothing.** An executor output that agrees with itself, or a digest that recomputes, is not enough.
+
+**VV-5 — Replay.** Arithmetic is exact, replay is deterministic, an earlier prefix never changes, lineage is
+append-only, and continuity holds across days and restarts.
+
+**VV-6 — Acceptance.** The construction must meet all 103 requirements of section 14, including a complete synthetic
+path from engine to verifier: for the stop (T-26), for a reduction followed by full closure (R-31), and for every
+supported positive and negative exit path (E-38).
+
+## 11. Effect on accepted text
+
+> **Status: ADOPTED** — binding from the adoption merge, forward only.
+
+No other file changes. Each passage below keeps its bytes and stays true of its own time; from the adoption merge it is
+read as stated here.
+
+| Passage | What it states at the base | From the adoption merge |
+|---|---|---|
+| Companion 140, 1154, 1212 | HC-11a, HC-11b and HC-11e are pending with other HC choices | These three are decided here. Every other item named there that is still pending stays pending |
+| Companion 573–574, 593 | The ledger covers KS-3, SS-3, KS-4 and SS-4 | A successor schedule also holds `KS2_REDUCE` and `SS2_REDUCE`, and notes the reduction triggers that full closure covers (FC-2) |
+| Companion 597 | Deadline per kind | `SS2_REDUCE` adds D_ss2 for its own target, tested against that target (OB-2); `KS2_REDUCE` has no numeric deadline |
+| Companion 607, 644–647 | D_eff is the earliest deadline among the open nonurgent obligations | Unchanged for full closure. D_ss2 never enters it (FC-4) |
+| Companion 83–84, 632–635, 678, 1022, 1048; HC-11 record 371, 409, 573, 581; HD-04 record 839 | A deadline passed with Rem(t) > 0 is recorded unfulfilled with the remaining exposure, with `V1_PRECEDENCE` while a v1 obligation is outstanding; under HC-11c the target is ANCHOR_Q0 after it | Unchanged for every full-closure deadline. None of it reaches D_ss2, which OB-2 tests against the half target: its miss records the unsatisfied part of Q0 / 2, never the remaining exposure, and the target stays Q0 / 2 after it. A D_ss2 missed while a v1 obligation is outstanding takes `V1_PRECEDENCE`, as any v2 deadline passed then does |
+| Companion 575–576, 676–681 | v1 STOP and MAX_HOLD keep precedence, stay outside v2 caps and take the whole position | Unchanged. A KS-2 or SS-2 proven while a v1 obligation is outstanding is covered and opens nothing (FC-2); a reduction opened before it stays on record (FC-8) |
+| Companion 715–723 | The order of equal instants | Unchanged, with the two reduction triggers inserted after `SS3_CLOSE` (CO-4) |
+| Companion 745–748 | KS-1, KS-2, SS-1 and SS-2 actions stay blocked until HC-11a and HC-11b are approved and the engine can represent them; the order type is HC-11e | The first condition is met; the second is not, so the actions stay blocked. The order type is section 7 |
+| HC-11 record 131–147 (HC-11c) | One target from the schedule anchor to the earliest nonurgent deadline | Unchanged when full closure opens the schedule. When a reduction opened it, sections 4 and 5 set the targets |
+| HC-11 record 219, 488, 608; HD-04 record 872 | HC-11a, HC-11b and HC-11e are not approved or are pending | Decided here. The risk-state actions stay blocked, as above |
+| HC-11 record section 3 (HC-11f); HD-04 record 114, 178–190 and section 3 | Impact, participation and the pause for the nonurgent v2 path | Extended to the two reductions and, when full closure joins one, to the second reference (section 6) |
+| Phase map 357–358 | FB-STOP-TIGHTENING is blocked because no human has approved the DEC-9 reading | The method is approved as doctrine. The check stays blocked: no successor build or policy approval exists |
+| Phase map 796, 813 | HC-11a, HC-11b and HC-11e remain pending | True of their dates. Section 25 records this change |
+| PRDV4 §1.9 (694) | Tighten by 20% every 8 hours, aligned with funding settlement | Text unchanged. ST-3 is the approved reading: periods count from the opening fill |
+| PRDV4 §1.19, §1.27, §1.29, §7.2, §7.7, §7.8, §8.3 | Risk-state actions, splitting, depth, timeouts, stop logic | Text unchanged and still governing |
+
+Source and test text that calls these methods pending describes the accepted build and keeps its bytes. Examples are
+`src/crypto_core/validation/historical_position_management_policy.py:31`, `governed_paper_protective_authority.py:16`,
+`governed_paper_entry_safety.py:63` and `governed_paper_protective_ledger.py:526` in the same directory. In that build a
+human approval of a policy that applies DEC-9 still does not advance. Only a successor version can change that.
+
+## 12. Open dependencies and limits
+
+> **Status: ADOPTED** — binding from the adoption merge. Nothing in this section is resolved by this document.
+
+### 12.1 Open dependencies
+
+| Id | Open | Effect until resolved |
+|---|---|---|
+| OD-1 | HC-05d: the operator channel for raising KS-4 | IR-2 proof only through the independent verifier |
+| OD-2 | Production DEC-1 authority and its window | No governed protective attempt (`AUTHORITY_UNPROVEN`) |
+| OD-3 | Qualified ADV and market-volume sources (X-D1-D, X-M1-A), S1 instrument identity, unit and conversion evidence, a liquidity-state producer | Participation is `CAP_UNPROVEN`, so there is no nonurgent child; liquidity reads as unknown, r = 1/100 |
+| OD-4 | Independently proven depth within 5 bps and a qualified CTR source (X-M1-C); the applicability question of EX-9 | Derivations that need the strict bound are refused |
+| OD-5 | A compliant INTRADAY splitting construction above 1% of ADV, with any inter-child mechanics PRDV4 attaches to splitting | Affected derivations are blocked (EX-10) |
+| OD-6 | Venue-native order types, cancellation, timeouts and late fills | Nothing is claimed; a venue contract must settle them |
+| OD-7 | The successor's causal coordinate, producer and consumer order, and independent verifier | No evidence of the new behaviour is admissible (CO-6) |
+| OD-8 | Construction of the stop, reduction schedule and exit in successor versions | None of sections 3 to 10 runs |
+| OD-9 | Own-history construction and its residual decisions (phase map sections 21 and 22) | Entry prerequisites stay unproven |
+| OD-10 | Cancelling all orders and disabling engines at KS-4 and SS-4 | Recorded as not represented; fails closed (EX-17) |
+| OD-11 | C1–C9, production policy artifacts and approval-table entries | None exists for this doctrine |
+| OD-12 | `REAL_PAPER_EXECUTION` and Stage-4 | Blocked |
+
+### 12.2 Limits
+
+**NA-1** — No construction is authorized. It needs its own contract and audit.
+
+**NA-2** — No production approval is given: no policy artifact, approval-table entry, qualified source or production
+authority.
+
+**NA-3** — No operation is authorized: no real paper execution; no credentials or private API; no real order, fill,
+position, PnL or capital change; no scheduler or autonomous loop; no shadow, live or readiness step.
+
+**NA-4** — The Agent OS is unchanged, at most one pull request stays open, and no merge is authorized. Adoption follows
+section 0.1.
+
+**NA-5** — The decision records freeze pull request #461 as it stood when they were given. It was closed without merge
+on 2026-12-03 at head `dd6f5d55a16a37441564d89307008c5f002114b1`, so that clause is history. Nothing here reopens,
+repairs, audits or merges it.
+
+**NA-6** — Entries are unaffected. NT-R01, SCALE-1 and every other refusal stand, and every governed S1 entry stays
+refused.
+
+**NA-7** — Nothing here is claimed to be optimal, calibrated or profitable, or to show an edge, readiness or any venue's
+behaviour.
+
+## 13. Derived consequences and worked cases
+
+> **Status: REFERENCE** — explanation that follows from the rules and adds none. All numbers are illustrations.
+
+### 13.1 Stop
+
+B = 100 and ATR0 = 4/5 give d_A = 6/5, d_I = 3/2 and W0 = 6/5.
+
+| Event | W | LONG stop | SHORT mirror |
+|---|---|---|---|
+| Opening | 6/5 | 98.8 | 101.2 |
+| + 1 h: mark 101 (SHORT: 99) | 6/5 | 99.8 | 100.2 |
+| + 8 h: first milestone | 24/25 | 100.04 | 99.96 |
+| + 9 h: KS-1 proven | 9/10 | 100.1 | 99.9 |
+| + 10 h: mark 100.8 (99.2); KS-1 no longer proven | 24/25 | 100.1 | 99.9 |
+| + 16 h: second milestone | 96/125 | 100.232 | 99.768 |
+| + 17 h: SS-2 proven, no valid mark | 3/5 | 100.4, no trigger | 99.6, no trigger |
+| Next valid mark, 100.4 (99.6) | 3/5 | Triggers at equality | Triggers at equality |
+
+- W(t) is never wider than d_I or d_D(t), and H(t) is never on the adverse side of B. The trailing term therefore always
+  reaches at least as far as the two fixed stops in ST-8. They are still recorded separately.
+- When d_A ≤ d_I, the 3/4 factor stops mattering at the second milestone, because 16/25 < 3/4, and the 17/20 factor at
+  the first, because 4/5 < 17/20. The 1/2 factor is tighter than either milestone.
+- When d_A > d_I, time decay binds only once d_D(t) falls below d_I. With B = 100 it never does if d_A ≥ 75/32.
+
+### 13.2 Targets
+
+Q0 = 10. SS-2 opens the schedule at minute 0 and 2 units are closed by minute 12, when KS-3 joins (due at minute 42), so
+C_full = 2 and Q_full = 8. INTRADAY SS-3 joins at minute 20 (due at minute 35). No further fill occurs.
+
+| Minute | TARGET_R | TARGET_F | DEMAND |
+|---|---|---|---|
+| 12 | 2 | 2 | 0 |
+| 20, after the join | 10/3 | 110/23 | 64/23 |
+| 27 | 9/2 | 166/23 | 120/23 |
+| 35 | 5 | 10 | 8 |
+
+- FC-5 gives the same increments as a separate closure of Q_full from t_full. If full closure opens the schedule, then
+  t_full = t_anchor, C_full = 0 and Q_full = Q0, and it is exactly HC-11c.
+- D_ss2 must stay out of D_full. Feeding it into HC-11c would demand all 10 units at minute 30 of an SS-2 reduction
+  whose approved target is 5.
+- Nor is D_ss2 judged by what is left (OB-2). At minute 30 only 2 of the 5 are closed, so the SS-2 miss records 3 as
+  unsatisfied. At minute 35 the SS-3 deadline, a full-closure one, passes with 8 left, and its miss records the
+  remaining exposure 8. Had 5 units been closed by minute 30, there would be no SS-2 miss, although 5 would remain.
+
+### 13.3 Full closure after a reduction can run out of allowance
+
+This is a consequence of the approved rules, not a contradiction and not a gap to be filled by a new rule.
+
+F(t) keeps the fills of the earlier reduction, while the P-A cap of the full-closure reference starts from zero at
+t_full. With a constant rate r and no new child fill, that cap leaves nothing until
+
+    t − t_full > 86,400 s · F(t_full) / (r · ADV_full)
+
+and it leaves nothing up to and including D_full exactly when F(t_full) ≥ r · ADV_full · (D_full − t_full) / 86,400 s.
+
+| When KS-3 itself sets t_full (30 minutes) | r = 1/50 | r = 1/100 |
+|---|---|---|
+| No allowance through the deadline if F(t_full) is at least | ADV_full / 2,400 | ADV_full / 4,800 |
+| The same, when v2 children filled exactly Q0 / 2 | Q0 ≥ ADV_full / 1,200 | Q0 ≥ ADV_full / 2,400 |
+
+Example: ADV = ADV_full = 4,800 and r = 1/50. By minute 20, when KS-3 joins, v2 reduction children have closed 5 of 10
+units. P-B does not apply at either reference (10 < 240 and 5 < 240). At the deadline, minute 50, the full-closure P-A
+cap is 2 and the shared one 10/3, both below F = 5, so no child has been possible. The first positive allowance comes
+just after 75 minutes from t_full, or after 150 minutes at r = 1/100.
+
+Boundary: with Q0 = 4 and F = 2 the allowance is still zero at the deadline. With Q0 = 39/10 and F = 39/20 it becomes
+positive after 1,755 s and reaches 1/20 at the deadline.
+
+What then follows from the rules:
+
+- The deadline is recorded as missed, with the binding cap as the proven reason. The obligation stays open and closing
+  continues under the same caps. Nothing resets F(t) or relaxes a cap or a deadline.
+- v1 STOP and MAX_HOLD and the proven integrity class are not subject to these caps and still act.
+- Under this P-A cap alone and at a constant r, v2 children can have closed at most max(F(t_full), A_full(t)) units by
+  t, where A_full(t) is that cap. That is never less than the same cap would allow a closure that began at t_full with
+  no reduction before it. In the example the position is down to 5 at minute 50, where a first-time KS-3 closure of 10
+  from minute 20 would still hold at least 8.
+- If SS-3 set t_full and KS-3 joins later, the cap has already accrued since t_full, so the table does not apply; the
+  general condition does. A closure with SS-3 alone has no P-A cap.
+
+P-B has its own start-up effect: it is zero at its reference instant, because no market volume has accrued. A KS-2
+reduction with Q0 > ADV / 20 therefore has full demand but no child at t_anchor itself.
+
+### 13.4 Grid
+
+- A child bounded strictly by 3 and otherwise larger is sent as 2.999999999999999999 at scale 18. An allowance of 2/3 is
+  sent as 0.666666666666666666.
+- If Q0 is an odd number of grid units, Q0 / 2 lies between two grid values. Reduction children alone then end half a
+  unit short: the reduction stays unsatisfied, SS-2 records a missed deadline, and the remainder stays on record. This
+  follows from never rounding up.
+
+### 13.5 Boundary and negative cases
+
+| Id | Case | Result | Requirements |
+|---|---|---|---|
+| WC-01 | t_open + 8 h − 1 ns, 8 h, 8 h + 1 ns, 16 h − 1 ns, 16 h, 16 h + 1 ns | k = 0, 1, 1, 1, 2, 2 | T-02 |
+| WC-02 | 24 h pass and the stop is never reached | MAX_HOLD is due | T-03 |
+| WC-03 | KS-1 and SS-1 both proven before 8 h, with d_A ≤ d_I | W = 3/4 · W0, not 51/80 · W0 | T-08 |
+| WC-04 | SS-2 is first proven in the DECISION phase of nanosecond n; the mark at n lies beyond the tighter stop | No trigger from it in the PROTECTIVE phase of n | T-15, R-26, E-33 |
+| WC-05 | The price gaps through the stop | Trigger; the fill takes the model price of a later eligible book | T-17, E-05 |
+| WC-06 | A favourable mark becomes visible after a later evaluation has run | H moves from the next eligible evaluation; the past stands | T-14 |
+| WC-07 | KS-2 and SS-2 both open, 30 minutes on | Target Q0 / 2, not Q0 | R-08 |
+| WC-08 | KS-3 and KS-2 first proven at one coordinate | `KS3_CLOSE` opens; KS-2 is recorded as covered | R-11, R-26 |
+| WC-09 | SS-1 alone | Tighter stop, no reduction child | R-03, T-07 |
+| WC-10 | Q0 = ADV / 20, and Q0 one grid unit above it | P-B does not apply; P-B applies and keeps applying as the position shrinks | R-14 |
+| WC-11 | ADV proven at t_anchor but not at t_full | No nonurgent child | R-15 |
+| WC-12 | m = 1/100; m = 101/10,000 | No pause; pause | R-16, E-26 |
+| WC-13 | 300 s − 1 ns after the fill, and exactly 300 s after it | Blocked; this pause has expired, every other bound still applies | R-16, E-27 |
+| WC-14 | No authenticated decision mid for a filled child | Blocked without an end | E-28 |
+| WC-15 | The last SS-2 fill lands 1 ns after D_ss2 | Satisfied, and the recorded miss stays | R-19, R-20, E-32 |
+| WC-16 | v1 STOP triggers while a reduction is open | The reduction stays on record with its anchor and target, and no full-closure reference is bound. The v1 attempt takes the whole position; its fill counts in C(t), not in F(t) | R-21, E-22 |
+| WC-17 | A proven KS-4 child fills 3 | C(t) and F(t) both rise by 3 | R-13, R-22, E-25 |
+| WC-18 | A request of 4 fills 3 | The remaining 1 is cancelled in the model, the obligation stays open, and no 30-second wait applies | E-15, E-19 |
+| WC-19 | No admissible book | Next attempt at the first admissible instant at least 30 s later, not at 30 s − 1 ns | E-18 |
+| WC-20 | Depth at execution falls so that the sent request no longer meets the strict bound, where the bound applies at execution | Typed refusal; the request is not resized | E-07, E-10 |
+| WC-21 | KS-3 is proven while a KS-2 child of 2 is in flight | The child keeps running; C_full does not count it; no second child | R-07, E-20, E-21 |
+| WC-22 | An attempt at the exact end of its DEC-1 window | Refused; the obligation stays open | E-23 |
+| WC-23 | The executor reports KS-4 about itself | No integrity trigger, no exemption | E-24 |
+| WC-24 | An order between 1% and 5% of ADV | P-B may not apply, but §1.27 splitting does; blocked until it is constructible | E-34 |
+| WC-25 | Q0 − C(t) differs from the verified position | `POSITION_UNPROVEN`; no child and no new anchor | R-25 |
+| WC-26 | The proven SS bound drops after a satisfied reduction | Stop, targets and records stay; exposure may not grow | T-10, R-23 |
+| WC-27 | A ledger altered and rehashed | Rejected by independent reconstruction | T-22, R-29, E-35 |
+| WC-28 | An attempt is unresolved when the evaluation ends | It stays pending into the next prefix | E-17 |
+| WC-29 | KS-2 or SS-2 is proven while a v1 STOP or a v1 MAX_HOLD obligation is outstanding: all four pairs | Covered: no reduction obligation, schedule, t_anchor, Q0, t_ss2, target or deadline. The successor records the trigger's kind, proof and coordinate and names the covering v1 obligation, whose own records stay byte for byte; the ST-6 factor still applies | R-21, E-22 |
+| WC-30 | A v1 STOP trigger and the first SS-2 proof share one coordinate | Step 2 of CO-4 applies v1 first, so SS-2 is covered; no D_ss2 exists and no SS-2 miss can follow | R-21, R-26, E-33 |
+| WC-31 | Q0 = 10 on an SS-2 schedule; 3 units are verified closed at minute 10 and 2 at minute 29 | D_ss2 is met with C(D_ss2) = 5 and the reduction is satisfied. No miss is recorded although 5 remain, and nothing is discharged | R-18, R-19, E-30 |
+| WC-32 | As WC-31, with the second fill exactly at D_ss2 | On time: no miss | R-19, R-20 |
+| WC-33 | As WC-31, with only the first fill by D_ss2 | A miss recording 2 unsatisfied, its reason and the fill at minute 10. A demand of 2 continues under the same caps, and the target stays 5 | R-19, E-32 |
+| WC-34 | SS-2 opens the schedule at minute 0 and INTRADAY SS-3 joins at minute 15, so both deadlines fall at minute 30; 6 of the 10 units are closed by then | D_ss2 is met and records nothing. The SS-3 deadline is missed and records the remaining exposure 4 | R-10, R-19 |
+| WC-35 | The SS-2 half target is reached at minute 20, KS-3 joins at minute 25, and the position is verified zero at minute 50 | `DISCHARGED`; the history holds no miss of either kind | R-18, E-30 |
+
+### 13.6 Points left to the construction
+
+The records do not settle these, and this document does not choose:
+
+- **A mark observed at exactly t_open.** Whether it belongs to the excursion depends on its causal order relative to the
+  opening fill (CO-6).
+- **Two accepted orders at one nanosecond.** The engine evaluates v1 protection before that instant's fills, while the
+  ledger applies fill outcomes first. Each is accepted in its own layer. The construction must prove how a successor
+  consumes both without one rewriting the other.
+
+## 14. Trace
+
+> **Status: REFERENCE** — every clause and requirement of section 1, mapped once. The cited rules hold the doctrine; a
+> row only points to it.
+
+- **Where** names the rules that carry the meaning. An OD entry in **Boundary** is a dependency that must be resolved
+  before the behaviour can be built or run; other entries state what is refused or left out.
+- **Doc** is the documentary status from the adoption merge: `RULE`, stated as a rule; `TEST`, adopted as an acceptance
+  requirement for the construction; `LIMIT`, a limit on authority or scope.
+- **Exec** is the executable status: `NONE`, not built; `BASE`, the accepted build already does this for the exits it
+  represents (v1 STOP and MAX_HOLD, and the integrity flatten under test-only tables) and that must be preserved, while
+  the successor is not built; `N/A`, nothing to execute. No row reports a product test of the new doctrine.
+
+### 14.1 Record T — `S1_TRAILING_STOP_METHOD_DECISION_V1` r1
+
+| Id | Where | Meaning preserved | Boundary | Doc | Exec |
+|---|---|---|---|---|---|
+| T.A | ST-1, ST-2, ST-3, ST-13 | DEC-9: ATR part times 4/5 at 8 h and 16 h from fixed opening inputs; initial part fixed; nearer stop binds; 24 h hold separate | OD-8; the accepted engine runs this reading only under a synthetic test approval | RULE | NONE |
+| T.B | ST-2, ST-4, ST-5 | Trailing from B and eligible marks of the excursion at normal width W0 | Pre-opening, late, inferred or unauthenticated prices are excluded or act only forward | RULE | NONE |
+| T.C | ST-6, ST-7 | 3/4, 17/20 and 1/2, never compounded; no factor of their own for higher levels | An unproven state adds nothing and proves no health | RULE | NONE |
+| T.D | ST-6, ST-7, ST-8; section 2 | Exact width and stop formulas for both sides; components kept separate | Exact rationals; display never decides | RULE | NONE |
+| T.E | ST-9, ST-15, OB-5 | One-way stop across days and restarts; only verified zero ends it | Recovery authority is not decided | RULE | NONE |
+| T.F | ST-10, ST-11, NA-6 | Missing evidence never loosens, triggers or proves recovery; lost state fails closed | Entry and source constraints stand | RULE | NONE |
+| T.G | ST-12, ST-13, CO-1, CO-3, CO-5, CO-6 | Evaluation order, equality trigger, no effect backwards within a nanosecond | OD-7 | RULE | NONE |
+| T.H | ST-14, FC-1, EX-1, EX-3 | Levels and triggers only; accepted execution, close-only, one engine | HC-11b and HC-11e are decided by records R and E; OD-1, OD-2 and OD-3 stay open | RULE | NONE |
+| T.I | VV-1, VV-2, VV-3, VV-4, VV-5 | New versions, old bytes, independent rebuild | OD-7, OD-8 | RULE | NONE |
+| T.J | VV-6; rows T-01 to T-28 | The 28 requirements bind the construction | OD-8 | RULE | N/A |
+| T.K | 0.1, NA-1, NA-2, NA-3, NA-4, NA-5 | Doctrine only; gates before adoption and before building | The freeze of #461 is history | LIMIT | N/A |
+| T-01 | ST-2, ST-8 | Initial and ATR stops stay exact and compatible | OD-8 | TEST | BASE |
+| T-02 | ST-3; WC-01 | Both milestones exact to the nanosecond | OD-8 | TEST | NONE |
+| T-03 | ST-13; WC-02 | The 24 h hold is independent of the stop | OD-8 | TEST | BASE |
+| T-04 | ST-4, ST-8; 13.1 | LONG and SHORT mirror each other | OD-8 | TEST | NONE |
+| T-05 | ST-9 | An adverse move never loosens the stop | OD-8 | TEST | NONE |
+| T-06 | ST-6 | KS-1 gives exactly 3/4 of W0 | OD-7, OD-8 | TEST | NONE |
+| T-07 | ST-6; WC-09 | SS-1 gives exactly 17/20 and SS-2 exactly 1/2 | OD-7, OD-8 | TEST | NONE |
+| T-08 | ST-6, ST-7; WC-03 | Factors together: the tightest, not the product | OD-8 | TEST | NONE |
+| T-09 | ST-6, ST-9 | The same state seen again changes nothing | OD-8 | TEST | NONE |
+| T-10 | ST-9, OB-5; WC-26 | Recovery never loosens the stop | OD-8 | TEST | NONE |
+| T-11 | ST-6, ST-10 | Unknown is not healthy | NT-R01 and SCALE-1 stand | TEST | NONE |
+| T-12 | ST-6, ST-10 | A proven lower bound always applies | OD-7, OD-8 | TEST | NONE |
+| T-13 | ST-5, ST-10 | Each kind of bad mark neither moves H nor triggers | Fails closed | TEST | NONE |
+| T-14 | ST-5; WC-06 | Late visibility never rewrites protection | OD-7 | TEST | NONE |
+| T-15 | CO-1, CO-3; WC-04 | Phase order and causality at one nanosecond | OD-7 | TEST | NONE |
+| T-16 | ST-12; 13.1 | Equality triggers on both sides | OD-8 | TEST | BASE |
+| T-17 | ST-14, EX-11, EX-13; WC-05 | A gap never fills at the stop price | OD-8 | TEST | BASE |
+| T-18 | ST-1, OB-6 | A partial close leaves the opening inputs alone | OD-8 | TEST | NONE |
+| T-19 | ST-15, OB-3 | Discharge at verified zero; re-entry is a new excursion | Fresh admission | TEST | BASE |
+| T-20 | ST-9, VV-5 | Continuity across days and restarts | OD-7, OD-8 | TEST | NONE |
+| T-21 | VV-3 | Engine and independent verifier agree | OD-7 | TEST | NONE |
+| T-22 | VV-4; WC-27 | Altered and rehashed evidence is rejected | OD-7 | TEST | NONE |
+| T-23 | VV-5; section 2 | Exact arithmetic and deterministic replay | OD-8 | TEST | NONE |
+| T-24 | VV-2 | Accepted bytes unchanged | Any change to them is refused | TEST | BASE |
+| T-25 | NA-2, NA-6 | No effect on production admission or readiness | OD-11, OD-12 | TEST | N/A |
+| T-26 | VV-6 | A complete synthetic path from engine to verifier | Only under an authorized construction; OD-8 | TEST | NONE |
+| T-27 | ST-14, OB-6 | Established closures are not disturbed | OD-8 | TEST | NONE |
+| T-28 | OB-5, NA-2 | No recovery or source qualification by the back door | OD-3 | TEST | N/A |
+
+### 14.2 Record R — `S1_PROTECTIVE_REDUCTION_METHOD_DECISION_V1` r1
+
+| Id | Where | Meaning preserved | Boundary | Doc | Exec |
+|---|---|---|---|---|---|
+| R.A | RD-1, FC-8 | KS-2 and SS-2 reductions of the one S1 position; SS-1 closes nothing; stronger duties kept | MICRO, SWING and several positions are outside | RULE | NONE |
+| R.B | RD-2, RD-5, FC-2, ST-15 | Anchor fixed by the first reduction, after preceding fills, with bound proofs | Q0 > 0; never re-anchored; a covered trigger fixes no anchor | RULE | NONE |
+| R.C | RD-2, RD-3, FC-2 | KS-2 opens only while full closure is not already required; then Q0 / 2 at once, with no numeric deadline | Demand is not execution | RULE | NONE |
+| R.D | RD-2, RD-4, FC-2, OB-2, NA-7 | SS-2 opens on the same condition; a straight line to Q0 / 2 over 1,800 s, whose deadline is judged by that target; new human choices | Not from PRDV4, not claimed optimal | RULE | NONE |
+| R.E | RD-6, RD-7, RD-8 | Fills count once; position identity; the larger target, not the sum; at most Q0 / 2 | `POSITION_UNPROVEN` | RULE | NONE |
+| R.F | FC-1, FC-2, FC-3, FC-4, FC-5, FC-6, FC-7, FC-8, CO-4; section 2 | One schedule; triggers covered while v1 or full closure already requires the whole position; fixed full-closure reference; deadlines; combined target | Full closure first keeps HC-11c; v1 stays off the schedule; integrity demand stays Rem(t) | RULE | NONE |
+| R.G | PI-1, PI-2, PI-3, PI-4, PI-5, PI-6, PI-7, PI-8; 13.3 | Participation and impact extended; two references, one consumption; exact thresholds | OD-3; unproven caps refuse | RULE | NONE |
+| R.H | EX-3, EX-6, EX-7, EX-8, EX-16, EX-18 | Child as the smallest bound, strict depth, truncation, close-only, accepted retry | HC-11e is decided by record E; OD-2, OD-4 | RULE | NONE |
+| R.I | OB-1, OB-2, OB-3, OB-7 | Satisfied versus discharged; each deadline judged by its own target; permanent miss | Verified fills only; none later than D_ss2 counts towards it | RULE | NONE |
+| R.J | OB-4, OB-5, OB-6, ST-13 | No inferred recovery; no exposure increase until zero; stop inputs untouched | Conservative human choice, not a PRDV4 claim | RULE | NONE |
+| R.K | CO-1, CO-2, CO-3, CO-4, CO-5, CO-6 | Six-step order and causal knowledge | OD-7 | RULE | NONE |
+| R.L | VV-1, VV-2, VV-3, VV-4, VV-5 | New versions and an independent rebuild of every listed item | OD-7, OD-8 | RULE | NONE |
+| R.M | VV-6; rows R-01 to R-35 | The 35 requirements bind the construction | OD-8 | RULE | N/A |
+| R.N | 0.1, NA-1, NA-2, NA-3, NA-4, NA-5 | HC-11b decided for S1 only; no other authority | OD-1, OD-2, OD-3; the freeze of #461 is history | LIMIT | N/A |
+| R-01 | RD-3 | The KS-2 target is exactly Q0 / 2 and does not move | OD-8 | TEST | NONE |
+| R-02 | RD-4; 13.2 | Exact SS-2 path and 1,800 s horizon | OD-8 | TEST | NONE |
+| R-03 | RD-1; WC-09 | SS-1 derives no reduction child | OD-8 | TEST | NONE |
+| R-04 | EX-3 | Both sides close symmetrically | OD-8 | TEST | NONE |
+| R-05 | RD-5 | Repeated or duplicate triggers change nothing | OD-8 | TEST | NONE |
+| R-06 | RD-6 | A partial fill counts exactly once | `POSITION_UNPROVEN` on a duplicate | TEST | NONE |
+| R-07 | RD-6; WC-21 | Requests and quantities in flight are not fills | OD-8 | TEST | NONE |
+| R-08 | RD-8; WC-07 | Maximum, not sum | OD-8 | TEST | NONE |
+| R-09 | FC-3, FC-7 | Joining full closure resets nothing | OD-8 | TEST | NONE |
+| R-10 | FC-4, FC-7, OB-2; WC-34 | Full-closure deadlines keep binding and keep their own test | OD-8 | TEST | NONE |
+| R-11 | FC-2, FC-5; 13.2; WC-08 | With no earlier reduction the result is HC-11c exactly | OD-8 | TEST | NONE |
+| R-12 | PI-4, PI-5 | Two references never make two budgets | OD-3 | TEST | NONE |
+| R-13 | PI-4, PI-5; 13.3; WC-17 | Earlier consumption keeps counting | OD-3 | TEST | NONE |
+| R-14 | PI-3; WC-10 | Strict 1/20 test on the parent; splitting does not avoid it | OD-3 | TEST | NONE |
+| R-15 | PI-1, PI-5; WC-11 | Any missing participation evidence refuses the child | OD-3 | TEST | NONE |
+| R-16 | PI-6, PI-7; WC-12, WC-13 | Halved rate; exact pause bounds | OD-3 | TEST | NONE |
+| R-17 | EX-7, EX-8, EX-16, EX-18 | Accepted authority, depth, retry and single attempt | OD-2, OD-4 | TEST | NONE |
+| R-18 | OB-1, OB-2, OB-3; WC-31, WC-35 | Exact satisfaction without discharge | OD-8 | TEST | NONE |
+| R-19 | OB-2; WC-15, WC-31, WC-32, WC-33, WC-34 | A missed SS-2 deadline, judged by its half target, stays on record | OD-8 | TEST | NONE |
+| R-20 | OB-2; WC-15, WC-32 | A late fill is never on time | OD-8 | TEST | NONE |
+| R-21 | FC-2, FC-8, CO-4; WC-16, WC-29, WC-30 | v1 goes first; a reduction proven under it is covered | OD-8 | TEST | BASE |
+| R-22 | FC-8, PI-8, EX-19; WC-17 | The proven integrity class goes first and keeps IR-5 | OD-1, OD-2 | TEST | BASE |
+| R-23 | OB-4, OB-5; WC-26 | Recovery erases nothing and restores nothing | OD-8 | TEST | NONE |
+| R-24 | ST-1, OB-6 | Partial fills leave opening and trailing inputs alone | OD-8 | TEST | NONE |
+| R-25 | RD-7; WC-25 | Missing or contradictory history fails closed | `POSITION_UNPROVEN` | TEST | NONE |
+| R-26 | CO-2, CO-3, CO-4; WC-04, WC-08, WC-30 | Causal order; no trigger acts backwards | OD-7 | TEST | NONE |
+| R-27 | VV-5 | Restart, day boundary and prefix stay stable | OD-7, OD-8 | TEST | NONE |
+| R-28 | VV-3 | Engine and independent verifier agree | OD-7 | TEST | NONE |
+| R-29 | RD-6, VV-4; WC-27 | Forged, duplicated or rehashed evidence is rejected | OD-7 | TEST | NONE |
+| R-30 | VV-2, VV-5 | Exact arithmetic; old bytes unchanged | OD-8 | TEST | NONE |
+| R-31 | VV-6 | A complete synthetic reduction, then full closure, through the verifier | Only under an authorized construction; OD-8 | TEST | NONE |
+| R-32 | NA-2, NA-3, NA-6 | No production authority, admission or readiness | OD-2, OD-11, OD-12 | TEST | N/A |
+| R-33 | EX-3, OB-4 | No zero crossing and no added exposure | OD-8 | TEST | NONE |
+| R-34 | EX-7, OB-7; 13.4 | A remainder below the grid is never silently dropped | OD-8 | TEST | NONE |
+| R-35 | FC-7, PI-5, PI-8 | Earlier participation and impact limits on full closure are not weakened | OD-3 | TEST | NONE |
+
+### 14.3 Record E — `S1_PROTECTIVE_EXIT_METHOD_DECISION_V1` r1
+
+| Id | Where | Meaning preserved | Boundary | Doc | Exec |
+|---|---|---|---|---|---|
+| E.A | EX-1, EX-2 | One taker method for eight classes on the one engine | Offline only; OD-6 | RULE | NONE |
+| E.B | EX-2, EX-3, EX-4 | Contents and direction of an instruction; close-only | No native capability, no maker fallback; OD-6 | RULE | NONE |
+| E.C | EX-5 | Obligation, attempt, outcome and exposure kept apart | An attempt never erases its obligation | RULE | NONE |
+| E.D | EX-6, EX-7, OB-7 | Request per class; truncation; strictness kept | v1 history is not reread; OD-3, OD-4 | RULE | NONE |
+| E.E | EX-11, EX-14 | Demand at the trigger, execution after latency on an eligible book; pending at the end | No trigger-price, stale or future fill | RULE | NONE |
+| E.F | EX-12 | Decision book and execution book qualified separately | A failed admission is never hidden | RULE | NONE |
+| E.G | EX-8, EX-9 | Strict size bound on the request, apart from the fill cap | Stop before construction if applicability conflicts; OD-4 | RULE | NONE |
+| E.H | EX-13, NA-7 | Accepted fill arithmetic, unchanged and rebuilt independently | No calibration, no venue claim | RULE | NONE |
+| E.I | EX-5, EX-14, OB-3 | Five outcomes; only verified fills count | Pending proves nothing | RULE | NONE |
+| E.J | EX-15 | One book per attempt; the simulated remainder is cancelled at once | PRDV4 §7.7 is not implemented; OD-6 | RULE | NONE |
+| E.K | EX-16 | One attempt; 30 s after a missing book or proven outage, not a general gap | No scheduler, no universal spacing | RULE | NONE |
+| E.L | EX-17, CO-4 | Stronger arrivals wait for the real outcome of the attempt in flight | OD-10; unrepresentable cancellation fails closed | RULE | NONE |
+| E.M | PI-1, PI-2, PI-3, PI-4, PI-5, PI-6, PI-7, PI-8 | Adopted participation and impact rules, with record R's extension | OD-3; IR-5 is not widened | RULE | NONE |
+| E.N | EX-10 | The 1% splitting rule is separate from the 5% rule | Blocked until constructible; OD-5 | RULE | NONE |
+| E.O | EX-18, EX-19 | DEC-1 for every attempt and fill; integrity evidence on top | OD-2; no production authority | RULE | NONE |
+| E.P | ST-14, ST-15, OB-3, OB-4, OB-5, OB-6 | Stop, reduction and exit fit together without weakening each other | OD-8 | RULE | NONE |
+| E.Q | VV-1, VV-2, VV-3, VV-4, VV-5 | New versions and an independent rebuild of the whole exit | OD-7, OD-8 | RULE | NONE |
+| E.R | VV-6; rows E-01 to E-40 | The 40 requirements bind the construction | OD-8 | RULE | N/A |
+| E.S | 0.1, 12.1, NA-1, NA-2, NA-3, NA-4, NA-5 | Only the offline exit reading is decided | OD-1, OD-2, OD-3, OD-5, OD-6; the freeze of #461 is history | LIMIT | N/A |
+| E-01 | EX-1, EX-6 | Each of the eight classes exits as its rule says | OD-8 | TEST | NONE |
+| E-02 | EX-3 | LONG sells and SHORT buys | OD-8 | TEST | BASE |
+| E-03 | EX-3, EX-4, RD-7 | Verified position; zero is never crossed | `POSITION_UNPROVEN` | TEST | NONE |
+| E-04 | EX-3, OB-4 | No increase and no reversal | OD-8 | TEST | NONE |
+| E-05 | RD-3, EX-11; WC-05 | A demand due at once still fills only through an eligible book | OD-8 | TEST | NONE |
+| E-06 | EX-11 | Exact latency and book eligibility bounds | OD-7, OD-8 | TEST | BASE |
+| E-07 | EX-12; WC-20 | Both books bound by identity | OD-8 | TEST | NONE |
+| E-08 | EX-12, EX-13, EX-19 | A missing, invalid, crossed or unauthenticated book is refused | OD-3 | TEST | BASE |
+| E-09 | EX-13 | The accepted spread limit holds at its bound | OD-8 | TEST | BASE |
+| E-10 | EX-7, EX-8; 13.4; WC-20 | The request stays strictly inside the size bound; equality fails | OD-4 | TEST | NONE |
+| E-11 | EX-8 | CTR evidence where it applies; no substitute for depth | OD-4 | TEST | NONE |
+| E-12 | EX-8, EX-13 | The fill model's depth cap is enforced on its own | OD-8 | TEST | BASE |
+| E-13 | EX-13 | Slippage, price and fee are rebuilt exactly | OD-8 | TEST | BASE |
+| E-14 | EX-14, RD-6 | A full fill is attributed correctly | OD-8 | TEST | NONE |
+| E-15 | EX-14, EX-15; WC-18 | A partial fill and its cancelled remainder are recorded | OD-6 for any venue meaning | TEST | BASE |
+| E-16 | EX-14 | Rejected and unfilled attempts create no fill | OD-8 | TEST | BASE |
+| E-17 | EX-14, EX-16; WC-28 | A pending attempt carries over unchanged | OD-8 | TEST | BASE |
+| E-18 | EX-16; WC-19 | Exact 30-second bounds where the wait applies | OD-8 | TEST | BASE |
+| E-19 | EX-16; WC-18 | The wait is never a universal spacing | OD-8 | TEST | NONE |
+| E-20 | FC-1, EX-16; WC-21 | Never two attempts in flight | OD-8 | TEST | BASE |
+| E-21 | EX-17; WC-21 | A stronger trigger during an attempt is handled without loss | OD-7, OD-10 | TEST | NONE |
+| E-22 | EX-6, EX-16, FC-8; WC-16, WC-29 | v1 precedence and its historical retry are unchanged | OD-8 | TEST | BASE |
+| E-23 | EX-18; WC-22 | DEC-1 validity, expiry and revocation bind | OD-2 | TEST | BASE |
+| E-24 | PI-8, EX-19; WC-23 | IR-5 applies only with integrity proof | OD-1, OD-2 | TEST | BASE |
+| E-25 | PI-3, PI-4, PI-5; WC-17 | Shared consumption and exact applicability | OD-3 | TEST | NONE |
+| E-26 | PI-7; WC-12 | Below, at and above 1% impact | OD-3 | TEST | NONE |
+| E-27 | PI-7; WC-13 | The pause ends exactly at 300 s | OD-8 | TEST | NONE |
+| E-28 | PI-7; WC-14 | Missing impact evidence keeps blocking | No inferred expiry | TEST | NONE |
+| E-29 | EX-7, OB-7; 13.4 | Exact truncation and a visible remainder | OD-8 | TEST | NONE |
+| E-30 | OB-1, OB-3; WC-31, WC-35 | Satisfied is not discharged | OD-8 | TEST | NONE |
+| E-31 | ST-1, RD-2, FC-3, OB-6 | Stop and reduction anchors never move | OD-8 | TEST | NONE |
+| E-32 | OB-2; WC-15, WC-33 | A missed deadline is permanent | OD-8 | TEST | NONE |
+| E-33 | CO-1, CO-3, CO-4; WC-04, WC-30 | Causal precedence at one instant | OD-7 | TEST | NONE |
+| E-34 | EX-10; WC-24 | Further splitting duties stay enforced | OD-5 | TEST | NONE |
+| E-35 | VV-3, VV-4; WC-27 | The independent verifier rejects altered evidence | OD-7 | TEST | NONE |
+| E-36 | VV-5 | Deterministic replay and stable prefixes over several days | OD-7, OD-8 | TEST | NONE |
+| E-37 | VV-2 | Accepted bytes unchanged | Any change to them is refused | TEST | BASE |
+| E-38 | VV-6 | Complete supported synthetic paths, positive and negative | Only under an authorized construction; OD-8 | TEST | NONE |
+| E-39 | EX-2, EX-15, EX-17 | No invented venue capability or acknowledgment | OD-6 | TEST | N/A |
+| E-40 | NA-2, NA-3, NA-6 | No production admission, authority or readiness | OD-2, OD-11, OD-12 | TEST | N/A |
+
+## 15. Provenance and checks
+
+> **Status: REFERENCE.**
+
+### 15.1 How this document was made
+
+- **Author.** The text of this document and of phase map section 25 was written by Claude Code writer sessions running
+  `claude-opus-5-5`, with no subagent: the construction session, and one repair session after the first independent
+  audit. That model is the only material author of this candidate's text. The human decided the methods.
+- **Sources.** Both sessions worked from the three records of section 1 and from accepted text at the base. The repair
+  took the audit's two findings as requirements and wrote its own correction: the coverage condition of section 2,
+  RD-2, FC-2, FC-8 and CO-4, and the deadline tests of OB-2, with their effects in sections 10, 11, 13 and 14. An
+  earlier adoption candidate, pull request #468, was closed without merge; its text was not opened for this work.
+- **What is shared with the records.** Method identifiers, state and obligation names, requirement ids, formulas and
+  constants. These are the approved content, and changing them would change it. The prose is new.
+- **Self-review.** The author's own checks are not an independent audit.
+
+### 15.2 Base
+
+Base of this change: `main` f11c5ebb160fe9705cadcf3bb86a628213f9aa44 (tree efd6cf8013f53a6d54e749ed618615318291a911).
+
+| File | Base blob | At the head of this change |
+|---|---|---|
+| `docs/PRDV4_MULTI_MARKET_CRYPTO.md` | `455cdc1c988ad2d4af2767f0233c4e9cc6406316` | Unchanged |
+| `docs/crypto_core/s1_approved_doctrine_adoption_v1.md` | `d351b4fb0f92e03ab96e11f71708b733f9c3cb16` | Unchanged |
+| `docs/crypto_core/s1_protective_nonurgent_method_doctrine_adoption_v1.md` | `17e7e6eb4aba8a501aa7e84d5582bcb065da2ec0` | Unchanged |
+| `docs/crypto_core/s1_hd04_pe1_method_doctrine_adoption_v1.md` | `b7ea2363b76f27ef20e8d3a7269eb26be94d6ef2` | Unchanged |
+| `src/crypto_core/validation/historical_execution_economics.py` | `00dcb2d72af8a0e17f86d2279303cc2c9b7df60a` | Unchanged |
+| `src/crypto_core/validation/historical_position_management_policy.py` | `ef97546833d75ee589dbb90858795316c24393ad` | Unchanged |
+| `src/crypto_core/validation/governed_paper_protective_ledger.py` | `c80fd61e5eda8211e4ebb7acd9d6e695cc8b3c18` | Unchanged |
+| `src/crypto_core/validation/governed_paper_protective_authority.py` | `ac7ce24f6437bda03c6a0925f01eec37168653dc` | Unchanged |
+| `src/crypto_core/validation/governed_paper_entry_safety.py` | `107f7376fb7b80d1deca5bd46622b05ff72a2fa7` | Unchanged |
+| `docs/crypto_core/paper_trading_phase_map.md` | `a6c630817f29a5839de2d8a110c21d592ce528c7` | The base bytes, then section 25 |
+
+### 15.3 Checks
+
+| Id | Check | Required result |
+|---|---|---|
+| V-01 | Record digests and counts | Section 1 matches: 44 clauses and 103 requirements |
+| V-02 | Trace | Each of the 147 ids has exactly one row; every cited rule, case, dependency and limit exists |
+| V-03 | Formulas and numbers | Every value of section 13 is reproduced by exact rational arithmetic |
+| V-04 | Citations | Every cited line exists at the base and says what is cited |
+| V-05 | Direct reuse | No shared prose with the records beyond what 15.1 names. This check supports the claim of independent wording; it does not prove it |
+| V-06 | Changed paths | This document and the phase map only |
+| V-07 | Phase map | The base bytes are an exact prefix of the new file |
+| V-08 | Format | `git diff --check` is clean and relative links resolve |
+| V-09 | Exact-head CI and independent audit | As section 0.1 requires; no self-review replaces them |
