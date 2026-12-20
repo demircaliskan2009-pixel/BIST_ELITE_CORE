@@ -2,8 +2,25 @@
 param(
     [switch]$Help,
     [string]$RepoRoot = "",
-    [int]$Shards = 0
+    [string]$Shards = ""
 )
+
+# Text from a worker, a native stderr line or a caller's argument is forwarded as one line of plain text: every
+# character that could end a line or drive the terminal is written as its \uXXXX escape.
+function Format-UntrustedLine([string]$Text) {
+    return [regex]::Replace($Text, '[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]', [System.Text.RegularExpressions.MatchEvaluator] {
+        param($Match)
+        '\u{0:x4}' -f [int][char]$Match.Value
+    })
+}
+
+# The orchestrator's and verifier's own lines stay status lines; a native stderr line is marked as such.
+function Format-ForwardedLine($Item) {
+    if ($Item -is [System.Management.Automation.ErrorRecord]) {
+        return "STDERR| " + (Format-UntrustedLine "$Item")
+    }
+    return Format-UntrustedLine "$Item"
+}
 
 if ($Help) {
     Write-Output "Run full crypto_core pytest with unique C:\tmp cache/base/log paths."
@@ -16,10 +33,11 @@ if ($Help) {
 
 $ErrorActionPreference = "Stop"
 
-# Sharding is never implied: only an explicit -Shards within the supported bounds selects it.
+# Sharding is never implied: only an explicit -Shards written as one of the whole numbers 2..8 selects it. The value
+# is checked as the caller wrote it, before anything is looked up or started: nothing rounds or converts it.
 $Sharded = $PSBoundParameters.ContainsKey("Shards")
-if ($Sharded -and ($Shards -lt 2 -or $Shards -gt 8)) {
-    Write-Output "SHARDED_REFUSED=-Shards must be within 2..8, got $Shards"
+if ($Sharded -and $Shards -cnotmatch '^[2-8]\z') {
+    Write-Output ("SHARDED_REFUSED=-Shards must be one whole number from 2 to 8, got '" + (Format-UntrustedLine $Shards) + "'")
     exit 2
 }
 
@@ -56,9 +74,9 @@ if ($Sharded) {
     $ErrorActionPreference = "Continue"
     try {
         $env:PYTHONWARNINGS = "error"
-        & $PythonExe -m scripts.crypto_core.local_shard_evidence run --repo-root $RepoRoot --shards $Shards --run-root $runRoot --run-id $pathSuffix 2>&1 | ForEach-Object { "$_" }
+        & $PythonExe -m scripts.crypto_core.local_shard_evidence run --repo-root $RepoRoot --shards $Shards --run-root $runRoot --run-id $pathSuffix 2>&1 | ForEach-Object { Format-ForwardedLine $_ }
         $orchestratorExit = $LASTEXITCODE
-        & $PythonExe -m scripts.crypto_core.local_shard_evidence verify --run-root $runRoot --out "$runRoot\verdict.json" 2>&1 | ForEach-Object { "$_" }
+        & $PythonExe -m scripts.crypto_core.local_shard_evidence verify --run-root $runRoot --out "$runRoot\verdict.json" 2>&1 | ForEach-Object { Format-ForwardedLine $_ }
         $verifierExit = $LASTEXITCODE
     }
     finally {
@@ -70,9 +88,16 @@ if ($Sharded) {
     Write-Output "VERIFIER_EXIT=$verifierExit"
     Write-Output "SHARDED_DECISION=$decision"
     if ($decision -ne "PASS") {
-        foreach ($workerLog in Get-ChildItem -Path $runRoot -Filter "pytest.log" -Recurse -ErrorAction SilentlyContinue) {
-            Write-Output "--- tail of $($workerLog.FullName)"
-            Get-Content $workerLog.FullName -Tail 40
+        # Worker output is untrusted diagnostics: every forwarded line carries its process name, so no worker text
+        # can stand as a status line of this wrapper. The raw logs stay unchanged under the run root.
+        foreach ($processDir in Get-ChildItem -Path $runRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name) {
+            $workerLog = Join-Path $processDir.FullName "pytest.log"
+            if (Test-Path -LiteralPath $workerLog -PathType Leaf) {
+                Write-Output "--- tail of $workerLog (worker output, each line prefixed with '$($processDir.Name)| ')"
+                foreach ($line in Get-Content -LiteralPath $workerLog -Tail 40) {
+                    Write-Output ("$($processDir.Name)| " + (Format-UntrustedLine $line))
+                }
+            }
         }
     }
     $wrapperExit = if ($decision -eq "PASS") { 0 } else { 1 }

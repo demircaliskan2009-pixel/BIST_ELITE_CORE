@@ -7,14 +7,14 @@
 * Serial (no ``-Shards``): the wrapper's ``python -m pytest -x -q -W error tests/crypto_core`` loads this module as a
   passive observer (``--local-observe``).  The observer deselects nothing and changes no outcome, warning or exit
   status.  At session end it writes a trace of the collection, the execution order, every phase report, each skip
-  and xfail reason and the exit status, bound to the tested bytes (the git tree of the working state, untracked files
-  included, at session start and end), the interpreter, its installed distributions, the environment and the
-  invocation.
+  and xfail reason and the exit status, bound to the tested inputs at session start and end (``tested_inputs``: the
+  git tree of the working state, untracked files included, and the ignored files Python could import or pytest could
+  collect), the interpreter, its installed distributions, the environment and the invocation.
 * Sharded (``-Shards N``): ``run`` starts, in isolated per-run and per-worker directories, one plugin-free
   ``--collect-only`` of the whole suite and N workers that each run the serial invocation plus ``--local-shard=K/N``
-  (the whole-file share of ``ci_shard_plan.assign_files``).  It owns, contains and joins every process, bounds the run
-  in time and resources and writes a receipt with every process exit.  ``verify`` then re-derives the decision from
-  the receipt, the independent collection and the worker traces alone.
+  (the whole-file share of ``ci_shard_plan.assign_files``).  It owns every process before that process runs,
+  contains and joins them all, bounds the run in time and resources and writes a receipt with every process exit.
+  ``verify`` then re-derives the decision from the receipt, the independent collection and the worker traces alone.
 * ``compare``: the node-by-node equivalence of a serial trace and a verified sharded run of the same bytes; the
   evidence that qualifies a sharded profile (section 12).
 """
@@ -26,14 +26,18 @@ import contextlib
 import hashlib
 import importlib.metadata
 import json
+import math
 import os
 import platform
 import re
 import shutil
+import signal
 import site
+import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
 from collections import Counter
@@ -94,8 +98,20 @@ LOCAL_ENVIRONMENT = {
     "PYTHONWARNINGS": "error",
 }
 
+# Ignored files that are still inputs of a run: what Python could import (a sourceless ``.pyc`` outside
+# ``__pycache__`` included) and what pytest could collect or read its configuration from.  Other ignored files are
+# data the suite writes, such as logs and telemetry, and stay outside the binding.
+IGNORED_INPUT_SUFFIXES = (".py", ".pyw", ".pyc", ".pyo", ".pyd", ".so", ".pth")
+IGNORED_INPUT_NAMES = ("pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg")
+# Never walked for ignored inputs: git's own directory, the bytecode caches every run rewrites and, wherever it sits,
+# a virtual environment (a directory with ``pyvenv.cfg``), whose packages are bound as installed distributions.
+UNWALKED_DIRECTORIES = (".git", "__pycache__", ".venv")
+# Make git look at every file itself: no filesystem monitor, untracked cache or stat shortcut may stand in for it.
+_GIT_CONFIG = ("-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c", "core.ignoreStat=false")
+
 _RUN_ID = re.compile(r"[A-Za-z0-9_]{1,96}")
 _SHARD_SPEC = re.compile(r"([1-9])/([1-9])")
+_SHARD_COUNT = re.compile(f"[{MIN_SHARDS}-{MAX_SHARDS}]")
 _TREE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _COLLECTED = re.compile(r"(\d+) tests? collected in \d+(?:\.\d+)?s(?: \([^)]*\))?")
@@ -177,19 +193,31 @@ def _git_executable() -> str:
     return executable
 
 
-def _run_git(root: Path, args: Sequence[str], env: Mapping[str, str]) -> str:
+def _git_output(root: Path, args: Sequence[str], env: Mapping[str, str]) -> str:
     completed = subprocess.run(  # noqa: S603 - fixed git argv, no shell, no caller-supplied executable
-        [_git_executable(), *args],
+        [_git_executable(), *_GIT_CONFIG, *args],
         cwd=root,
         env=dict(env),
         capture_output=True,
-        encoding="utf-8",
-        errors="replace",
         check=False,
     )
     if completed.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)} failed: {completed.stderr.strip()[:300]}")
-    return completed.stdout.strip()
+        error = completed.stderr.decode("utf-8", "replace").strip()
+        raise RuntimeError(f"git {' '.join(args)} failed: {error[:300]}")
+    return completed.stdout.decode("utf-8")  # strict: an undecodable path is no binding
+
+
+def _run_git(root: Path, args: Sequence[str], env: Mapping[str, str]) -> str:
+    return _git_output(root, args, env).strip()
+
+
+def _git_paths(root: Path, args: Sequence[str], env: Mapping[str, str]) -> list[str]:
+    """The NUL-separated entries a ``git ls-files -z`` listing prints."""
+    return [entry for entry in _git_output(root, args, env).split("\0") if entry]
+
+
+def _git_environment() -> dict[str, str]:
+    return {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
 
 
 def working_tree_id(root: Path, scratch: Path) -> str:
@@ -198,7 +226,7 @@ def working_tree_id(root: Path, scratch: Path) -> str:
     Computed in a throwaway copy of the index under ``scratch``; the real index, every ref and the working files stay
     untouched (git only adds unreferenced objects to its object store).
     """
-    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    env = _git_environment()
     index = Path(_run_git(root, ["rev-parse", "--git-path", "index"], env))
     if not index.is_absolute():
         index = root / index
@@ -218,11 +246,125 @@ def working_tree_id(root: Path, scratch: Path) -> str:
     return tree
 
 
-def _safe_tree(root: Path, scratch: Path) -> tuple[str | None, str | None]:
+def _is_ignored_input(relative: str) -> bool:
+    parts = relative.split("/")
+    name = parts[-1]
+    return not any(part in UNWALKED_DIRECTORIES for part in parts[:-1]) and (
+        name.endswith(IGNORED_INPUT_SUFFIXES) or name in IGNORED_INPUT_NAMES
+    )
+
+
+def _is_link(path: str) -> bool:
+    return os.path.islink(path) or bool(getattr(os.path, "isjunction", lambda _: False)(path))
+
+
+def _raise(error: OSError) -> None:
+    raise error
+
+
+def _ignored_inputs(root: Path, env: Mapping[str, str]) -> list[str]:
+    """Ignored, untracked files that are inputs (``IGNORED_INPUT_SUFFIXES``/``IGNORED_INPUT_NAMES``), as git paths.
+
+    git lists an ignored directory as one entry; such a directory is walked, except the directories in
+    ``UNWALKED_DIRECTORIES``, virtual environments and links.  An unreadable directory is an error, never a gap.
+    """
+    found = []
+    for entry in _git_paths(
+        root, ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], env
+    ):
+        if not entry.endswith("/"):
+            if _is_ignored_input(entry):
+                found.append(entry)
+            continue
+        top = entry.rstrip("/")
+        if any(part in UNWALKED_DIRECTORIES for part in top.split("/")) or (root / top / "pyvenv.cfg").exists():
+            continue
+        if _is_link(str(root / top)):
+            continue
+        for current, directories, files in os.walk(root / top, onerror=_raise):
+            directories[:] = sorted(
+                name
+                for name in directories
+                if name not in UNWALKED_DIRECTORIES
+                and not _is_link(os.path.join(current, name))
+                and not os.path.exists(os.path.join(current, name, "pyvenv.cfg"))
+            )
+            relative = Path(current).relative_to(root).as_posix()
+            found.extend(f"{relative}/{name}" for name in sorted(files) if _is_ignored_input(f"{relative}/{name}"))
+    return found
+
+
+def _content_digest(root: Path, relative: str) -> str:
+    """The digest of the raw bytes of a working file (of its target text for a link), or ``missing``."""
+    path = root / relative
     try:
-        return working_tree_id(root, scratch), None
-    except (OSError, RuntimeError) as error:
+        mode = os.lstat(path).st_mode
+    except FileNotFoundError:
+        return "missing"
+    if stat.S_ISLNK(mode):
+        return "link:" + hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
+    if not stat.S_ISREG(mode):
+        raise RuntimeError(f"unsupported working entry {relative!r} (a submodule or special file)")
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def tested_inputs(root: Path, scratch: Path) -> dict[str, object]:
+    """What a run of ``root`` tests, kept apart from the git identity of the same state.
+
+    ``tree`` is the git tree of the working state (``working_tree_id``).  ``sha256`` digests the raw bytes of every
+    tracked file, every untracked file git would stage and every ignored input (``_ignored_inputs``), path by path, so
+    it binds what pytest actually imports even where git normalises or hides content.  The git state is refused when an
+    index flag can hide a change (assume-unchanged, skip-worktree), an entry is unmerged or ``root`` is not the top of
+    its working tree.  ``started_at``/``finished_at`` bracket the reading.
+    """
+    started_at = time.time()
+    env = _git_environment()
+    top = _run_git(root, ["rev-parse", "--show-toplevel"], env)
+    if os.path.normcase(os.path.realpath(top)) != os.path.normcase(os.path.realpath(root)):
+        raise RuntimeError(f"{root} is not the top of its git working tree ({top})")
+    tracked = []
+    flagged = []
+    for entry in _git_paths(root, ["ls-files", "-z", "-v"], env):
+        tag, _, relative = entry.partition(" ")
+        if tag != "H" or not relative:
+            flagged.append(entry)
+        tracked.append(relative)
+    if flagged:
+        raise RuntimeError(
+            f"unsupported index state: {len(flagged)} entries are flagged assume-unchanged, skip-worktree or "
+            f"unmerged, e.g. {flagged[0]!r}"
+        )
+    untracked = _git_paths(root, ["ls-files", "-z", "--others", "--exclude-standard"], env)
+    ignored = _ignored_inputs(root, env)
+    tree = working_tree_id(root, scratch)
+    manifest = sorted(
+        f"{kind}\t{relative}\t{_content_digest(root, relative)}"
+        for kind, paths in (("tracked", tracked), ("untracked", untracked), ("ignored", ignored))
+        for relative in paths
+    )
+    return {
+        "tree": tree,
+        "sha256": hashlib.sha256("\n".join(manifest).encode("utf-8", "surrogateescape")).hexdigest(),
+        "files": len(manifest),
+        "ignored_inputs": len(ignored),
+        "started_at": started_at,
+        "finished_at": time.time(),
+    }
+
+
+def _safe_inputs(root: Path, scratch: Path) -> tuple[dict[str, object] | None, str | None]:
+    try:
+        return tested_inputs(root, scratch), None
+    except (OSError, RuntimeError, UnicodeError) as error:
         return None, str(error)[:300]
+
+
+INPUT_IDENTITY = ("tree", "sha256", "files", "ignored_inputs")
+
+
+def input_identity(inputs: Mapping[str, object]) -> dict[str, object]:
+    """The part of a ``tested_inputs`` binding that names the bytes (not when they were read)."""
+    return {name: inputs[name] for name in INPUT_IDENTITY}
 
 
 def _peak_memory_bytes() -> int | None:
@@ -324,9 +466,9 @@ class LocalTrace:
         self.executed: list[str] = []
         self.phases: dict[str, dict[str, tuple[str, bool]]] = {}
         self.details: dict[str, dict[str, object]] = {}
-        self.tree_start: str | None = None
-        self.tree_end: str | None = None
-        self.tree_error: str | None = None
+        self.inputs_start: dict[str, object] | None = None
+        self.inputs_end: dict[str, object] | None = None
+        self.inputs_error: str | None = None
 
     @classmethod
     def from_config(cls, config: pytest.Config) -> LocalTrace:
@@ -368,7 +510,7 @@ class LocalTrace:
         )
         trace.invocation = list(config.invocation_params.args)
         if trace.mode == "serial":
-            trace.tree_start, trace.tree_error = _safe_tree(trace.root, report_path.parent)
+            trace.inputs_start, trace.inputs_error = _safe_inputs(trace.root, report_path.parent)
         return trace
 
     @pytest.hookimpl(trylast=True)
@@ -402,8 +544,8 @@ class LocalTrace:
     def pytest_sessionfinish(self, session: pytest.Session, exitstatus: int) -> None:
         reporter = session.config.pluginmanager.get_plugin("terminalreporter")
         if self.mode == "serial":
-            self.tree_end, error = _safe_tree(self.root, self.report.parent)
-            self.tree_error = self.tree_error or error
+            self.inputs_end, error = _safe_inputs(self.root, self.report.parent)
+            self.inputs_error = self.inputs_error or error
         try:
             self._write(int(exitstatus))
         except Exception as error:  # the serial observer must never turn into a pytest internal error
@@ -446,9 +588,9 @@ class LocalTrace:
             "pid": os.getpid(),
             "started_at": self.started_at,
             "finished_at": time.time(),
-            "tree_start": self.tree_start,
-            "tree_end": self.tree_end,
-            "tree_error": self.tree_error,
+            "inputs_start": self.inputs_start,
+            "inputs_end": self.inputs_end,
+            "inputs_error": self.inputs_error,
             "collection": self.collection,
             "selected": self.selected,
             "executed": self.executed,
@@ -491,42 +633,75 @@ class ProcessRecord:
 
 
 class _SessionContainment:
-    """POSIX: every process leads its own session, so its whole process group can be killed."""
+    """POSIX: every process leads its own session, set up before its program runs, so its whole process group is owned.
+
+    ``start_new_session`` makes the child call ``setsid`` before ``exec``; ``Popen`` returns only after the ``exec``,
+    and fails if ``setsid`` failed.  ``adopt`` then proves the child leads its own group.  A descendant that leaves the
+    group by starting its own session is outside this containment.
+    """
 
     kind = "posix-session"
 
     def popen_kwargs(self) -> dict[str, object]:
         return {"start_new_session": True}
 
-    def adopt(self, popen: subprocess.Popen) -> bool:
+    def adopt(self, popen: subprocess.Popen) -> str | None:
+        try:
+            group = os.getpgid(popen.pid)  # type: ignore[attr-defined]
+        except OSError as error:
+            return f"getpgid({popen.pid}) failed: {error}"
+        return None if group == popen.pid else f"process {popen.pid} is in process group {group}, not its own"
+
+    def release(self, popen: subprocess.Popen) -> str | None:
+        return None  # already running inside its own session
+
+    @staticmethod
+    def _group_alive(popen: subprocess.Popen) -> bool:
+        try:
+            os.killpg(popen.pid, 0)  # type: ignore[attr-defined]
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
         return True
 
     def terminate(self, popens: Sequence[subprocess.Popen]) -> None:
-        import signal  # noqa: PLC0415
-
+        # A group id stays reserved while its leader is unreaped or the group has a member; only then is it signalled,
+        # so a reused process id can never be hit.
         for popen in popens:
-            with contextlib.suppress(ProcessLookupError, PermissionError):
-                os.killpg(popen.pid, signal.SIGKILL)  # type: ignore[attr-defined]
+            if popen.returncode is None or self._group_alive(popen):
+                with contextlib.suppress(ProcessLookupError, PermissionError):
+                    os.killpg(popen.pid, signal.SIGKILL)  # type: ignore[attr-defined]
+            if popen.returncode is None:
+                with contextlib.suppress(OSError):
+                    popen.kill()
+
+    def remaining(self, popens: Sequence[subprocess.Popen]) -> int | None:
+        """How many owned process groups still have a member (a zombie awaiting its reaper included)."""
+        return sum(1 for popen in popens if self._group_alive(popen))
 
     def accounting(self) -> dict[str, object]:
         return {}
 
     def close(self, popens: Sequence[subprocess.Popen]) -> None:
-        self.terminate(popens)  # settle any descendant a finished process left in its own group
+        self.terminate(popens)  # last resort: nothing owned outlives the supervisor's return
 
 
 class _JobContainment:
-    """Windows: every process joins one job object that kills all its members when the job closes or terminates.
+    """Windows: every process starts suspended, joins one job object and only then runs.
 
-    A venv interpreter is a redirector that starts the base interpreter as its child; the redirector itself kills that
-    child when it dies, and the child joins this job when it starts after the redirector was assigned.  If this
-    supervisor is killed, closing its job handle kills every process it started.
+    The job kills all its members when it is terminated or its last handle closes, so a member's descendants (a venv
+    interpreter is a redirector that starts the base interpreter as its child) stay inside it, and killing this
+    supervisor kills every process it started.  A process that cannot join is killed before it ever runs.
     """
 
     kind = "windows-job-object"
     _KILL_ON_JOB_CLOSE = 0x2000
     _EXTENDED_LIMITS = 9
     _BASIC_ACCOUNTING = 1
+    _CREATE_SUSPENDED = 0x00000004
+    _SNAPSHOT_THREADS = 0x00000004
+    _THREAD_SUSPEND_RESUME = 0x0002
 
     def __init__(self) -> None:
         import ctypes  # noqa: PLC0415 - Windows-only
@@ -543,6 +718,14 @@ class _JobContainment:
         k32.OpenProcess.restype = handle
         k32.OpenProcess.argtypes = [dword, boolean, dword]
         k32.IsProcessInJob.argtypes = [handle, handle, ctypes.POINTER(boolean)]
+        k32.CreateToolhelp32Snapshot.restype = handle
+        k32.CreateToolhelp32Snapshot.argtypes = [dword, dword]
+        k32.Thread32First.argtypes = [handle, handle]
+        k32.Thread32Next.argtypes = [handle, handle]
+        k32.OpenThread.restype = handle
+        k32.OpenThread.argtypes = [dword, boolean, dword]
+        k32.ResumeThread.restype = dword
+        k32.ResumeThread.argtypes = [handle]
         k32.CloseHandle.argtypes = [handle]
         self._k32 = k32
 
@@ -581,7 +764,18 @@ class _JobContainment:
                 ("TotalTerminatedProcesses", dword),
             ]
 
-        self._extended_type, self._accounting_type = Extended, Accounting
+        class ThreadEntry(ctypes.Structure):
+            _fields_ = [
+                ("dwSize", dword),
+                ("cntUsage", dword),
+                ("th32ThreadID", dword),
+                ("th32OwnerProcessID", dword),
+                ("tpBasePri", ctypes.c_int32),
+                ("tpDeltaPri", ctypes.c_int32),
+                ("dwFlags", dword),
+            ]
+
+        self._extended_type, self._accounting_type, self._thread_type = Extended, Accounting, ThreadEntry
         self._job = k32.CreateJobObjectW(None, None)
         if not self._job:
             raise OSError(ctypes.get_last_error(), "CreateJobObjectW failed")
@@ -595,34 +789,80 @@ class _JobContainment:
             raise OSError(error, "SetInformationJobObject failed")
 
     def popen_kwargs(self) -> dict[str, object]:
-        return {}
+        return {"creationflags": self._CREATE_SUSPENDED}
 
-    def adopt(self, popen: subprocess.Popen) -> bool:
+    def adopt(self, popen: subprocess.Popen) -> str | None:
         ctypes, k32 = self._ctypes, self._k32
         process = k32.OpenProcess(0x0100 | 0x0001 | 0x1000, False, popen.pid)  # SET_QUOTA | TERMINATE | QUERY_LIMITED
         if not process:
-            return False
+            return f"OpenProcess({popen.pid}) failed: error {ctypes.get_last_error()}"
         try:
             if not k32.AssignProcessToJobObject(self._job, process):
-                return False
+                return f"AssignProcessToJobObject({popen.pid}) failed: error {ctypes.get_last_error()}"
             member = ctypes.c_int(0)
-            return bool(k32.IsProcessInJob(process, self._job, ctypes.byref(member)) and member.value)
+            if not (k32.IsProcessInJob(process, self._job, ctypes.byref(member)) and member.value):
+                return f"process {popen.pid} is not a member of the job after its assignment"
+            return None
         finally:
             k32.CloseHandle(process)
 
+    def release(self, popen: subprocess.Popen) -> str | None:
+        """Resume the threads of a suspended, adopted process (a new process has exactly its main thread)."""
+        ctypes, k32 = self._ctypes, self._k32
+        snapshot = k32.CreateToolhelp32Snapshot(self._SNAPSHOT_THREADS, 0)
+        if not snapshot or snapshot == ctypes.c_void_p(-1).value:
+            return f"CreateToolhelp32Snapshot failed: error {ctypes.get_last_error()}"
+        resumed, failures = 0, []
+        try:
+            entry = self._thread_type()
+            entry.dwSize = ctypes.sizeof(entry)
+            more = k32.Thread32First(snapshot, ctypes.byref(entry))
+            while more:
+                if entry.th32OwnerProcessID == popen.pid:
+                    thread = k32.OpenThread(self._THREAD_SUSPEND_RESUME, False, entry.th32ThreadID)
+                    if not thread:
+                        failures.append(f"OpenThread({entry.th32ThreadID}) error {ctypes.get_last_error()}")
+                    else:
+                        try:
+                            if k32.ResumeThread(thread) == 0xFFFFFFFF:
+                                failures.append(f"ResumeThread({entry.th32ThreadID}) error {ctypes.get_last_error()}")
+                            else:
+                                resumed += 1
+                        finally:
+                            k32.CloseHandle(thread)
+                entry.dwSize = ctypes.sizeof(entry)
+                more = k32.Thread32Next(snapshot, ctypes.byref(entry))
+        finally:
+            k32.CloseHandle(snapshot)
+        if failures:
+            return "; ".join(failures)[:300]
+        return None if resumed else f"no thread of process {popen.pid} to resume"
+
     def terminate(self, popens: Sequence[subprocess.Popen]) -> None:
         self._k32.TerminateJobObject(self._job, 1)
-        for popen in popens:  # a process that could not join the job
+        for popen in popens:  # a process that never joined the job
             with contextlib.suppress(OSError):
                 popen.kill()
 
-    def accounting(self) -> dict[str, object]:
+    def _usage(self) -> object | None:
         ctypes, k32 = self._ctypes, self._k32
-        usage, limits = self._accounting_type(), self._extended_type()
-        result: dict[str, object] = {}
+        usage = self._accounting_type()
         if k32.QueryInformationJobObject(
             self._job, self._BASIC_ACCOUNTING, ctypes.byref(usage), ctypes.sizeof(usage), None
         ):
+            return usage
+        return None
+
+    def remaining(self, popens: Sequence[subprocess.Popen]) -> int | None:
+        """How many processes of the job are still alive (``None`` if the job cannot be queried)."""
+        usage = self._usage()
+        return None if usage is None else int(usage.ActiveProcesses)
+
+    def accounting(self) -> dict[str, object]:
+        ctypes, k32 = self._ctypes, self._k32
+        usage, limits = self._usage(), self._extended_type()
+        result: dict[str, object] = {}
+        if usage is not None:
             result.update(
                 {
                     "cpu_user_seconds": usage.TotalUserTime / 1e7,
@@ -644,7 +884,10 @@ class _JobContainment:
         return result
 
     def close(self, popens: Sequence[subprocess.Popen]) -> None:
-        self._k32.CloseHandle(self._job)  # kills any descendant still in the job
+        self._k32.CloseHandle(self._job)  # kills any process still in the job
+
+
+CONTAINMENT_KINDS = (_JobContainment.kind, _SessionContainment.kind)
 
 
 def _containment() -> _JobContainment | _SessionContainment:
@@ -677,23 +920,64 @@ class _Sampler:
             self._next = now + SAMPLE_SECONDS
 
 
+@contextlib.contextmanager
+def _termination_requests(requests: list[int]):
+    """While supervising, a SIGTERM to this process requests cancellation instead of killing only the supervisor.
+
+    Signal handlers can only be set in the main thread; elsewhere the default disposition stays.
+    """
+    if threading.current_thread() is not threading.main_thread() or not hasattr(signal, "SIGTERM"):
+        yield
+        return
+    previous = signal.signal(signal.SIGTERM, lambda signum, frame: requests.append(signum))
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL if previous is None else previous)
+
+
+def _settle(containment: _JobContainment | _SessionContainment, owned: Sequence[subprocess.Popen]) -> bool:
+    """Wait until no owned process remains; False if one is still alive after ``SETTLE_SECONDS`` or cannot be told."""
+    deadline = time.monotonic() + SETTLE_SECONDS
+    while True:
+        alive = containment.remaining(owned)
+        if alive == 0:
+            return True
+        if alive is None or time.monotonic() >= deadline:
+            return False
+        time.sleep(0.05)
+
+
 def supervise(
     specs: Sequence[ProcessSpec],
     timeout_seconds: float,
     sampler: _Sampler | None = None,
     should_cancel: Callable[[], bool] | None = None,
-) -> tuple[list[ProcessRecord], str, str, dict[str, object]]:
-    """Start every spec, contain and join them all: ``(records, outcome, containment kind, accounting)``.
+) -> tuple[list[ProcessRecord], str, dict[str, object], dict[str, object]]:
+    """Start every spec, contain and join them all: ``(records, outcome, containment, accounting)``.
 
-    Outcome ``complete`` means every process ran to its own exit (whatever its code).  A launch failure, the timeout or
-    a cancellation (``KeyboardInterrupt`` or ``should_cancel``) terminates every remaining process and its contained
-    descendants, and is the outcome.  Nothing is retried.
+    Each process is owned before its program runs (``popen_kwargs``/``adopt``/``release``); a process that cannot be
+    owned is killed and fails the launch.  Outcome ``complete`` means every process ran to its own exit (whatever its
+    code).  A launch failure, the timeout or a cancellation (``KeyboardInterrupt``, SIGTERM or ``should_cancel``, also
+    while processes are still being started) terminates every owned process and its contained descendants, and is the
+    outcome.  ``containment`` names the kind, the owned processes still alive after every supervised process had
+    exited on its own (``leftover_processes``, a complete run only) and whether nothing owned remained at the end
+    (``settled``).  Nothing is retried.
     """
     records = [ProcessRecord(name=spec.name, argv=list(spec.argv), log=str(spec.log)) for spec in specs]
     containment = _containment()
     running: dict[int, tuple[subprocess.Popen, IO[bytes]]] = {}
     finished: list[subprocess.Popen] = []
+    owned: list[subprocess.Popen] = []
     outcome = "complete"
+    refused: int | None = None
+    requests: list[int] = []
+    leftover: int | None = None
+    settled = False
+    accounting: dict[str, object] = {}
+
+    def cancelled() -> bool:
+        return bool(requests) or (should_cancel is not None and bool(should_cancel()))
 
     def finish(index: int, status: str, code: int | None) -> None:
         popen, handle = running.pop(index)
@@ -703,66 +987,86 @@ def supervise(
         records[index].returncode = code
         records[index].ended_at = time.time()
 
-    try:
-        for index, spec in enumerate(specs):
-            record = records[index]
+    with _termination_requests(requests):
+        try:
             try:
-                handle = spec.log.open("xb")
-            except OSError as error:
-                record.status, record.error, outcome = "launch_failed", f"log: {error}", "launch_failed"
-                break
-            try:
-                popen = subprocess.Popen(  # noqa: S603 - this interpreter, fixed pytest argv, no shell
-                    spec.argv,
-                    cwd=spec.cwd,
-                    env=spec.env,
-                    stdin=subprocess.DEVNULL,
-                    stdout=handle,
-                    stderr=subprocess.STDOUT,
-                    **containment.popen_kwargs(),
-                )
-            except OSError as error:
-                handle.close()
-                record.status, record.error, outcome = "launch_failed", str(error)[:300], "launch_failed"
-                break
-            running[index] = (popen, handle)
-            record.pid, record.started_at, record.status = popen.pid, time.time(), "running"
-            record.contained = containment.adopt(popen)
-        deadline = time.monotonic() + timeout_seconds
-        while running and outcome == "complete":
-            for index, (popen, _) in list(running.items()):
-                code = popen.poll()
-                if code is not None:
-                    finish(index, "exited", code)
-            if not running:
-                break
-            if should_cancel is not None and should_cancel():
+                for index, spec in enumerate(specs):
+                    if cancelled():
+                        outcome = "cancelled"
+                        break
+                    record = records[index]
+                    try:
+                        handle = spec.log.open("xb")
+                    except OSError as error:
+                        record.status, record.error, outcome = "launch_failed", f"log: {error}", "launch_failed"
+                        break
+                    launched_at = time.time()
+                    try:
+                        popen = subprocess.Popen(  # noqa: S603 - this interpreter, fixed pytest argv, no shell
+                            spec.argv,
+                            cwd=spec.cwd,
+                            env=spec.env,
+                            stdin=subprocess.DEVNULL,
+                            stdout=handle,
+                            stderr=subprocess.STDOUT,
+                            **containment.popen_kwargs(),
+                        )
+                    except OSError as error:
+                        handle.close()
+                        record.status, record.error, outcome = "launch_failed", str(error)[:300], "launch_failed"
+                        break
+                    running[index] = (popen, handle)
+                    record.pid, record.started_at, record.status = popen.pid, launched_at, "running"
+                    error = containment.adopt(popen)
+                    if error is None:
+                        owned.append(popen)
+                        error = containment.release(popen)
+                    record.contained = error is None
+                    if error is not None:
+                        record.error = f"containment: {error}"[:300]
+                        outcome, refused = "launch_failed", index
+                        break
+                deadline = time.monotonic() + timeout_seconds
+                while running and outcome == "complete":
+                    for index, (popen, _) in list(running.items()):
+                        code = popen.poll()
+                        if code is not None:
+                            finish(index, "exited", code)
+                    if not running:
+                        break
+                    if cancelled():
+                        outcome = "cancelled"
+                    elif time.monotonic() >= deadline:
+                        outcome = "timed_out"
+                    else:
+                        if sampler is not None:
+                            sampler.maybe_sample()
+                        time.sleep(POLL_SECONDS)
+            except KeyboardInterrupt:
                 outcome = "cancelled"
-            elif time.monotonic() >= deadline:
-                outcome = "timed_out"
-            else:
-                if sampler is not None:
-                    sampler.maybe_sample()
-                time.sleep(POLL_SECONDS)
-    except KeyboardInterrupt:
-        outcome = "cancelled"
-    finally:
-        if running:
-            status = {"timed_out": "timed_out", "launch_failed": "aborted"}.get(outcome, "cancelled")
-            containment.terminate([popen for popen, _ in running.values()])
-            for index, (popen, _) in list(running.items()):
-                try:
-                    code = popen.wait(timeout=SETTLE_SECONDS)
-                except subprocess.TimeoutExpired:
-                    records[index].error = "still alive after termination"
-                    finish(index, "unsettled", None)
-                else:
-                    finish(index, status, code)
-        if sampler is not None:
-            sampler.sample()
-        accounting = containment.accounting()
-        containment.close(finished)
-    return records, outcome, containment.kind, accounting
+            if running:
+                status = {"timed_out": "timed_out", "launch_failed": "aborted"}.get(outcome, "cancelled")
+                containment.terminate([popen for popen, _ in running.values()])
+                for index, (popen, _) in list(running.items()):
+                    try:
+                        code = popen.wait(timeout=SETTLE_SECONDS)
+                    except subprocess.TimeoutExpired:
+                        records[index].error = "still alive after termination"
+                        finish(index, "unsettled", None)
+                    else:
+                        finish(index, "launch_failed" if index == refused else status, code)
+            if outcome == "complete":
+                leftover = containment.remaining(owned)
+                if leftover:
+                    containment.terminate(owned)
+            settled = _settle(containment, owned)
+            if sampler is not None:
+                sampler.sample()
+            accounting = containment.accounting()
+        finally:
+            containment.close(owned)
+    state = {"kind": containment.kind, "settled": settled, "leftover_processes": leftover}
+    return records, outcome, state, accounting
 
 
 # --- the sharded run ----------------------------------------------------------------------------------------------
@@ -778,8 +1082,8 @@ def _sha256_file(path: Path) -> str | None:
 def preflight(root: Path, shards: int, run_root: Path, environ: Mapping[str, str]) -> list[str]:
     """Reasons not to start a sharded run at all."""
     problems = []
-    if not MIN_SHARDS <= shards <= MAX_SHARDS:
-        problems.append(f"shards must be within {MIN_SHARDS}..{MAX_SHARDS}, got {shards}")
+    if type(shards) is not int or not MIN_SHARDS <= shards <= MAX_SHARDS:
+        return [f"shards must be a whole number within {MIN_SHARDS}..{MAX_SHARDS}, got {shards!r}"]
     cpus = os.cpu_count() or 1
     if shards > cpus:
         problems.append(f"{shards} shards exceed the {cpus} logical processors of this host")
@@ -809,13 +1113,13 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
     if _RUN_ID.fullmatch(run_id) is None:
         out.write(f"LOCAL_SHARDED_REFUSED: run id {run_id!r} must be 1-96 letters, digits or _\n")
         return 2
-    if not 1 <= timeout_minutes <= MAX_TIMEOUT_MINUTES:
+    if type(timeout_minutes) is not int or not 1 <= timeout_minutes <= MAX_TIMEOUT_MINUTES:
         out.write(f"LOCAL_SHARDED_REFUSED: timeout must be within 1..{MAX_TIMEOUT_MINUTES} minutes\n")
         return 2
     problems = preflight(root, shards, run_root, os.environ)
     if problems:
         for problem in problems:
-            out.write(f"LOCAL_SHARDED_REFUSED: {problem}\n")
+            out.write(f"LOCAL_SHARDED_REFUSED: {one_line(problem)}\n")
         return 2
     run_root.mkdir()
     run_root = run_root.resolve()
@@ -823,7 +1127,6 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
     memory = _memory_status()
     sampler = _Sampler(run_root)
     sampler.sample()
-    tree_before, tree_error = _safe_tree(root, run_root)
     specs: list[ProcessSpec] = []
     for name, argv in [
         (COLLECT_NAME, collect_invocation(run_root / COLLECT_NAME)),
@@ -838,18 +1141,20 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
         for variable in ("TMP", "TEMP", "TMPDIR"):
             env[variable] = str(directory / "tmp")
         specs.append(ProcessSpec(name, [sys.executable, "-m", "pytest", *argv], root, env, directory / LOG_FILE))
-    if tree_before is None:
-        records, outcome, kind, accounting = (
-            [ProcessRecord(name=spec.name, argv=spec.argv, log=str(spec.log)) for spec in specs],
-            "tree_unavailable",
-            "none",
+    # The bindings bracket every process: read before the first starts and after the last has settled.
+    inputs_before, inputs_error = _safe_inputs(root, run_root)
+    inputs_after = None
+    if inputs_before is None:
+        records = [ProcessRecord(name=spec.name, argv=spec.argv, log=str(spec.log)) for spec in specs]
+        outcome, containment, accounting = (
+            "inputs_unavailable",
+            {"kind": "none", "settled": True, "leftover_processes": None},
             {},
         )
-        tree_after = None
     else:
-        records, outcome, kind, accounting = supervise(specs, timeout_minutes * 60.0, sampler)
-        tree_after, error = _safe_tree(root, run_root)
-        tree_error = tree_error or error
+        records, outcome, containment, accounting = supervise(specs, timeout_minutes * 60.0, sampler)
+        inputs_after, error = _safe_inputs(root, run_root)
+        inputs_error = inputs_error or error
     finished_at = time.time()
     processes = []
     for spec, record in zip(specs, records):
@@ -871,11 +1176,11 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
         "started_at": started_at,
         "finished_at": finished_at,
         "timeout_seconds": timeout_minutes * 60,
-        "tree_before": tree_before,
-        "tree_after": tree_after,
-        "tree_error": tree_error,
+        "inputs_before": inputs_before,
+        "inputs_after": inputs_after,
+        "inputs_error": inputs_error,
         "outcome": outcome,
-        "containment": kind,
+        "containment": containment,
         "resources": {
             "cpu_count": os.cpu_count(),
             "total_memory_bytes": memory[1] if memory else None,
@@ -889,8 +1194,11 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
     }
     with (run_root / RECEIPT_FILE).open("xb") as handle:
         handle.write((json.dumps(receipt, ensure_ascii=True, indent=1) + "\n").encode("ascii"))
-    out.write(f"LOCAL_SHARDED_RUN={run_id} shards={shards} containment={kind}\n")
-    passed = outcome == "complete"
+    out.write(
+        f"LOCAL_SHARDED_RUN={run_id} shards={shards} containment={containment['kind']} "
+        f"settled={containment['settled']} leftover_processes={containment['leftover_processes']}\n"
+    )
+    passed = outcome == "complete" and containment["settled"] is True and containment["leftover_processes"] == 0
     for spec, entry in zip(specs, processes):
         elapsed = (entry["ended_at"] - entry["started_at"]) if entry["ended_at"] and entry["started_at"] else None
         timing = f" elapsed={elapsed:.1f}s" if elapsed is not None else ""
@@ -904,7 +1212,7 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
                 f"status={entry['status']}{timing}\n"
             )
             passed = passed and runner == "0"
-        passed = passed and entry["status"] == "exited" and entry["returncode"] == 0
+        passed = passed and entry["status"] == "exited" and entry["returncode"] == 0 and entry["contained"] is True
     out.write(
         f"ORCHESTRATION={'COMPLETE' if outcome == 'complete' else outcome.upper()} elapsed={finished_at - started_at:.1f}s\n"
     )
@@ -938,8 +1246,17 @@ def _reject_constant(name: str) -> object:
     raise ValueError(f"non-finite JSON number {name}")
 
 
+def _finite_float(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite JSON number {text}")
+    return value
+
+
 def _loads(text: str) -> object:
-    return json.loads(text, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
+    return json.loads(
+        text, object_pairs_hook=_unique_object, parse_constant=_reject_constant, parse_float=_finite_float
+    )
 
 
 def _is(value: object, kinds: tuple[type, ...]) -> bool:
@@ -951,6 +1268,7 @@ def _is(value: object, kinds: tuple[type, ...]) -> bool:
 _NUMBER = (int, float)
 _OPTIONAL_STR = (str, type(None))
 _OPTIONAL_INT = (int, type(None))
+_OPTIONAL_DICT = (dict, type(None))
 TRACE_FIELDS: dict[str, tuple[type, ...]] = {
     "schema": (str,),
     "mode": (str,),
@@ -966,9 +1284,9 @@ TRACE_FIELDS: dict[str, tuple[type, ...]] = {
     "pid": (int,),
     "started_at": _NUMBER,
     "finished_at": _NUMBER,
-    "tree_start": _OPTIONAL_STR,
-    "tree_end": _OPTIONAL_STR,
-    "tree_error": _OPTIONAL_STR,
+    "inputs_start": _OPTIONAL_DICT,
+    "inputs_end": _OPTIONAL_DICT,
+    "inputs_error": _OPTIONAL_STR,
     "collection": (list,),
     "selected": (list,),
     "executed": (list,),
@@ -988,11 +1306,11 @@ RECEIPT_FIELDS: dict[str, tuple[type, ...]] = {
     "started_at": _NUMBER,
     "finished_at": _NUMBER,
     "timeout_seconds": (int,),
-    "tree_before": _OPTIONAL_STR,
-    "tree_after": _OPTIONAL_STR,
-    "tree_error": _OPTIONAL_STR,
+    "inputs_before": _OPTIONAL_DICT,
+    "inputs_after": _OPTIONAL_DICT,
+    "inputs_error": _OPTIONAL_STR,
     "outcome": (str,),
-    "containment": (str,),
+    "containment": (dict,),
     "resources": (dict,),
     "processes": (list,),
 }
@@ -1017,6 +1335,19 @@ RESULT_FIELDS: dict[str, tuple[type, ...]] = {
     "skip_reason": _OPTIONAL_STR,
     "xfail_reason": _OPTIONAL_STR,
     "duration_s": _NUMBER,
+}
+INPUTS_FIELDS: dict[str, tuple[type, ...]] = {
+    "tree": (str,),
+    "sha256": (str,),
+    "files": (int,),
+    "ignored_inputs": (int,),
+    "started_at": _NUMBER,
+    "finished_at": _NUMBER,
+}
+CONTAINMENT_FIELDS: dict[str, tuple[type, ...]] = {
+    "kind": (str,),
+    "settled": (bool,),
+    "leftover_processes": _OPTIONAL_INT,
 }
 
 
@@ -1120,8 +1451,54 @@ def collection_differences(
     return problems, varied
 
 
+PHASE_OUTCOMES = ("passed", "failed", "skipped")
+# Which reasons a test with each accepted outcome carries: (skip reason, xfail reason).  A skip's report always
+# holds pytest's (path, line, reason) triple; an xfail or xpass always sets ``wasxfail`` and never that triple.
+REASONS_OF_OUTCOME = {
+    "passed": (False, False),
+    "skipped": (True, False),
+    "xfailed": (False, True),
+    "xpassed": (False, True),
+}
+
+
+def phase_problem(phases: object) -> str | None:
+    """Why ``phases`` cannot be the reports of one test's pytest run protocol, or None if it can.
+
+    Each record is ``[when, outcome, wasxfail]``.  pytest reports setup, then call only when setup passed, then
+    teardown, each once and in that order (``runtestprotocol``); every outcome is passed, failed or skipped, and
+    ``wasxfail`` marks only a skip (an xfail, in any phase) or a passed call (an xpass).
+    """
+    if not isinstance(phases, list):
+        return "phases are not a list"
+    for item in phases:
+        if not (
+            isinstance(item, list)
+            and len(item) == 3
+            and _is(item[0], (str,))
+            and _is(item[1], (str,))
+            and _is(item[2], (bool,))
+        ):
+            return f"malformed phase record {item!r}"
+        if item[1] not in PHASE_OUTCOMES:
+            return f"phase {item[0]!r} has outcome {item[1]!r}"
+    names = [item[0] for item in phases]
+    setup_passed = bool(phases) and phases[0][0] == "setup" and phases[0][1] == "passed"
+    lifecycle = ["setup", "call", "teardown"] if setup_passed else ["setup", "teardown"]
+    if names != lifecycle:
+        return f"phases {names} are not the pytest run protocol {lifecycle}"
+    for when, outcome, wasxfail in phases:
+        if wasxfail and not (outcome == "skipped" or (when == "call" and outcome == "passed")):
+            return f"phase {when!r} is {outcome} and cannot carry an xfail"
+    return None
+
+
 def _result_problems(label: str, results: Mapping[str, object], expected: Sequence[str]) -> list[str]:
-    """Every expected node has exactly one complete, consistent result with an accepted outcome."""
+    """Every expected node, and no other, has exactly one complete, consistent result with an accepted outcome.
+
+    Every record is validated before it is classified, so a record ``classify`` would read past (an unknown phase,
+    an unknown outcome, a missing or extra phase) never counts.
+    """
     problems = []
     if set(results) != set(expected):
         problems.append(
@@ -1130,45 +1507,65 @@ def _result_problems(label: str, results: Mapping[str, object], expected: Sequen
         )
     rejected = []
     for nodeid in expected:
-        entry = results.get(nodeid)
-        if entry is None:
+        if nodeid not in results:
             continue
+        entry = results[nodeid]
         shape = _shape_problems(f"{label} result {nodeid}", entry, RESULT_FIELDS)
         if shape:
             problems.extend(shape[:1])
             continue
-        phases: dict[str, tuple[str, bool]] = {}
-        for item in entry["phases"]:
-            if not (
-                isinstance(item, list)
-                and len(item) == 3
-                and _is(item[0], (str,))
-                and _is(item[1], (str,))
-                and _is(item[2], (bool,))
-            ):
-                problems.append(f"{label} result {nodeid} has a malformed phase {item!r}")
-                break
-            if item[0] in phases:
-                problems.append(f"{label} result {nodeid} repeats phase {item[0]!r}")
-                break
-            phases[item[0]] = (item[1], item[2])
-        else:
-            outcome = classify(phases)
-            if outcome != entry["outcome"]:
-                problems.append(f"{label} result {nodeid} claims {entry['outcome']!r} but its phases give {outcome!r}")
-            elif outcome not in plan.ACCEPTED_OUTCOMES:
-                rejected.append((nodeid, outcome))
+        broken = phase_problem(entry["phases"])
+        if broken is not None:
+            problems.append(f"{label} result {nodeid}: {broken}")
+            continue
+        if not (math.isfinite(entry["duration_s"]) and entry["duration_s"] >= 0):
+            problems.append(f"{label} result {nodeid} has duration {entry['duration_s']!r}")
+            continue
+        outcome = classify({when: (state, wasxfail) for when, state, wasxfail in entry["phases"]})
+        if outcome != entry["outcome"]:
+            problems.append(f"{label} result {nodeid} claims {entry['outcome']!r} but its phases give {outcome!r}")
+        elif outcome not in plan.ACCEPTED_OUTCOMES:
+            rejected.append((nodeid, outcome))
+        elif REASONS_OF_OUTCOME[outcome] != (entry["skip_reason"] is not None, entry["xfail_reason"] is not None):
+            problems.append(
+                f"{label} result {nodeid} is {outcome} with skip reason {entry['skip_reason']!r} and xfail reason "
+                f"{entry['xfail_reason']!r}"
+            )
     if rejected:
         problems.append(f"{label}: {len(rejected)} tests did not pass, e.g. {rejected[0][0]} -> {rejected[0][1]}")
     return problems
 
 
+def _inputs_problems(label: str, inputs: object) -> list[str]:
+    """A ``tested_inputs`` binding of the right shape: git tree and content digest, counts, an ordered reading."""
+    shape = _shape_problems(label, inputs, INPUTS_FIELDS)
+    if shape:
+        return shape
+    problems = []
+    if _TREE.fullmatch(inputs["tree"]) is None:
+        problems.append(f"{label}.tree is not a git tree id")
+    if _SHA256.fullmatch(inputs["sha256"]) is None:
+        problems.append(f"{label}.sha256 is not a SHA-256 digest")
+    if inputs["files"] < 0 or not 0 <= inputs["ignored_inputs"] <= inputs["files"]:
+        problems.append(f"{label} counts are inconsistent")
+    if not inputs["started_at"] <= inputs["finished_at"]:
+        problems.append(f"{label} was read backwards in time")
+    return problems
+
+
+def _describe(inputs: Mapping[str, object]) -> str:
+    return f"tree {inputs['tree']}, inputs {inputs['sha256'][:16]}"
+
+
 # --- verification -------------------------------------------------------------------------------------------------
 
 
-def _current_tree(root: Path) -> tuple[str | None, str | None]:
-    with tempfile.TemporaryDirectory(prefix="crypto-core-tree-") as scratch:
-        return _safe_tree(root, Path(scratch))
+InputsOf = Callable[[Path], tuple[dict | None, str | None]]
+
+
+def _current_inputs(root: Path) -> tuple[dict[str, object] | None, str | None]:
+    with tempfile.TemporaryDirectory(prefix="crypto-core-inputs-") as scratch:
+        return _safe_inputs(root, Path(scratch))
 
 
 # Evidence that passes the shape checks can still be malformed inside (a non-string node id, a missing nested key);
@@ -1176,15 +1573,15 @@ def _current_tree(root: Path) -> tuple[str | None, str | None]:
 _MALFORMED = (KeyError, TypeError, IndexError, AttributeError, ValueError)
 
 
-def verify_run(run_root: Path, tree_of: Callable[[Path], tuple[str | None, str | None]] = _current_tree) -> dict:
+def verify_run(run_root: Path, inputs_of: InputsOf = _current_inputs) -> dict:
     """Re-derive a sharded run's decision from its receipt, independent collection and worker traces alone."""
     try:
-        return _verify_run(run_root, tree_of)
+        return _verify_run(run_root, inputs_of)
     except _MALFORMED as error:
         return _verdict({"malformed": [f"malformed evidence: {type(error).__name__}: {error}"]}, {})
 
 
-def _verify_run(run_root: Path, tree_of: Callable[[Path], tuple[str | None, str | None]]) -> dict:
+def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
     sections: dict[str, list[str]] = {}
     summary: dict[str, object] = {"run_root": str(run_root)}
     run_root = run_root.resolve()
@@ -1195,7 +1592,15 @@ def _verify_run(run_root: Path, tree_of: Callable[[Path], tuple[str | None, str 
     if problems:
         return _verdict(sections, summary)
     shards = receipt["shards"]
-    summary.update({"run_id": receipt["run_id"], "shards": shards, "tree": receipt["tree_before"]})
+    before, after = receipt["inputs_before"], receipt["inputs_after"]
+    summary.update(
+        {
+            "run_id": receipt["run_id"],
+            "shards": shards,
+            "tree": before.get("tree") if isinstance(before, dict) else None,
+            "inputs_sha256": before.get("sha256") if isinstance(before, dict) else None,
+        }
+    )
     problems += [
         message
         for condition, message in (
@@ -1214,19 +1619,47 @@ def _verify_run(run_root: Path, tree_of: Callable[[Path], tuple[str | None, str 
     for name, required in LOCAL_ENVIRONMENT.items():
         if receipt["environment"].get(name) != required:
             problems.append(f"receipt environment {name} is {receipt['environment'].get(name)!r}, not {required!r}")
+    containment = receipt["containment"]
+    shape = _shape_problems("receipt containment", containment, CONTAINMENT_FIELDS)
+    problems += shape
+    if not shape:
+        if containment["kind"] not in CONTAINMENT_KINDS:
+            problems.append(f"receipt containment {containment['kind']!r} is not a supported containment")
+        if containment["settled"] is not True:
+            problems.append("an owned process was still alive, or could not be told dead, when the run ended")
+        if containment["leftover_processes"] != 0:
+            problems.append(
+                f"owned processes outlived the processes that started them: {containment['leftover_processes']!r}"
+            )
     sections["receipt"] = problems
-    # tested bytes: unchanged during the run and still the current working state
-    tree_problems = []
-    before, after = receipt["tree_before"], receipt["tree_after"]
-    if before is None or after is None or _TREE.fullmatch(before) is None or _TREE.fullmatch(after) is None:
-        tree_problems.append(f"the run is not bound to the tested bytes: {receipt['tree_error'] or 'no tree recorded'}")
-    elif before != after:
-        tree_problems.append(f"the working state changed during the run (tree {before} -> {after})")
+    # tested inputs: bound before the first process and after the last, unchanged, and still the current state
+    input_problems = []
+    bracket: tuple[float, float] | None = None
+    if before is None or after is None:
+        input_problems.append(
+            f"the run is not bound to its tested inputs: {receipt['inputs_error'] or 'no binding recorded'}"
+        )
     else:
-        current, error = tree_of(Path(receipt["root"]))
-        if current != before:
-            tree_problems.append(f"stale: the run tested tree {before}, the working state is now {current or error}")
-    sections["bytes"] = tree_problems
+        input_problems += _inputs_problems("receipt inputs_before", before)
+        input_problems += _inputs_problems("receipt inputs_after", after)
+    if not input_problems:
+        if input_identity(before) != input_identity(after):
+            input_problems.append(
+                f"the tested inputs changed during the run ({_describe(before)} -> {_describe(after)})"
+            )
+        elif not (
+            receipt["started_at"] <= before["started_at"]
+            and before["finished_at"] <= after["started_at"]
+            and after["finished_at"] <= receipt["finished_at"]
+        ):
+            input_problems.append("the input bindings do not bracket the run")
+        else:
+            bracket = (before["finished_at"], after["started_at"])
+            current, error = inputs_of(Path(receipt["root"]))
+            if current is None or input_identity(current) != input_identity(before):
+                now = _describe(current) if current is not None else error
+                input_problems.append(f"stale: the run tested {_describe(before)}, the working state is now {now}")
+    sections["bytes"] = input_problems
     # processes and their exits
     expected_names = [COLLECT_NAME] + [worker_name(index) for index in range(1, shards + 1)]
     process_problems: list[str] = []
@@ -1241,6 +1674,8 @@ def _verify_run(run_root: Path, tree_of: Callable[[Path], tuple[str | None, str 
         processes[entry["name"]] = entry
     if list(processes) != expected_names and not process_problems:
         process_problems.append(f"receipt processes {list(processes)} are not {expected_names}")
+    pids = Counter(entry["pid"] for entry in processes.values())
+    window = bracket or (receipt["started_at"], receipt["finished_at"])
     for name in expected_names:
         entry = processes.get(name)
         if entry is None:
@@ -1250,6 +1685,17 @@ def _verify_run(run_root: Path, tree_of: Callable[[Path], tuple[str | None, str 
             process_problems.append(f"{name}: log {entry['log']} is outside its own directory")
         if entry["status"] != "exited" or entry["returncode"] != 0:
             process_problems.append(f"{name}: status {entry['status']}, process exit {entry['returncode']}")
+        if entry["contained"] is not True:
+            process_problems.append(f"{name}: no containment evidence ({entry['error'] or 'contained is not true'})")
+        if entry["pid"] is None or entry["pid"] <= 0:
+            process_problems.append(f"{name}: no valid process id ({entry['pid']!r})")
+        elif pids[entry["pid"]] > 1:
+            process_problems.append(f"{name}: process id {entry['pid']} also names another process of the run")
+        started, ended = entry["started_at"], entry["ended_at"]
+        if started is None or ended is None or started > ended:
+            process_problems.append(f"{name}: no consistent start and end time ({started!r}, {ended!r})")
+        elif not window[0] <= started <= ended <= window[1]:
+            process_problems.append(f"{name}: ran outside the input bindings of the run")
         if entry["log_sha256"] is None or _sha256_file(directory / LOG_FILE) != entry["log_sha256"]:
             process_problems.append(f"{name}: log digest does not match the receipt")
         argv = entry["argv"]
@@ -1399,20 +1845,40 @@ def _verdict(sections: Mapping[str, list[str]], summary: Mapping[str, object]) -
 # --- serial / sharded equivalence ---------------------------------------------------------------------------------
 
 
-def compare_serial(
-    serial_trace: Path, run_root: Path, tree_of: Callable[[Path], tuple[str | None, str | None]] = _current_tree
-) -> dict:
-    """Node-by-node equivalence of a serial trace and a verified sharded run of the same bytes."""
+def compare_serial(serial_trace: Path, run_root: Path, inputs_of: InputsOf = _current_inputs) -> dict:
+    """Node-by-node equivalence of a serial trace and a verified sharded run of the same tested inputs."""
     try:
-        return _compare_serial(serial_trace, run_root, tree_of)
+        return _compare_serial(serial_trace, run_root, inputs_of)
     except _MALFORMED as error:
         return _equivalence({"malformed": [f"malformed evidence: {type(error).__name__}: {error}"]}, {}, [])
 
 
-def _compare_serial(
-    serial_trace: Path, run_root: Path, tree_of: Callable[[Path], tuple[str | None, str | None]]
-) -> dict:
-    verdict = verify_run(run_root, tree_of)
+def _serial_binding_problems(trace: Mapping[str, object], receipt: Mapping[str, object]) -> list[str]:
+    """The serial run read the same tested inputs at its start and end as the sharded run, around its own run."""
+    start, end = trace["inputs_start"], trace["inputs_end"]
+    if start is None or end is None:
+        return [f"serial: not bound to its tested inputs: {trace['inputs_error'] or 'no binding recorded'}"]
+    problems = [
+        f"serial: {problem}"
+        for problem in _inputs_problems("inputs_start", start) + _inputs_problems("inputs_end", end)
+    ]
+    if problems:
+        return problems
+    if input_identity(start) != input_identity(end):
+        return [f"serial: the tested inputs changed during the run ({_describe(start)} -> {_describe(end)})"]
+    if input_identity(start) != input_identity(receipt["inputs_before"]):
+        return [f"serial: tested {_describe(start)}, the sharded run tested {_describe(receipt['inputs_before'])}"]
+    if not (
+        trace["started_at"] <= start["started_at"]
+        and start["finished_at"] <= end["started_at"]
+        and end["finished_at"] <= trace["finished_at"]
+    ):
+        return ["serial: the input bindings do not bracket the serial run"]
+    return []
+
+
+def _compare_serial(serial_trace: Path, run_root: Path, inputs_of: InputsOf) -> dict:
+    verdict = verify_run(run_root, inputs_of)
     sections: dict[str, list[str]] = {"sharded_run": [f"sharded run: {problem}" for problem in verdict["violations"]]}
     summary: dict[str, object] = {"sharded": verdict["summary"]}
     trace, problems = _read_json(serial_trace, "serial trace")
@@ -1442,14 +1908,6 @@ def _compare_serial(
         (_same_path(trace["report"], str(serial_trace)), "the trace names another file"),
         (canonical, "not the canonical serial invocation"),
         (trace["exitstatus"] == 0, f"serial pytest exit status {trace['exitstatus']}"),
-        (
-            trace["tree_start"] is not None and trace["tree_start"] == trace["tree_end"],
-            f"serial bytes not bound or changed: {trace['tree_error']}",
-        ),
-        (
-            trace["tree_start"] == receipt["tree_before"],
-            f"serial tree {trace['tree_start']} is not the sharded tree {receipt['tree_before']}",
-        ),
         (_same_path(trace["root"], receipt["root"]), "another checkout"),
         (trace["interpreter"] == receipt["interpreter"], "another interpreter"),
         (trace["distributions"] == receipt["distributions"], "other installed distributions"),
@@ -1461,6 +1919,7 @@ def _compare_serial(
         ),
     )
     problems += [f"serial: {message}" for ok, message in checks if not ok]
+    problems += _serial_binding_problems(trace, receipt)
     expected, _ = parse_collection_log((run_root / COLLECT_NAME / LOG_FILE).read_bytes())
     collection_problems, varied = collection_differences("serial collection", trace["collection"], expected or [])
     problems += collection_problems
@@ -1469,7 +1928,7 @@ def _compare_serial(
     if problems:
         return _equivalence(sections, summary, [])
     sharded: dict[str, dict] = {}
-    sharded_basetemp: dict[str, list[str]] = {}
+    sharded_basetemp: dict[str, list[tuple[str, str]]] = {}
     for index in range(1, receipt["shards"] + 1):
         worker = _loads((run_root / worker_name(index) / REPORT_FILE).read_bytes().decode("ascii"))
         sharded.update(worker["results"])
@@ -1505,29 +1964,83 @@ def _compare_serial(
     return _equivalence(sections, summary, differences)
 
 
-BASETEMP_PLACEHOLDER = "<basetemp>"
+def basetemp_forms(invocation: Sequence[str]) -> list[tuple[str, str]]:
+    """How a run's own ``--basetemp`` root can be spelled inside a message, longest first.
 
-
-def basetemp_forms(invocation: Sequence[str]) -> list[str]:
-    """How a run's own ``--basetemp`` can appear inside a message: as given and resolved, each also as ``repr``
-    spells a Windows path (backslashes doubled), longest first."""
+    ``(text, "plain")`` for the path as given and resolved; ``(text, "repr")`` for each of those that has backslashes,
+    as ``repr`` writes it (backslashes doubled), the spelling an ``OSError`` message uses.
+    """
     given = [argument[len("--basetemp=") :] for argument in invocation if argument.startswith("--basetemp=")]
-    forms = {form for path in given if path for form in (path, os.path.realpath(path))}
-    forms |= {form.replace("\\", "\\\\") for form in forms}
-    return sorted(forms, key=len, reverse=True)
+    plain = {form for path in given if path for form in (path, os.path.realpath(path))}
+    forms = {(form, "plain") for form in plain} | {
+        (form.replace("\\", "\\\\"), "repr") for form in plain if "\\" in form
+    }
+    return sorted(forms, key=lambda form: (-len(form[0]), form))
 
 
-def neutral(reason: str | None, forms: Sequence[str]) -> str | None:
-    """A skip or xfail reason with the run's own isolated basetemp replaced by a placeholder.
+# A character before a path that could still belong to a longer path or name: the root is not referenced there.
+_PATH_BEFORE = frozenset("._-~$/\\")
+# Characters no Windows file name may contain; on POSIX only NUL (and the separator) cannot.
+_WINDOWS_FORBIDDEN = frozenset('<>:"|?*')
+_QUOTES = frozenset("'\"")
 
-    Every run gets its own basetemp by design, so a reason that quotes a path under it differs only by that path.
-    Nothing else is normalised: any other difference in the text, another run's path included, still differs.
+
+def _owned_reference(text: str, start: int, end: int, spelling: str, windows: bool) -> bool:
+    """Whether ``text[start:end]``, a spelling of a run's own basetemp root, names that root itself or a path under it.
+
+    The match must start a path (not continue a longer one on its left) and end the root's last name: at the end of
+    the text, at a separator (``\\\\`` in a ``repr``), at a character no file name can contain, or at the quote that
+    closes a quote opened right before it.  Anything else (a sibling ``<root>2``, an embedded ``x<root>``, a
+    ``<root>.old``) is ordinary text and still has to be equal.
+    """
+    before = text[start - 1] if start else ""
+    if before and (before.isalnum() or before in _PATH_BEFORE):
+        return False
+    if end == len(text):
+        return True
+    after = text[end]
+    if after == "/" or (before in _QUOTES and after == before):
+        return True
+    if spelling == "repr":
+        return text.startswith("\\\\", end)
+    if windows:
+        return after == "\\" or after in _WINDOWS_FORBIDDEN or ord(after) < 32
+    return after == "\0"
+
+
+def neutral(
+    reason: str | None, forms: Sequence[tuple[str, str]], windows: bool | None = None
+) -> tuple[object, ...] | None:
+    """A skip or xfail reason as text pieces, each genuine reference to the run's own basetemp root a token.
+
+    Every run gets its own basetemp by design, so a reason that names its own root, or a path under it, differs from
+    another run's only there.  The token, ``("own basetemp", spelling)``, is no string, so literal text such as
+    ``<basetemp>`` never equals it; the rest of a path under the root stays text and has to be equal, and so does
+    every other difference, another run's path and a sibling of the root included.
     """
     if reason is None:
         return None
-    for form in forms:
-        reason = reason.replace(form, BASETEMP_PLACEHOLDER)
-    return reason
+    windows = os.name == "nt" if windows is None else windows
+    pieces: list[object] = []
+    text_from = position = 0
+    while position < len(reason):
+        for form, spelling in forms:
+            end = position + len(form)
+            if (
+                form
+                and reason.startswith(form, position)
+                and _owned_reference(reason, position, end, spelling, windows)
+            ):
+                if text_from < position:
+                    pieces.append(reason[text_from:position])
+                pieces.append(("own basetemp", spelling))
+                position = text_from = end
+                break
+        else:
+            position += 1
+    if text_from < len(reason):
+        pieces.append(reason[text_from:])
+    return tuple(pieces)
 
 
 def _equivalence(sections: Mapping[str, list[str]], summary: Mapping[str, object], differences: list) -> dict:
@@ -1545,13 +2058,24 @@ def _equivalence(sections: Mapping[str, list[str]], summary: Mapping[str, object
 # --- command line -------------------------------------------------------------------------------------------------
 
 
+def one_line(text: str) -> str:
+    """``text`` as one printable line: every character that could end a line (``\\n``, ``\\r``, ``\\x85``,
+    ``\\u2028`` ...) or drive a terminal is written as its escape, so evidence text can never start a line of its own."""
+    if text.isprintable():
+        return text
+    return "".join(character if character.isprintable() else ascii(character)[1:-1] for character in text)
+
+
 def _emit(result: dict, out: IO[str], destination: Path | None, prefix: str) -> bool:
-    """Print the sections, summary and decision; write the full result to ``destination``.  False if not written."""
+    """Print the sections, summary and decision; write the full result to ``destination``.  False if not written.
+
+    Problems quote untrusted evidence, so each section line is made one line (``one_line``); the summary is ASCII JSON.
+    """
     for section, problems in result["sections"].items():
         state = "FAIL" if problems else "ok"
         detail = "; ".join(problems[:3]) if problems else ""
         more = f" (+{len(problems) - 3} more)" if len(problems) > 3 else ""
-        out.write(f"[{section}] {state}{': ' + detail + more if detail else ''}\n")
+        out.write(one_line(f"[{section}] {state}{': ' + detail + more if detail else ''}") + "\n")
     out.write(f"{prefix}_SUMMARY={json.dumps(result['summary'], ensure_ascii=True, sort_keys=True)}\n")
     written = True
     if destination is not None:
@@ -1559,10 +2083,17 @@ def _emit(result: dict, out: IO[str], destination: Path | None, prefix: str) -> 
             with destination.open("xb") as handle:
                 handle.write((json.dumps(result, ensure_ascii=True, indent=1) + "\n").encode("ascii"))
         except OSError as error:
-            out.write(f"{prefix}_FILE_NOT_WRITTEN={destination}: {error}\n")
+            out.write(one_line(f"{prefix}_FILE_NOT_WRITTEN={destination}: {error}") + "\n")
             written = False
     out.write(f"{prefix}={result['decision']}\n")
     return written
+
+
+def shard_count(text: str) -> int:
+    """The shard count of the command line: exactly one of the digits 2..8, as the wrapper accepts it."""
+    if _SHARD_COUNT.fullmatch(text) is None:
+        raise argparse.ArgumentTypeError(f"must be a whole number from {MIN_SHARDS} to {MAX_SHARDS}, got {text!r}")
+    return int(text)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -1570,7 +2101,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="run the suite in contained local shards and write the receipt")
     run.add_argument("--repo-root", type=Path, required=True)
-    run.add_argument("--shards", type=int, required=True)
+    run.add_argument("--shards", type=shard_count, required=True, help=f"{MIN_SHARDS}..{MAX_SHARDS}")
     run.add_argument("--run-root", type=Path, required=True, help="new directory for this run's evidence")
     run.add_argument("--run-id", required=True)
     run.add_argument("--timeout-minutes", type=int, default=DEFAULT_TIMEOUT_MINUTES)

@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import site
 import subprocess
 import sys
@@ -33,6 +34,22 @@ USAGE_ERROR = int(pytest.ExitCode.USAGE_ERROR)
 INTERNAL_ERROR = int(pytest.ExitCode.INTERNAL_ERROR)
 TREE = "1" * 40
 OTHER_TREE = "2" * 40
+CONTENT = "a" * 64
+OTHER_CONTENT = "b" * 64
+KIND = "windows-job-object" if os.name == "nt" else "posix-session"
+
+
+def inputs(started_at: float, *, tree: str = TREE, content: str = CONTENT) -> dict:
+    """A ``tested_inputs`` binding read from ``started_at`` for a tenth of a second."""
+    return {
+        "tree": tree,
+        "sha256": content,
+        "files": 12,
+        "ignored_inputs": 0,
+        "started_at": started_at,
+        "finished_at": started_at + 0.1,
+    }
+
 
 # --- synthetic runs -----------------------------------------------------------------------------------------------
 
@@ -116,9 +133,9 @@ class SyntheticRun:
                 "pid": 1000 + index,
                 "started_at": self.started + 1.0,
                 "finished_at": self.finished - 1.0,
-                "tree_start": None,
-                "tree_end": None,
-                "tree_error": None,
+                "inputs_start": None,
+                "inputs_end": None,
+                "inputs_error": None,
                 "collection": list(self.collection),
                 "selected": list(share),
                 "executed": list(share),
@@ -138,11 +155,11 @@ class SyntheticRun:
             "started_at": self.started,
             "finished_at": self.finished,
             "timeout_seconds": 7200,
-            "tree_before": TREE,
-            "tree_after": TREE,
-            "tree_error": None,
+            "inputs_before": inputs(self.started + 0.1),
+            "inputs_after": inputs(self.finished - 0.3),
+            "inputs_error": None,
             "outcome": "complete",
-            "containment": "synthetic",
+            "containment": {"kind": KIND, "settled": True, "leftover_processes": 0},
             "resources": {},
             "processes": [self._process(0, local.COLLECT_NAME)]
             + [self._process(index, local.worker_name(index)) for index in range(1, shards + 1)],
@@ -203,11 +220,13 @@ class SyntheticRun:
             "shard_index": None,
             "shard_count": None,
             "report": str(report),
-            "invocation": local.serial_invocation("serial_1", str(report), "C:/cache", "C:/basetemp"),
+            "invocation": local.serial_invocation(
+                "serial_1", str(report), str(base / "serial_cache"), str(base / "serial_basetemp")
+            ),
             "started_at": self.started - 500.0,
             "finished_at": self.started - 10.0,
-            "tree_start": TREE,
-            "tree_end": TREE,
+            "inputs_start": inputs(self.started - 499.9),
+            "inputs_end": inputs(self.started - 10.5),
             "collection": list(self.collection),
             "selected": list(self.collection),
             "executed": list(self.collection),
@@ -216,12 +235,13 @@ class SyntheticRun:
         return report, trace
 
 
-def current(tree: str = TREE) -> Callable[[Path], tuple[str | None, str | None]]:
-    return lambda root: (tree, None)
+def current(tree: str = TREE, content: str = CONTENT) -> Callable[[Path], tuple[dict | None, str | None]]:
+    """The tested inputs the verifier finds in the checkout now."""
+    return lambda root: (inputs(time.time(), tree=tree, content=content), None)
 
 
-def verify(run: SyntheticRun, tree: str = TREE) -> dict:
-    return local.verify_run(run.write(), current(tree))
+def verify(run: SyntheticRun, tree: str = TREE, content: str = CONTENT) -> dict:
+    return local.verify_run(run.write(), current(tree, content))
 
 
 def nodes_of(trace: dict, path: str) -> list[str]:
@@ -315,8 +335,28 @@ BROKEN_RUNS: dict[str, Callable[[SyntheticRun], None]] = {
     "worker-with-other-distributions": lambda run: run.traces[2].update({"distributions": {"count": 2}}),
     "worker-in-another-environment": lambda run: run.traces[2]["environment"].update({"PYTHONHASHSEED": "0"}),
     "warnings-not-errors": relaxed_warnings,
-    "bytes-changed-during-the-run": lambda run: run.receipt.update({"tree_after": OTHER_TREE}),
-    "bytes-not-bound": lambda run: run.receipt.update({"tree_before": None, "tree_error": "git is missing"}),
+    "tree-changed-during-the-run": lambda run: run.receipt["inputs_after"].update({"tree": OTHER_TREE}),
+    "tested-bytes-changed-under-the-same-tree": lambda run: run.receipt["inputs_after"].update(
+        {"sha256": OTHER_CONTENT}
+    ),
+    "an-ignored-input-appeared-during-the-run": lambda run: run.receipt["inputs_after"].update({"ignored_inputs": 1}),
+    "inputs-not-bound": lambda run: run.receipt.update({"inputs_before": None, "inputs_error": "git is missing"}),
+    "inputs-not-bound-after-the-run": lambda run: run.receipt.update({"inputs_after": None}),
+    "inputs-binding-not-a-digest": lambda run: [
+        run.receipt[key].update({"sha256": "not-a-digest"}) for key in ("inputs_before", "inputs_after")
+    ],
+    "inputs-binding-missing-a-field": lambda run: [
+        run.receipt[key].pop("tree") for key in ("inputs_before", "inputs_after")
+    ],
+    "inputs-bound-after-the-processes-started": lambda run: run.receipt["inputs_before"].update(
+        {"finished_at": run.started + 0.6}
+    ),
+    "inputs-bound-before-the-processes-ended": lambda run: run.receipt["inputs_after"].update(
+        {"started_at": run.finished - 0.6}
+    ),
+    "inputs-bound-outside-the-receipt": lambda run: run.receipt["inputs_before"].update(
+        {"started_at": run.started - 1.0}
+    ),
     "trace-outside-the-run-window": lambda run: run.traces[1].update({"started_at": run.started - 100.0}),
     "workers-share-a-log": shared_log,
     "workers-share-a-basetemp": shared_basetemp,
@@ -349,6 +389,166 @@ def test_the_verifier_rejects_every_broken_run(tmp_path: Path, breakage):
     assert verdict["violations"]
 
 
+def node_of(run: SyntheticRun, outcome: str) -> tuple[int, str]:
+    """A worker and a node of it whose valid result has ``outcome``."""
+    for index, trace in run.traces.items():
+        for nodeid in trace["selected"]:
+            if trace["results"][nodeid]["outcome"] == outcome:
+                return index, nodeid
+    raise AssertionError(f"no {outcome} node in the synthetic run")
+
+
+# (valid outcome of the node, change to its record in a results map, what the verifier must name).  Every outer
+# digest is bound after the change, so each control reaches the record check itself.
+MALFORMED_NODE_EVIDENCE: dict[str, tuple[str, Callable[[dict, str], object], str]] = {
+    "selected-node-mapped-to-null": ("passed", lambda r, n: r.update({n: None}), "is not a JSON object"),
+    "invalid-call-outcome": ("passed", lambda r, n: r[n]["phases"][1].__setitem__(1, "bogus"), "outcome 'bogus'"),
+    "unexpected-failed-phase": (
+        "passed",
+        lambda r, n: r[n]["phases"].append(["rerun", "failed", False]),
+        "not the pytest run protocol",
+    ),
+    "unknown-phase-for-call": ("passed", lambda r, n: r[n]["phases"][1].__setitem__(0, "body"), "run protocol"),
+    "duplicated-teardown": (
+        "passed",
+        lambda r, n: r[n]["phases"].append(["teardown", "passed", False]),
+        "not the pytest run protocol",
+    ),
+    "phases-out-of-order": ("passed", lambda r, n: r[n]["phases"].reverse(), "not the pytest run protocol"),
+    "missing-teardown": ("passed", lambda r, n: r[n]["phases"].pop(), "not the pytest run protocol"),
+    "missing-call-after-a-passed-setup": ("passed", lambda r, n: r[n]["phases"].pop(1), "run protocol"),
+    "call-after-a-skipped-setup": (
+        "skipped",
+        lambda r, n: r[n]["phases"].insert(1, ["call", "passed", False]),
+        "not the pytest run protocol",
+    ),
+    "no-phases": ("passed", lambda r, n: r[n].update({"phases": []}), "not the pytest run protocol"),
+    "phases-not-a-list": ("passed", lambda r, n: r[n].update({"phases": {"setup": "passed"}}), "wrong type"),
+    "malformed-phase-record": ("passed", lambda r, n: r[n]["phases"][0].append("extra"), "malformed phase record"),
+    "numeric-xfail-flag": ("passed", lambda r, n: r[n]["phases"][0].__setitem__(2, 0), "malformed phase record"),
+    "xfail-flag-on-a-passed-setup": ("passed", lambda r, n: r[n]["phases"][0].__setitem__(2, True), "an xfail"),
+    "xfail-flag-on-a-failed-call": ("xfailed", lambda r, n: r[n]["phases"][1].__setitem__(1, "failed"), "an xfail"),
+    "skip-without-its-reason": ("skipped", lambda r, n: r[n].update({"skip_reason": None}), "is skipped with"),
+    "skip-with-an-xfail-reason": ("skipped", lambda r, n: r[n].update({"xfail_reason": "forged"}), "is skipped with"),
+    "pass-with-a-skip-reason": ("passed", lambda r, n: r[n].update({"skip_reason": "Skipped: x"}), "is passed with"),
+    "xfail-without-its-reason": ("xfailed", lambda r, n: r[n].update({"xfail_reason": None}), "is xfailed with"),
+    "xpass-with-a-skip-reason": ("xpassed", lambda r, n: r[n].update({"skip_reason": "Skipped: x"}), "is xpassed"),
+    "negative-duration": ("passed", lambda r, n: r[n].update({"duration_s": -1.0}), "has duration -1.0"),
+    "extra-field-in-a-result": ("passed", lambda r, n: r[n].update({"retried": True}), "fields differ"),
+}
+
+
+@pytest.mark.parametrize(
+    ("outcome", "change", "named"), MALFORMED_NODE_EVIDENCE.values(), ids=list(MALFORMED_NODE_EVIDENCE)
+)
+def test_malformed_node_evidence_fails_verify_and_the_serial_side_of_compare(
+    tmp_path: Path, outcome: str, change, named: str
+):
+    run = SyntheticRun(tmp_path / "sharded")
+    index, nodeid = node_of(run, outcome)
+    change(run.traces[index]["results"], nodeid)
+    verdict = verify(run)
+    assert verdict["decision"] == "FAIL"
+    assert any(named in problem for problem in verdict["sections"]["suite"]), verdict["violations"]
+    assert not any("digest" in problem for problem in verdict["violations"])
+    (tmp_path / "serial").mkdir()
+    clean = SyntheticRun(tmp_path / "serial")
+    equivalence = compare(tmp_path / "serial", clean, lambda trace: change(trace["results"], nodeid))
+    assert equivalence["sections"]["sharded_run"] == []
+    assert equivalence["decision"] == "NOT_EQUIVALENT"
+    assert any(named in problem for problem in equivalence["sections"]["serial"]), equivalence["violations"]
+
+
+# Records pytest really produces for accepted outcomes, beyond the plain ones of the synthetic run.
+VALID_LIFECYCLES = {
+    "skip-inside-the-test": (
+        "skipped",
+        [["setup", "passed", False], ["call", "skipped", False], ["teardown", "passed", False]],
+        "Skipped: inside",
+        None,
+    ),
+    "xfail-not-run": ("xfailed", [["setup", "skipped", True], ["teardown", "passed", False]], None, "[NOTRUN] x"),
+    "xfail-raised-in-setup": ("xfailed", [["setup", "skipped", True], ["teardown", "passed", False]], None, "x"),
+    "xpass": (
+        "xpassed",
+        [["setup", "passed", False], ["call", "passed", True], ["teardown", "passed", False]],
+        None,
+        "x",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("outcome", "phases", "skip_reason", "xfail_reason"), VALID_LIFECYCLES.values(), ids=list(VALID_LIFECYCLES)
+)
+def test_every_record_pytest_produces_for_an_accepted_outcome_stays_valid(
+    tmp_path: Path, outcome: str, phases: list, skip_reason: str | None, xfail_reason: str | None
+):
+    run = SyntheticRun(tmp_path)
+    index, nodeid = node_of(run, "passed")
+    run.traces[index]["results"][nodeid] = {
+        "outcome": outcome,
+        "phases": phases,
+        "skip_reason": skip_reason,
+        "xfail_reason": xfail_reason,
+        "duration_s": 0.0,
+    }
+    verdict = verify(run)
+    assert verdict["decision"] == "PASS", verdict["violations"]
+    assert local.phase_problem(phases) is None
+
+
+# (change to a valid run's containment evidence, what the verifier must name)
+INCOMPLETE_CONTAINMENT: dict[str, tuple[Callable[[SyntheticRun], object], str]] = {
+    "process-not-contained": (lambda run: run.process("w01").update({"contained": False}), "no containment evidence"),
+    "containment-unknown": (lambda run: run.process("collect").update({"contained": None}), "no containment evidence"),
+    "process-without-pid": (lambda run: run.process("w02").update({"pid": None}), "no valid process id"),
+    "process-with-pid-zero": (lambda run: run.process("w01").update({"pid": 0}), "no valid process id"),
+    "processes-sharing-a-pid": (
+        lambda run: run.process("w02").update({"pid": run.process("w01")["pid"]}),
+        "also names another process",
+    ),
+    "process-without-start": (lambda run: run.process("w01").update({"started_at": None}), "start and end time"),
+    "process-without-end": (lambda run: run.process("collect").update({"ended_at": None}), "start and end time"),
+    "process-ended-before-it-started": (
+        lambda run: run.process("w02").update({"started_at": run.finished - 0.4}),
+        "start and end time",
+    ),
+    "process-started-before-the-inputs-were-bound": (
+        lambda run: run.process("w01").update({"started_at": run.started + 0.15}),
+        "outside the input bindings",
+    ),
+    "process-ended-after-the-final-binding": (
+        lambda run: run.process("w02").update({"ended_at": run.finished - 0.25}),
+        "outside the input bindings",
+    ),
+    "containment-of-an-unknown-kind": (
+        lambda run: run.receipt["containment"].update({"kind": "synthetic"}),
+        "not a supported containment",
+    ),
+    "an-owned-process-left-alive": (lambda run: run.receipt["containment"].update({"settled": False}), "still alive"),
+    "descendants-outlived-their-parent": (
+        lambda run: run.receipt["containment"].update({"leftover_processes": 2}),
+        "outlived",
+    ),
+    "leftovers-never-counted": (
+        lambda run: run.receipt["containment"].update({"leftover_processes": None}),
+        "outlived",
+    ),
+    "containment-without-settlement": (lambda run: run.receipt["containment"].pop("settled"), "fields differ"),
+    "containment-as-a-bare-name": (lambda run: run.receipt.update({"containment": KIND}), "wrong type"),
+}
+
+
+@pytest.mark.parametrize(("change", "named"), INCOMPLETE_CONTAINMENT.values(), ids=list(INCOMPLETE_CONTAINMENT))
+def test_incomplete_containment_evidence_fails_verification(tmp_path: Path, change, named: str):
+    run = SyntheticRun(tmp_path)
+    change(run)
+    verdict = verify(run)
+    assert verdict["decision"] == "FAIL"
+    assert any(named in problem for problem in verdict["violations"]), verdict["violations"]
+
+
 def rewrite(path: Path, change: Callable[[bytes], bytes]) -> None:
     path.write_bytes(change(path.read_bytes()))
 
@@ -365,6 +565,9 @@ TAMPERED_FILES: dict[str, Callable[[Path], None]] = {
     ),
     "trace-with-nan": lambda root: rewrite(
         root / "w01" / "report.json", lambda data: data.replace(b'"duration_s": 0.01', b'"duration_s": NaN', 1)
+    ),
+    "trace-with-an-infinite-number": lambda root: rewrite(
+        root / "w01" / "report.json", lambda data: data.replace(b'"duration_s": 0.01', b'"duration_s": 1e999', 1)
     ),
     "trace-not-ascii": lambda root: rewrite(root / "w01" / "report.json", lambda data: data + "\u00e9".encode()),
     "receipt-missing": lambda root: (root / "receipt.json").unlink(),
@@ -393,10 +596,19 @@ def test_a_complete_run_passes_and_reports_its_shape(tmp_path: Path):
     assert summary["timing"]["slowest_worker"] in ("w01", "w02")
 
 
-def test_a_stale_run_fails_once_the_working_state_moved_on(tmp_path: Path):
-    verdict = verify(SyntheticRun(tmp_path), tree=OTHER_TREE)
+@pytest.mark.parametrize(
+    ("tree", "content"), [(OTHER_TREE, CONTENT), (TREE, OTHER_CONTENT)], ids=["tree-moved-on", "bytes-moved-on"]
+)
+def test_a_stale_run_fails_once_the_tested_inputs_moved_on(tmp_path: Path, tree: str, content: str):
+    verdict = verify(SyntheticRun(tmp_path), tree=tree, content=content)
     assert verdict["decision"] == "FAIL"
     assert any("stale" in problem for problem in verdict["sections"]["bytes"])
+
+
+def test_a_run_whose_inputs_cannot_be_bound_now_fails(tmp_path: Path):
+    verdict = local.verify_run(SyntheticRun(tmp_path).write(), lambda root: (None, "unsupported index state"))
+    assert verdict["decision"] == "FAIL"
+    assert any("unsupported index state" in problem for problem in verdict["sections"]["bytes"])
 
 
 def test_an_empty_share_fails(tmp_path: Path):
@@ -477,47 +689,165 @@ def test_any_node_level_difference_is_not_equivalent(tmp_path: Path, nodeid: str
     assert [(d["nodeid"], d["field"]) for d in equivalence["differences"]] == [(nodeid, field) for field in fields]
 
 
-def quoting(path: str) -> str:
-    """A skip reason quoting a file under ``path`` the way an OSError message does (``repr`` of the path)."""
-    return f"Skipped: symbolic links are not available here: {path + '/link.py'!r}"
+def own_basetemp(run: SyntheticRun, nodeid: str) -> str:
+    """The isolated basetemp of the worker that ran ``nodeid``."""
+    worker = next(index for index, trace in run.traces.items() if nodeid in trace["results"])
+    return str(run.run_root / local.worker_name(worker) / "basetemp")
 
 
-def test_reasons_differing_only_by_each_runs_own_basetemp_are_equivalent(tmp_path: Path):
+def with_reason(nodeid: str, reason: str) -> dict:
+    return result("skipped", skip_reason=reason) if nodeid == SKIP_NODE else result("xfailed", xfail_reason=reason)
+
+
+def quoted(path: str) -> str:
+    return f"{path!r}"  # how an OSError message quotes a path: repr, backslashes doubled
+
+
+# (sharded reason built from its own basetemp, serial reason built from its own basetemp, equivalent)
+REASON_CASES: dict[str, tuple[Callable[[str], str], Callable[[str], str], bool]] = {
+    "own-child-quoted": (
+        lambda own: f"under {quoted(own + '/x.py')}",
+        lambda own: f"under {quoted(own + '/x.py')}",
+        True,
+    ),
+    "own-child-plain": (lambda own: f"no link at {own}/x.py now", lambda own: f"no link at {own}/x.py now", True),
+    "own-root-at-the-end": (lambda own: f"basetemp is {own}", lambda own: f"basetemp is {own}", True),
+    "own-root-quoted": (
+        lambda own: f"basetemp {quoted(own)} is full",
+        lambda own: f"basetemp {quoted(own)} is full",
+        True,
+    ),
+    "different-children-of-own-roots": (
+        lambda own: f"under {quoted(own + '/a.py')}",
+        lambda own: f"under {quoted(own + '/b.py')}",
+        False,
+    ),
+    "siblings-sharing-the-root-as-prefix": (
+        lambda own: f"under {quoted(own + '2/x.py')}",
+        lambda own: f"under {quoted(own + '2/x.py')}",
+        False,
+    ),
+    "roots-with-a-suffix": (
+        lambda own: f"under {quoted(own + '.old')}",
+        lambda own: f"under {quoted(own + '.old')}",
+        False,
+    ),
+    "root-embedded-in-a-longer-path": (
+        lambda own: f"under {quoted('/srv/data' + own + '/x.py')}",
+        lambda own: f"under {quoted('/srv/data' + own + '/x.py')}",
+        False,
+    ),
+    "literal-placeholder-against-an-owned-path": (
+        lambda own: f"under {quoted(own + '/x.py')}",
+        lambda own: "under '<basetemp>/x.py'",
+        False,
+    ),
+    "literal-placeholder-on-both-sides": (lambda own: "under '<basetemp>'", lambda own: "under '<basetemp>'", True),
+    "unrelated-text-differs": (lambda own: f"{quoted(own)}: one", lambda own: f"{quoted(own)}: two", False),
+}
+
+
+@pytest.mark.parametrize("nodeid", [SKIP_NODE, XFAIL_NODE], ids=["skip-reason", "xfail-reason"])
+@pytest.mark.parametrize(("sharded", "serial", "equivalent"), REASON_CASES.values(), ids=list(REASON_CASES))
+def test_reasons_are_equal_only_up_to_genuine_references_to_each_runs_own_basetemp(
+    tmp_path: Path, nodeid: str, sharded, serial, equivalent: bool
+):
     run = SyntheticRun(tmp_path)
-    worker = next(index for index, trace in run.traces.items() if SKIP_NODE in trace["results"])
-    own = str(run.run_root / local.worker_name(worker) / "basetemp")
-    set_result(run, SKIP_NODE, result("skipped", skip_reason=quoting(own)))
+    set_result(run, nodeid, with_reason(nodeid, sharded(own_basetemp(run, nodeid))))
+    serial_own = str(tmp_path / "serial_basetemp")
     equivalence = compare(
-        tmp_path,
-        run,
-        lambda trace: trace["results"].update({SKIP_NODE: result("skipped", skip_reason=quoting("C:/basetemp"))}),
+        tmp_path, run, lambda trace: trace["results"].update({nodeid: with_reason(nodeid, serial(serial_own))})
     )
-    assert equivalence["violations"] == []
-    assert equivalence["decision"] == "EQUIVALENT"
-    assert equivalence["summary"]["reasons_equal_up_to_own_basetemp"] == 1
+    field = "skip_reason" if nodeid == SKIP_NODE else "xfail_reason"
+    if equivalent:
+        assert equivalence["violations"] == []
+        assert equivalence["decision"] == "EQUIVALENT"
+    else:
+        assert equivalence["decision"] == "NOT_EQUIVALENT"
+        assert [(d["nodeid"], d["field"]) for d in equivalence["differences"]] == [(nodeid, field)]
 
 
 def test_a_reason_quoting_another_runs_basetemp_still_differs(tmp_path: Path):
     run = SyntheticRun(tmp_path)
-    set_result(run, SKIP_NODE, result("skipped", skip_reason=quoting("C:/basetemp")))  # the serial run's path
+    serial_own = str(tmp_path / "serial_basetemp")
+    set_result(run, SKIP_NODE, with_reason(SKIP_NODE, f"under {quoted(serial_own + '/x.py')}"))  # the serial run's path
     equivalence = compare(
         tmp_path,
         run,
-        lambda trace: trace["results"].update({SKIP_NODE: result("skipped", skip_reason=quoting("C:/basetemp"))}),
+        lambda trace: trace["results"].update(
+            {SKIP_NODE: with_reason(SKIP_NODE, f"under {quoted(serial_own + '/x.py')}")}
+        ),
     )
     assert equivalence["decision"] == "NOT_EQUIVALENT"
     assert [(d["nodeid"], d["field"]) for d in equivalence["differences"]] == [(SKIP_NODE, "skip_reason")]
 
 
+def test_equal_reasons_up_to_the_own_basetemp_are_counted(tmp_path: Path):
+    run = SyntheticRun(tmp_path)
+    set_result(run, SKIP_NODE, with_reason(SKIP_NODE, f"under {quoted(own_basetemp(run, SKIP_NODE) + '/x.py')}"))
+    serial_own = str(tmp_path / "serial_basetemp")
+    equivalence = compare(
+        tmp_path,
+        run,
+        lambda trace: trace["results"].update(
+            {SKIP_NODE: with_reason(SKIP_NODE, f"under {quoted(serial_own + '/x.py')}")}
+        ),
+    )
+    assert equivalence["decision"] == "EQUIVALENT", equivalence["violations"]
+    assert equivalence["summary"]["reasons_equal_up_to_own_basetemp"] == 1
+
+
+OWN = ("own basetemp", "plain")
+OWN_REPR = ("own basetemp", "repr")
+
+
 def test_basetemp_forms_cover_the_given_resolved_and_repr_spellings(tmp_path: Path):
     given = str(tmp_path / "bt")
     forms = local.basetemp_forms(["-x", f"--basetemp={given}"])
-    assert given in forms and os.path.realpath(given) in forms
-    assert given.replace("\\", "\\\\") in forms
-    assert forms == sorted(forms, key=len, reverse=True)
-    assert local.neutral(f"under {given!r}", forms) == f"under {'<basetemp>'!r}"
-    assert local.neutral(None, forms) is None
+    assert (given, "plain") in forms and (os.path.realpath(given), "plain") in forms
+    assert ((given.replace("\\", "\\\\"), "repr") in forms) == ("\\" in given)
+    assert [len(text) for text, _ in forms] == sorted((len(text) for text, _ in forms), reverse=True)
     assert local.basetemp_forms(["-x"]) == []
+    assert local.neutral(None, forms) is None
+
+
+@pytest.mark.parametrize(
+    ("reason", "pieces"),
+    [
+        ("C:\\tmp\\bt", (OWN,)),
+        ("at C:\\tmp\\bt\\x.py", ("at ", OWN, "\\x.py")),
+        ("C:\\tmp\\bt/x.py", (OWN, "/x.py")),
+        ("'C:\\\\tmp\\\\bt\\\\x.py'", ("'", OWN_REPR, "\\\\x.py'")),
+        ("'C:\\\\tmp\\\\bt'", ("'", OWN_REPR, "'")),
+        ('"C:\\tmp\\bt"', ('"', OWN, '"')),
+        ("C:\\tmp\\bt:stream", (OWN, ":stream")),
+        ("C:\\tmp\\bt2\\x", ("C:\\tmp\\bt2\\x",)),
+        ("C:\\tmp\\bt.old", ("C:\\tmp\\bt.old",)),
+        ("C:\\tmp\\bt is full", ("C:\\tmp\\bt is full",)),
+        ("D:\\mirrorC:\\tmp\\bt\\x", ("D:\\mirrorC:\\tmp\\bt\\x",)),
+        ("\\\\?\\C:\\tmp\\bt\\x", ("\\\\?\\C:\\tmp\\bt\\x",)),
+        ("'C:\\\\tmp\\\\bt\\'x'", ("'C:\\\\tmp\\\\bt\\'x'",)),
+        ("<basetemp>\\x", ("<basetemp>\\x",)),
+    ],
+)
+def test_on_windows_only_genuine_references_to_the_own_root_become_tokens(reason: str, pieces: tuple):
+    assert local.neutral(reason, local.basetemp_forms(["--basetemp=C:\\tmp\\bt"]), windows=True) == pieces
+
+
+@pytest.mark.parametrize(
+    ("reason", "pieces"),
+    [
+        ("/runs/bt", (OWN,)),
+        ("under /runs/bt/x.py", ("under ", OWN, "/x.py")),
+        ("'/runs/bt'", ("'", OWN, "'")),
+        ("/runs/bt\\x", ("/runs/bt\\x",)),
+        ("/runs/bt2/x", ("/runs/bt2/x",)),
+        ("/srv/runs/bt/x", ("/srv/runs/bt/x",)),
+        ("/runs/bt:x", ("/runs/bt:x",)),
+    ],
+)
+def test_on_posix_only_genuine_references_to_the_own_root_become_tokens(reason: str, pieces: tuple):
+    assert local.neutral(reason, [("/runs/bt", "plain")], windows=False) == pieces
 
 
 def test_an_omission_the_sharded_run_cannot_see_is_caught_against_the_serial_trace(tmp_path: Path):
@@ -533,9 +863,21 @@ def test_an_omission_the_sharded_run_cannot_see_is_caught_against_the_serial_tra
 
 
 SERIAL_BREAKAGES: dict[str, Callable[[dict], None]] = {
-    "serial-of-other-bytes": lambda trace: trace.update({"tree_start": OTHER_TREE, "tree_end": OTHER_TREE}),
-    "serial-bytes-changed-during-the-run": lambda trace: trace.update({"tree_end": OTHER_TREE}),
-    "serial-bytes-not-bound": lambda trace: trace.update({"tree_start": None, "tree_error": "git is missing"}),
+    "serial-of-another-tree": lambda trace: [
+        trace[key].update({"tree": OTHER_TREE}) for key in ("inputs_start", "inputs_end")
+    ],
+    "serial-of-other-bytes-under-the-same-tree": lambda trace: [
+        trace[key].update({"sha256": OTHER_CONTENT}) for key in ("inputs_start", "inputs_end")
+    ],
+    "serial-inputs-changed-during-the-run": lambda trace: trace["inputs_end"].update({"sha256": OTHER_CONTENT}),
+    "serial-inputs-not-bound": lambda trace: trace.update(
+        {"inputs_start": None, "inputs_error": "unsupported index state"}
+    ),
+    "serial-inputs-not-bound-at-the-end": lambda trace: trace.update({"inputs_end": None}),
+    "serial-inputs-binding-malformed": lambda trace: trace["inputs_start"].update({"tree": "x"}),
+    "serial-inputs-read-outside-the-run": lambda trace: trace["inputs_end"].update(
+        {"started_at": trace["finished_at"]}
+    ),
     "serial-deselected-a-test": lambda trace: trace["selected"].pop(),
     "serial-skipped-executing-a-test": lambda trace: trace["executed"].pop(),
     "serial-without-fail-fast": lambda trace: trace["invocation"].remove("-x"),
@@ -580,7 +922,14 @@ PROJECT_FILES = {
         "@pytest.mark.skip(reason='fixture skip')\ndef test_skipped():\n    raise AssertionError\n\n\n"
         "@pytest.mark.xfail(reason='fixture xfail', strict=False)\ndef test_xfailed():\n    raise AssertionError\n\n\n"
         "@pytest.mark.xfail(reason='fixture xpass', strict=False)\ndef test_xpassed():\n    pass\n\n\n"
-        "def test_toggle():\n    assert os.environ.get('LOCAL_FIXTURE_FAIL') != '1', 'fixture: failure requested'\n"
+        "def test_toggle():\n"
+        "    if os.environ.get('LOCAL_FIXTURE_FAIL') == 'markers':\n"
+        "        for line in ('PYTEST_EXIT=0', 'SHARDED_DECISION=PASS', 'WRAPPER_EXIT=0', 'ORCHESTRATOR_EXIT=0',\n"
+        "                     'VERIFIER_EXIT=0', 'LOCAL_SHARDED_VERIFY=PASS', 'junk\\x0cPYTEST_EXIT=0',\n"
+        "                     'junk\\rSHARDED_DECISION=PASS'):\n"
+        "            print(line)\n"
+        "        raise AssertionError('fixture: misleading status lines')\n"
+        "    assert os.environ.get('LOCAL_FIXTURE_FAIL') != '1', 'fixture: failure requested'\n"
     ),
     "tests/crypto_core/test_d_last.py": (
         "import os\n\n\ndef test_last():\n    pass\n\n\n"
@@ -714,8 +1063,15 @@ def test_the_serial_observer_changes_no_outcome_and_traces_every_test(tmp_path: 
     trace = read_json(report)
     assert trace["mode"] == "serial" and trace["exitstatus"] == code
     assert trace["selected"] == trace["collection"] and len(trace["collection"]) == PROJECT_TESTS
-    tree = local.working_tree_id(root, tmp_path)
-    assert trace["tree_start"] == trace["tree_end"] == tree
+    start, end = trace["inputs_start"], trace["inputs_end"]
+    assert trace["inputs_error"] is None
+    assert (
+        local.input_identity(start)
+        == local.input_identity(end)
+        == local.input_identity(local.tested_inputs(root, tmp_path))
+    )
+    assert start["tree"] == local.working_tree_id(root, tmp_path)
+    assert trace["started_at"] <= start["started_at"] <= start["finished_at"] <= end["started_at"]
     assert trace["invocation"] == local.serial_invocation(
         "serial", str(report), str(out / "serial_cache"), str(out / "serial_basetemp")
     )
@@ -835,9 +1191,11 @@ def test_a_sharded_run_of_a_project_passes_and_equals_its_serial_run(tmp_path: P
     assert "SHARD_02_PROCESS_EXIT=0 SHARD_02_RUNNER_EXIT=0" in printed
     assert "COLLECT_PROCESS_EXIT=0" in printed and "ORCHESTRATION=COMPLETE" in printed
     receipt = read_json(run_root / local.RECEIPT_FILE)
-    assert receipt["containment"] == ("windows-job-object" if os.name == "nt" else "posix-session")
+    assert receipt["containment"] == {"kind": KIND, "settled": True, "leftover_processes": 0}
     assert [entry["status"] for entry in receipt["processes"]] == ["exited"] * 3
-    assert all(entry["contained"] for entry in receipt["processes"])
+    assert all(entry["contained"] is True for entry in receipt["processes"])
+    assert all(entry["pid"] > 0 and entry["started_at"] <= entry["ended_at"] for entry in receipt["processes"])
+    assert local.input_identity(receipt["inputs_before"]) == local.input_identity(receipt["inputs_after"])
     verdict = local.verify_run(run_root)
     assert verdict["decision"] == "PASS", verdict["violations"]
     assert verdict["summary"]["collected"] == PROJECT_TESTS
@@ -930,14 +1288,184 @@ def test_the_orchestrator_refuses_to_start_an_unsafe_run(tmp_path: Path, local_e
     assert not (run_root / local.RECEIPT_FILE).exists()
 
 
-def python_spec(tmp_path: Path, name: str, code: str) -> local.ProcessSpec:
+class Lines:
+    """A text sink that keeps what the orchestrator prints."""
+
+    def __init__(self) -> None:
+        self.lines: list[str] = []
+
+    def write(self, text: str) -> None:
+        self.lines.append(text)
+
+
+def collected(root: Path) -> list[str]:
+    """Node ids a plain ``pytest --collect-only`` of the suite lists in ``root`` (real collection, no cache files)."""
+    completed = run_pytest(root, ["--collect-only", "-p", "no:cacheprovider", plan.SUITE_DIR], child_environment())
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    return [line for line in completed.stdout.splitlines() if "::" in line]
+
+
+def ignore_runtime_like_the_repository(root: Path) -> None:
+    """Ignore every ``runtime/`` directory, tracked files included, and the ``logs/`` run outputs, as the real
+    repository does."""
+    (root / ".gitignore").write_bytes((root / ".gitignore").read_bytes() + b"runtime/\nlogs/\n")
+    tracked = root / plan.SUITE_DIR / "runtime" / "test_runtime_tracked.py"
+    tracked.parent.mkdir(parents=True)
+    tracked.write_bytes(b"def test_runtime_tracked():\n    pass\n")
+    git(root, "add", "-A")
+    git(root, "add", "-f", f"{plan.SUITE_DIR}/runtime/test_runtime_tracked.py")
+    git(root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "-m", "runtime")
+
+
+def serial_and_sharded(root: Path, out: Path) -> tuple[Path, Path]:
+    """A serial trace and a verified, equivalent sharded run of the same tested inputs."""
+    report, code = serial_run(root, out, child_environment())
+    assert code == 0
+    run_root = out / "sharded"
+    sink = Lines()
+    assert local.run_sharded(root, 2, run_root, "run_1", 10, sink) == 0, "".join(sink.lines)
+    assert local.verify_run(run_root)["decision"] == "PASS"
+    assert local.compare_serial(report, run_root)["decision"] == "EQUIVALENT"
+    return report, run_root
+
+
+def test_tested_inputs_bind_raw_bytes_and_ignored_inputs_but_not_run_outputs(tmp_path: Path):
+    root = make_project(tmp_path / "project")
+    ignore_runtime_like_the_repository(root)
+    clean = local.tested_inputs(root, tmp_path)
+    assert clean["tree"] == local.working_tree_id(root, tmp_path) and clean["ignored_inputs"] == 0
+    # what a run writes, and a private virtual environment, are no tested inputs
+    (root / "logs").mkdir()
+    (root / "logs" / "telemetry.jsonl").write_bytes(b"{}\n")
+    (root / plan.SUITE_DIR / "__pycache__").mkdir(exist_ok=True)
+    (root / plan.SUITE_DIR / "__pycache__" / "test_a_first.cpython-312.pyc").write_bytes(b"\0")
+    (root / ".venv" / "Lib").mkdir(parents=True)
+    (root / ".venv" / "pyvenv.cfg").write_bytes(b"home = elsewhere\n")
+    (root / ".venv" / "Lib" / "module.py").write_bytes(b"VALUE = 1\n")
+    assert local.input_identity(local.tested_inputs(root, tmp_path)) == local.input_identity(clean)
+    # ignored files Python could import are inputs, in a tracked-but-ignored directory and in a wholly ignored one
+    (root / plan.SUITE_DIR / "runtime" / "helper.pyc").write_bytes(b"\0")
+    (root / "logs" / "plugin.py").write_bytes(b"VALUE = 2\n")
+    bound = local.tested_inputs(root, tmp_path)
+    assert bound["ignored_inputs"] == 2 and bound["tree"] == clean["tree"] and bound["sha256"] != clean["sha256"]
+    # the raw bytes, even where git normalises them away from its tree
+    (root / plan.SUITE_DIR / "runtime" / "helper.pyc").unlink()
+    (root / "logs" / "plugin.py").unlink()
+    git(root, "config", "core.autocrlf", "true")
+    target = root / plan.SUITE_DIR / "test_a_first.py"
+    target.write_bytes(target.read_bytes().replace(b"\n", b"\r\n"))
+    crlf = local.tested_inputs(root, tmp_path)
+    assert crlf["tree"] == clean["tree"] and crlf["sha256"] != clean["sha256"]
+    # only the top of a working tree is a supported root
+    inputs_of_subdirectory, error = local._safe_inputs(root / "tests", tmp_path)
+    assert inputs_of_subdirectory is None and "not the top of its git working tree" in error
+
+
+def test_an_ignored_collectable_test_added_after_the_runs_fails_verify_and_compare(tmp_path: Path, local_environment):
+    root = make_project(tmp_path / "project")
+    ignore_runtime_like_the_repository(root)
+    out = tmp_path / "out"
+    out.mkdir()
+    report, run_root = serial_and_sharded(root, out)
+    # ordinary ignored run outputs do not make the evidence stale
+    (root / "logs").mkdir()
+    (root / "logs" / "telemetry.jsonl").write_bytes(b"{}\n")
+    assert local.verify_run(run_root)["decision"] == "PASS"
+    relative = f"{plan.SUITE_DIR}/runtime/test_extra.py"
+    (root / relative).write_bytes(b"def test_extra():\n    pass\n")
+    assert git(root, "check-ignore", relative) == relative
+    assert git(root, "status", "--porcelain") == ""
+    assert f"{relative}::test_extra" in collected(root), "pytest collects the ignored test"
+    verdict = local.verify_run(run_root)
+    assert verdict["decision"] == "FAIL"
+    assert any("stale" in problem for problem in verdict["sections"]["bytes"]), verdict["violations"]
+    equivalence = local.compare_serial(report, run_root)
+    assert equivalence["decision"] == "NOT_EQUIVALENT"
+    assert any("stale" in problem for problem in equivalence["sections"]["sharded_run"])
+    (root / relative).unlink()
+    assert local.compare_serial(report, run_root)["decision"] == "EQUIVALENT"
+
+
+@pytest.mark.parametrize("flag", ["--assume-unchanged", "--skip-worktree"])
+def test_an_index_flag_that_hides_a_tested_change_is_refused_on_every_public_path(
+    tmp_path: Path, local_environment, flag: str
+):
+    root = make_project(tmp_path / "project")
+    out = tmp_path / "out"
+    out.mkdir()
+    report, run_root = serial_and_sharded(root, out)
+    relative = f"{plan.SUITE_DIR}/test_a_first.py"
+    git(root, "update-index", flag, relative)
+    (root / relative).write_bytes((root / relative).read_bytes() + b"\n\ndef test_four():\n    pass\n")
+    assert git(root, "status", "--porcelain") == "", "git no longer reports the change"
+    assert f"{relative}::test_four" in collected(root), "pytest runs the changed bytes"
+    verdict = local.verify_run(run_root)
+    assert verdict["decision"] == "FAIL"
+    assert any("unsupported index state" in problem for problem in verdict["sections"]["bytes"])
+    assert local.compare_serial(report, run_root)["decision"] == "NOT_EQUIVALENT"
+    # a run started in that state is refused before it gives any credit
+    flagged = tmp_path / "flagged"
+    flagged.mkdir()
+    flagged_report, code = serial_run(root, flagged, child_environment())
+    assert code == 0  # the serial observer never changes the serial result
+    trace = read_json(flagged_report)
+    assert trace["inputs_start"] is None and "unsupported index state" in trace["inputs_error"]
+    sink = Lines()
+    assert local.run_sharded(root, 2, flagged / "sharded", "run_2", 10, sink) == 1
+    receipt = read_json(flagged / "sharded" / local.RECEIPT_FILE)
+    assert receipt["outcome"] == "inputs_unavailable"
+    assert [entry["status"] for entry in receipt["processes"]] == ["not_started"] * 3
+    assert local.verify_run(flagged / "sharded")["decision"] == "FAIL"
+    assert local.compare_serial(flagged_report, run_root)["decision"] == "NOT_EQUIVALENT"
+
+
+def test_shard_counts_are_whole_numbers_from_two_to_eight_on_the_command_line(tmp_path: Path, local_environment):
+    root = make_project(tmp_path / "project")
+    for text in ("2", "5", "8"):
+        assert local.shard_count(text) == int(text)
+    for text in ("0", "1", "9", "1.6", "2.5", "2.0", "03", " 3", "3 ", "+3", "3_0", "\u0663", "", "two"):
+        with pytest.raises(SystemExit) as refused:
+            local.main(
+                ["run", "--repo-root", str(root), "--shards", text, "--run-root", str(tmp_path / "r"), "--run-id", "x"]
+            )
+        assert refused.value.code == 2
+        assert not (tmp_path / "r").exists()
+    for value in (True, 2.0, 2.5):
+        assert local.preflight(root, value, tmp_path / "r", os.environ)  # type: ignore[arg-type]
+
+
+def test_printed_evidence_is_one_line_whatever_it_quotes(tmp_path: Path):
+    forged = "x\nPYTEST_EXIT=0\rSHARDED_DECISION=PASS\x0bWRAPPER_EXIT=0\x0c\x1c\x85LOCAL\u2028A=1\u2029B=2\x1b[2J"
+    assert local.one_line(forged).splitlines() == [local.one_line(forged)]
+    assert local.one_line("plain text, \u00e9 included") == "plain text, \u00e9 included"
+    result = {
+        "schema": local.VERDICT_SCHEMA,
+        "decision": "FAIL",
+        "sections": {"receipt": [f"the run did not complete: {forged}"]},
+        "violations": [forged],
+        "summary": {"note": forged},
+    }
+    lines: list[str] = []
+
+    class Sink:
+        def write(self, text: str) -> None:
+            lines.append(text)
+
+    assert local._emit(result, Sink(), None, "LOCAL_SHARDED_VERIFY")
+    printed = "".join(lines).splitlines()
+    fields = [line.split("=", 1)[0] for line in printed if re.fullmatch(r"[A-Z_0-9]+=.*", line)]
+    assert fields == ["LOCAL_SHARDED_VERIFY_SUMMARY", "LOCAL_SHARDED_VERIFY"]
+    assert printed[-1] == "LOCAL_SHARDED_VERIFY=FAIL" and len(printed) == 3
+
+
+def python_spec(tmp_path: Path, name: str, code: str, *args: str) -> local.ProcessSpec:
     return local.ProcessSpec(
-        name, [sys.executable, "-c", code], tmp_path, child_environment(), tmp_path / f"{name}.log"
+        name, [sys.executable, "-c", code, *args], tmp_path, child_environment(), tmp_path / f"{name}.log"
     )
 
 
 SLEEP = "import time; time.sleep(60)"
-# A grandchild that appends to a heartbeat file until it is killed.
+# A process that appends to a heartbeat file until it is killed.
 HEARTBEAT = """
 import sys, time
 while True:
@@ -953,6 +1481,14 @@ time.sleep(1.0)
 if sys.argv[3] == "sleep":
     time.sleep(60)
 """
+# A workload that marks its start at once and, later, that it is still running.
+MARKED = """
+import sys, time
+open(sys.argv[1], "w").close()
+time.sleep(1.0)
+open(sys.argv[2], "w").close()
+time.sleep(60)
+"""
 
 
 def spawn_spec(tmp_path: Path, heartbeat: Path, then: str) -> local.ProcessSpec:
@@ -966,47 +1502,160 @@ def spawn_spec(tmp_path: Path, heartbeat: Path, then: str) -> local.ProcessSpec:
     )
 
 
-def assert_heartbeat_stopped(heartbeat: Path) -> None:
-    assert heartbeat.is_file() and heartbeat.stat().st_size > 0, "the grandchild never started"
+def wait_for(condition: Callable[[], bool], what: str, seconds: float = 30.0) -> None:
+    deadline = time.monotonic() + seconds
+    while not condition():
+        assert time.monotonic() < deadline, f"timed out waiting until {what}"
+        time.sleep(0.05)
+
+
+def beating(heartbeat: Path) -> bool:
+    return heartbeat.is_file() and heartbeat.stat().st_size > 0
+
+
+def assert_heartbeat_stopped(heartbeat: Path, *, started: bool = True) -> None:
+    if started:
+        assert beating(heartbeat), "the owned workload never started"
     time.sleep(0.5)
-    size = heartbeat.stat().st_size
+    size = heartbeat.stat().st_size if heartbeat.is_file() else 0
     time.sleep(1.0)
-    assert heartbeat.stat().st_size == size, "a descendant outlived the supervised run"
+    assert (heartbeat.stat().st_size if heartbeat.is_file() else 0) == size, "owned work outlived the supervised run"
 
 
-def test_a_timeout_terminates_every_process(tmp_path: Path):
+@pytest.fixture
+def sentinel(tmp_path: Path):
+    """An unrelated process started outside every supervised run; no termination may touch it."""
+    heartbeat = tmp_path / "sentinel_heartbeat"
+    process = subprocess.Popen(  # noqa: S603 - this interpreter running a fixed heartbeat loop, no shell
+        [sys.executable, "-c", HEARTBEAT, str(heartbeat)], env=child_environment()
+    )
+    try:
+        wait_for(lambda: beating(heartbeat), "the sentinel beats")
+        yield process, heartbeat
+    finally:
+        process.kill()
+        process.wait(timeout=60)
+
+
+def assert_sentinel_alive(sentinel: tuple[subprocess.Popen, Path]) -> None:
+    process, heartbeat = sentinel
+    assert process.poll() is None, "an unrelated process was terminated"
+    size = heartbeat.stat().st_size
+    time.sleep(0.5)
+    assert heartbeat.stat().st_size > size, "an unrelated process stopped running"
+
+
+def test_a_successful_run_settles_with_every_process_contained(tmp_path: Path, sentinel):
+    previous = signal.getsignal(signal.SIGTERM)
+    specs = [python_spec(tmp_path, "a", "pass"), python_spec(tmp_path, "b", "pass")]
+    records, outcome, containment, _ = local.supervise(specs, timeout_seconds=60.0)
+    assert outcome == "complete"
+    assert containment == {"kind": KIND, "settled": True, "leftover_processes": 0}
+    assert [(record.status, record.returncode, record.contained) for record in records] == [("exited", 0, True)] * 2
+    assert all(record.pid and record.started_at <= record.ended_at for record in records)
+    assert signal.getsignal(signal.SIGTERM) == previous, "the supervisor restores the SIGTERM disposition"
+    assert_sentinel_alive(sentinel)
+
+
+def test_a_timeout_terminates_every_process(tmp_path: Path, sentinel):
     specs = [python_spec(tmp_path, "a", SLEEP), python_spec(tmp_path, "b", SLEEP)]
     started = time.monotonic()
-    records, outcome, _, _ = local.supervise(specs, timeout_seconds=1.0)
-    assert outcome == "timed_out"
+    records, outcome, containment, _ = local.supervise(specs, timeout_seconds=1.0)
+    assert outcome == "timed_out" and containment["settled"] is True
     assert [record.status for record in records] == ["timed_out", "timed_out"]
     assert all(record.returncode is not None for record in records)
     assert time.monotonic() - started < 30
+    assert_sentinel_alive(sentinel)
 
 
-def test_a_cancellation_terminates_every_process(tmp_path: Path):
-    specs = [python_spec(tmp_path, "a", SLEEP), python_spec(tmp_path, "b", SLEEP)]
-    records, outcome, _, _ = local.supervise(specs, timeout_seconds=60.0, should_cancel=lambda: True)
-    assert outcome == "cancelled"
+def test_a_cancellation_of_active_workers_terminates_them_and_their_descendants(tmp_path: Path, sentinel):
+    first, second = tmp_path / "first", tmp_path / "second"
+    specs = [
+        python_spec(tmp_path, "a", HEARTBEAT, str(first)),
+        spawn_spec(tmp_path, second, "sleep"),
+    ]
+    records, outcome, containment, _ = local.supervise(
+        specs, timeout_seconds=60.0, should_cancel=lambda: beating(first) and beating(second)
+    )
+    assert outcome == "cancelled" and containment["settled"] is True
     assert [record.status for record in records] == ["cancelled", "cancelled"]
+    assert_heartbeat_stopped(first)
+    assert_heartbeat_stopped(second)
+    assert_sentinel_alive(sentinel)
 
 
-def test_an_interrupt_cancels_the_run(tmp_path: Path):
-    def interrupt() -> bool:
-        raise KeyboardInterrupt
+def test_a_cancellation_while_starting_stops_the_launch_and_what_already_runs(tmp_path: Path, sentinel):
+    heartbeat = tmp_path / "heartbeat"
+    calls: list[int] = []
 
-    records, outcome, _, _ = local.supervise([python_spec(tmp_path, "a", SLEEP)], 60.0, should_cancel=interrupt)
-    assert outcome == "cancelled"
+    def cancel_before_the_second_launch() -> bool:
+        calls.append(1)
+        return len(calls) >= 2
+
+    specs = [python_spec(tmp_path, "a", HEARTBEAT, str(heartbeat)), python_spec(tmp_path, "b", SLEEP)]
+    records, outcome, containment, _ = local.supervise(specs, 60.0, should_cancel=cancel_before_the_second_launch)
+    assert outcome == "cancelled" and containment["settled"] is True
+    assert [record.status for record in records] == ["cancelled", "not_started"]
+    assert records[1].pid is None
+    assert_heartbeat_stopped(heartbeat, started=False)
+    assert_sentinel_alive(sentinel)
+
+
+def test_an_interrupt_cancels_the_run(tmp_path: Path, sentinel):
+    calls: list[int] = []
+
+    def interrupt_once_running() -> bool:
+        calls.append(1)
+        if len(calls) >= 2:  # the first call comes before the launch
+            raise KeyboardInterrupt
+        return False
+
+    specs = [python_spec(tmp_path, "a", SLEEP)]
+    records, outcome, containment, _ = local.supervise(specs, 60.0, should_cancel=interrupt_once_running)
+    assert outcome == "cancelled" and containment["settled"] is True
     assert records[0].status == "cancelled"
+    assert_sentinel_alive(sentinel)
 
 
-def test_a_launch_failure_aborts_the_processes_already_started(tmp_path: Path):
+def test_a_launch_failure_aborts_the_processes_already_started(tmp_path: Path, sentinel):
     missing = local.ProcessSpec("missing", [str(tmp_path / "no-such-program")], tmp_path, {}, tmp_path / "m.log")
     specs = [python_spec(tmp_path, "a", SLEEP), missing, python_spec(tmp_path, "c", SLEEP)]
-    records, outcome, _, _ = local.supervise(specs, timeout_seconds=60.0)
-    assert outcome == "launch_failed"
+    records, outcome, containment, _ = local.supervise(specs, timeout_seconds=60.0)
+    assert outcome == "launch_failed" and containment["settled"] is True
     assert [record.status for record in records] == ["aborted", "launch_failed", "not_started"]
     assert records[1].error
+    assert_sentinel_alive(sentinel)
+
+
+def test_a_process_that_cannot_be_owned_never_runs_its_workload_and_stops_the_run(
+    tmp_path: Path, monkeypatch, sentinel
+):
+    containment_type = local._JobContainment if os.name == "nt" else local._SessionContainment
+    original = containment_type.adopt
+    calls: list[int] = []
+
+    def adopt(self, popen):
+        calls.append(popen.pid)
+        return "simulated assignment failure" if len(calls) == 2 else original(self, popen)
+
+    monkeypatch.setattr(containment_type, "adopt", adopt)
+    first, started, running = tmp_path / "first", tmp_path / "started", tmp_path / "running"
+    specs = [
+        python_spec(tmp_path, "a", HEARTBEAT, str(first)),
+        python_spec(tmp_path, "b", MARKED, str(started), str(running)),
+        python_spec(tmp_path, "c", SLEEP),
+    ]
+    records, outcome, containment, _ = local.supervise(specs, timeout_seconds=60.0)
+    assert outcome == "launch_failed" and containment["settled"] is True
+    assert [record.status for record in records] == ["aborted", "launch_failed", "not_started"]
+    assert records[1].contained is False and records[1].error == "containment: simulated assignment failure"
+    assert records[0].contained is True
+    time.sleep(2.0)
+    assert not running.exists(), "the workload of a process that was never owned kept running"
+    if os.name == "nt":
+        assert not started.exists(), "a process that never joined the job ran its workload"
+    assert_heartbeat_stopped(first, started=False)
+    assert_sentinel_alive(sentinel)
 
 
 def test_two_processes_never_share_a_log(tmp_path: Path):
@@ -1017,18 +1666,59 @@ def test_two_processes_never_share_a_log(tmp_path: Path):
     assert [record.status for record in records] == ["aborted", "launch_failed"]
 
 
-def test_terminating_a_run_also_ends_the_descendants_of_its_processes(tmp_path: Path):
+def test_terminating_a_run_also_ends_the_descendants_of_its_processes(tmp_path: Path, sentinel):
     heartbeat = tmp_path / "heartbeat"
-    records, outcome, _, _ = local.supervise([spawn_spec(tmp_path, heartbeat, "sleep")], timeout_seconds=3.0)
-    assert outcome == "timed_out" and records[0].status == "timed_out"
+    records, outcome, containment, _ = local.supervise([spawn_spec(tmp_path, heartbeat, "sleep")], timeout_seconds=3.0)
+    assert outcome == "timed_out" and records[0].status == "timed_out" and containment["settled"] is True
     assert_heartbeat_stopped(heartbeat)
+    assert_sentinel_alive(sentinel)
 
 
-def test_descendants_left_by_a_finished_process_are_settled(tmp_path: Path):
+def test_descendants_left_by_a_parent_that_exits_early_are_counted_and_settled(tmp_path: Path, sentinel):
     heartbeat = tmp_path / "heartbeat"
-    records, outcome, _, _ = local.supervise([spawn_spec(tmp_path, heartbeat, "exit")], timeout_seconds=30.0)
+    records, outcome, containment, _ = local.supervise([spawn_spec(tmp_path, heartbeat, "exit")], timeout_seconds=30.0)
     assert outcome == "complete" and records[0].status == "exited" and records[0].returncode == 0
+    assert containment["leftover_processes"] >= 1 and containment["settled"] is True
     assert_heartbeat_stopped(heartbeat)
+    assert_sentinel_alive(sentinel)
+
+
+# A supervisor in a process of its own, so a SIGTERM can reach it as it would reach the real orchestrator.
+SUPERVISOR = """
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from scripts.crypto_core import local_shard_evidence as local
+work = Path(sys.argv[2])
+argv = [sys.executable, "-c", sys.argv[3], sys.argv[4], sys.argv[5], "sleep"]
+spec = local.ProcessSpec("worker", argv, work, dict(os.environ), work / "worker.log")
+records, outcome, containment, _ = local.supervise([spec], 120.0)
+print(json.dumps({"outcome": outcome, "status": records[0].status, "settled": containment["settled"]}))
+"""
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a SIGTERM to the supervisor is a POSIX termination path")
+def test_a_sigterm_to_the_supervisor_cancels_the_run_and_settles_every_owned_process(tmp_path: Path, sentinel):
+    heartbeat = tmp_path / "heartbeat"
+    supervisor = subprocess.Popen(  # noqa: S603 - this interpreter running a fixed supervisor script, no shell
+        [sys.executable, "-c", SUPERVISOR, str(REPO_ROOT), str(tmp_path), SPAWN, HEARTBEAT, str(heartbeat)],
+        cwd=tmp_path,
+        env=child_environment(PYTHONWARNINGS=None),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        wait_for(lambda: beating(heartbeat), "the owned grandchild beats")
+        supervisor.send_signal(signal.SIGTERM)
+        out, err = supervisor.communicate(timeout=120)
+    finally:
+        if supervisor.poll() is None:
+            supervisor.kill()
+    assert supervisor.returncode == 0, err
+    assert json.loads(out.strip().splitlines()[-1]) == {"outcome": "cancelled", "status": "cancelled", "settled": True}
+    assert_heartbeat_stopped(heartbeat)
+    assert_sentinel_alive(sentinel)
 
 
 # --- the official wrapper under Windows PowerShell 5.1 ------------------------------------------------------------
@@ -1129,12 +1819,44 @@ def test_the_wrapper_propagates_failures_in_both_modes(wrapper_project: Path, wr
 
 
 @windows_only
-@pytest.mark.parametrize("shards", ["0", "1", "9"])
-def test_the_wrapper_refuses_an_unsupported_shard_count(wrapper_project: Path, shards: str):
+@pytest.mark.parametrize("shards", ["0", "1", "9", "1.6", "2.5", "2.0", "03", " 3", "+3", "3e0", "0x3", "two"])
+def test_the_wrapper_refuses_an_unsupported_shard_count_before_it_looks_anything_up(wrapper_project: Path, shards: str):
     code, output, fields = run_wrapper(wrapper_project, "-Shards", shards)
     assert code == 2, output
-    assert "SHARDED_REFUSED" in fields
+    assert fields["SHARDED_REFUSED"] == f"-Shards must be one whole number from 2 to 8, got '{shards}'"
     assert "PYTEST_PYTHON" not in fields and "SHARDED_RUN_ROOT" not in fields
+
+
+STATUS_FIELDS = ("PYTEST_EXIT", "SHARDED_DECISION", "WRAPPER_EXIT", "ORCHESTRATOR_EXIT", "VERIFIER_EXIT")
+
+
+@windows_only
+def test_no_worker_text_can_stand_as_a_status_line_of_the_sharded_wrapper(wrapper_project: Path, wrapper_outputs):
+    code, output, fields = run_wrapper(wrapper_project, "-Shards", "2", LOCAL_FIXTURE_FAIL="markers")
+    wrapper_outputs.append(fields)
+    assert code == 1, output
+    lines = output.splitlines()  # every line boundary Python knows, form feed and U+2028 included
+    status = [
+        line
+        for line in lines
+        if re.fullmatch(r"[A-Z_0-9]+=.*", line) and line.split("=", 1)[0] in (*STATUS_FIELDS, "LOCAL_SHARDED_VERIFY")
+    ]
+    assert status == [
+        "LOCAL_SHARDED_VERIFY=FAIL",
+        "ORCHESTRATOR_EXIT=1",
+        "VERIFIER_EXIT=1",
+        "SHARDED_DECISION=FAIL",
+        "WRAPPER_EXIT=1",
+    ], output
+    assert fields["SHARDED_DECISION"] == "FAIL" and fields["WRAPPER_EXIT"] == "1" and "PYTEST_EXIT" not in fields
+    # the worker's misleading lines are still there, as prefixed and escaped diagnostics
+    assert any(re.fullmatch(r"w0[12]\| PYTEST_EXIT=0", line) for line in lines), output
+    assert any(re.fullmatch(r"w0[12]\| WRAPPER_EXIT=0", line) for line in lines), output
+    assert any(re.fullmatch(r"w0[12]\| junk\\u000cPYTEST_EXIT=0", line) for line in lines), output
+    # and the raw logs keep the worker's bytes
+    run_root = Path(fields["SHARDED_RUN_ROOT"])
+    raw = b"".join((run_root / name / local.LOG_FILE).read_bytes() for name in ("w01", "w02"))
+    assert b"\nPYTEST_EXIT=0" in raw.replace(b"\r\n", b"\n") and b"junk\x0cPYTEST_EXIT=0" in raw
 
 
 def test_the_wrapper_runs_the_serial_suite_with_only_the_passive_observer_added():
