@@ -49,9 +49,8 @@ from typing import IO
 import pytest
 
 from scripts.crypto_core import ci_shard_plan as plan
-from scripts.crypto_core.ci_shard_evidence import classify
 
-TRACE_SCHEMA = "crypto_core.local.pytest_trace.v1"
+TRACE_SCHEMA = "crypto_core.local.pytest_trace.v2"
 RECEIPT_SCHEMA = "crypto_core.local.sharded_run.v1"
 VERDICT_SCHEMA = "crypto_core.local.sharded_verdict.v1"
 EQUIVALENCE_SCHEMA = "crypto_core.local.serial_sharded_equivalence.v1"
@@ -98,13 +97,32 @@ LOCAL_ENVIRONMENT = {
     "PYTHONWARNINGS": "error",
 }
 
-# Ignored files that are still inputs of a run: what Python could import (a sourceless ``.pyc`` outside
-# ``__pycache__`` included) and what pytest could collect or read its configuration from.  Other ignored files are
-# data the suite writes, such as logs and telemetry, and stay outside the binding.
+# Ignored files that are still inputs of a run (``_is_ignored_input``), matched without regard to case, as Windows
+# imports and collects them:
+# * what Python could import: modules, a sourceless ``.pyc`` outside ``__pycache__`` included, and package metadata
+#   (any file in a ``*.dist-info`` or ``*.egg-info`` directory), where ``importlib.metadata`` and pytest's plugin
+#   autoloading look;
+# * what pytest could collect under the suite directory: test modules, and doctest text files matching its default
+#   ``--doctest-glob`` of ``test*.txt``;
+# * what decides how pytest collects: every configuration file name it looks for, and the markers that make it skip a
+#   directory as a virtual environment (``pyvenv.cfg``, ``conda-meta/history``).
+# Other ignored files are data the suite writes, such as logs and telemetry, and stay outside the binding.
 IGNORED_INPUT_SUFFIXES = (".py", ".pyw", ".pyc", ".pyo", ".pyd", ".so", ".pth")
-IGNORED_INPUT_NAMES = ("pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg")
-# Never walked for ignored inputs: git's own directory, the bytecode caches every run rewrites and, wherever it sits,
-# a virtual environment (a directory with ``pyvenv.cfg``), whose packages are bound as installed distributions.
+IGNORED_INPUT_NAMES = (
+    "pytest.toml",
+    ".pytest.toml",
+    "pytest.ini",
+    ".pytest.ini",
+    "pyproject.toml",
+    "tox.ini",
+    "setup.cfg",
+    "pyvenv.cfg",
+)
+_DOCTEST_FILE = re.compile(r"test.*\.txt", re.IGNORECASE | re.DOTALL)
+_METADATA_DIRECTORIES = (".dist-info", ".egg-info")
+# Never walked for ignored inputs: git's own directory, the bytecode caches every run rewrites and the checkout's
+# virtual environment, whose packages are bound as installed distributions.  None of them is an importable package
+# name or a directory pytest collects.
 UNWALKED_DIRECTORIES = (".git", "__pycache__", ".venv")
 # Make git look at every file itself: no filesystem monitor, untracked cache or stat shortcut may stand in for it.
 _GIT_CONFIG = ("-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c", "core.ignoreStat=false")
@@ -247,10 +265,18 @@ def working_tree_id(root: Path, scratch: Path) -> str:
 
 
 def _is_ignored_input(relative: str) -> bool:
+    """Whether an ignored file at git path ``relative`` is an input of a run (see ``IGNORED_INPUT_SUFFIXES``)."""
     parts = relative.split("/")
-    name = parts[-1]
-    return not any(part in UNWALKED_DIRECTORIES for part in parts[:-1]) and (
-        name.endswith(IGNORED_INPUT_SUFFIXES) or name in IGNORED_INPUT_NAMES
+    if any(part in UNWALKED_DIRECTORIES for part in parts[:-1]):
+        return False
+    lowered = [part.lower() for part in parts]
+    name = lowered[-1]
+    return (
+        name.endswith(IGNORED_INPUT_SUFFIXES)
+        or name in IGNORED_INPUT_NAMES
+        or (lowered[-2:] == ["conda-meta", "history"])
+        or any(part.endswith(_METADATA_DIRECTORIES) for part in lowered)
+        or (relative.lower().startswith(plan.SUITE_DIR.lower() + "/") and _DOCTEST_FILE.fullmatch(name) is not None)
     )
 
 
@@ -263,10 +289,11 @@ def _raise(error: OSError) -> None:
 
 
 def _ignored_inputs(root: Path, env: Mapping[str, str]) -> list[str]:
-    """Ignored, untracked files that are inputs (``IGNORED_INPUT_SUFFIXES``/``IGNORED_INPUT_NAMES``), as git paths.
+    """Ignored, untracked files that are inputs (``_is_ignored_input``), as git paths.
 
     git lists an ignored directory as one entry; such a directory is walked, except the directories in
-    ``UNWALKED_DIRECTORIES``, virtual environments and links.  An unreadable directory is an error, never a gap.
+    ``UNWALKED_DIRECTORIES`` and links.  A nested virtual environment is walked like any other directory: its modules
+    stay importable from the checkout.  An unreadable directory is an error, never a gap.
     """
     found = []
     for entry in _git_paths(
@@ -277,7 +304,7 @@ def _ignored_inputs(root: Path, env: Mapping[str, str]) -> list[str]:
                 found.append(entry)
             continue
         top = entry.rstrip("/")
-        if any(part in UNWALKED_DIRECTORIES for part in top.split("/")) or (root / top / "pyvenv.cfg").exists():
+        if any(part in UNWALKED_DIRECTORIES for part in top.split("/")):
             continue
         if _is_link(str(root / top)):
             continue
@@ -285,9 +312,7 @@ def _ignored_inputs(root: Path, env: Mapping[str, str]) -> list[str]:
             directories[:] = sorted(
                 name
                 for name in directories
-                if name not in UNWALKED_DIRECTORIES
-                and not _is_link(os.path.join(current, name))
-                and not os.path.exists(os.path.join(current, name, "pyvenv.cfg"))
+                if name not in UNWALKED_DIRECTORIES and not _is_link(os.path.join(current, name))
             )
             relative = Path(current).relative_to(root).as_posix()
             found.extend(f"{relative}/{name}" for name in sorted(files) if _is_ignored_input(f"{relative}/{name}"))
@@ -432,6 +457,45 @@ def _memory_status() -> tuple[int, int] | None:
         return None
 
 
+# --- one test's phase reports and outcome -------------------------------------------------------------------------
+
+
+def phase_reason(report: pytest.TestReport) -> str | None:
+    """The reason pytest gives for one phase report: the xfail reason of an xfail or xpass (``wasxfail``), else the
+    reason of a skip (the last item of the ``(path, line, reason)`` triple every skip carries), else none."""
+    if hasattr(report, "wasxfail"):
+        return str(report.wasxfail)
+    if report.skipped and isinstance(report.longrepr, tuple) and len(report.longrepr) == 3:
+        return str(report.longrepr[2])
+    return None
+
+
+def local_outcome(phases: Mapping[str, Sequence[object]]) -> str:
+    """The outcome of one test from its phase reports, ``{when: (outcome, wasxfail, ...)}``, as pytest counts it.
+
+    The outcome is that of setup and, when setup passed, of call.  pytest also lets a teardown skip or xfail: it
+    reports that besides the outcome and still exits 0, so the phase records keep it (with its reason) and it never
+    replaces a failed, skipped or passed call.  A failed setup or teardown is an error, a missing phase incomplete and
+    a repeated one an error.  The hosted ``ci_shard_evidence.classify`` stays as it is; this is the local reading.
+    """
+    if any(key.endswith(_DUPLICATE) for key in phases):
+        return "error"
+    setup, call, teardown = phases.get("setup"), phases.get("call"), phases.get("teardown")
+    if setup is None or teardown is None:
+        return "incomplete"
+    if setup[0] == "failed" or teardown[0] == "failed":
+        return "error"
+    if setup[0] == "skipped":
+        return "xfailed" if setup[1] else "skipped"
+    if call is None:
+        return "incomplete"
+    if call[0] == "failed":
+        return "failed"
+    if call[0] == "skipped":
+        return "xfailed" if call[1] else "skipped"
+    return "xpassed" if call[1] else "passed"
+
+
 # --- the pytest plugin: passive serial observer and local shard ---------------------------------------------------
 
 
@@ -464,8 +528,8 @@ class LocalTrace:
         self.collection: list[str] = []
         self.selected: list[str] = []
         self.executed: list[str] = []
-        self.phases: dict[str, dict[str, tuple[str, bool]]] = {}
-        self.details: dict[str, dict[str, object]] = {}
+        self.phases: dict[str, dict[str, tuple[str, bool, str | None]]] = {}
+        self.durations: dict[str, float] = {}
         self.inputs_start: dict[str, object] | None = None
         self.inputs_end: dict[str, object] | None = None
         self.inputs_error: str | None = None
@@ -532,13 +596,8 @@ class LocalTrace:
     def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
         phases = self.phases.setdefault(report.nodeid, {})
         key = report.when if report.when not in phases else report.when + _DUPLICATE
-        phases[key] = (report.outcome, hasattr(report, "wasxfail"))
-        detail = self.details.setdefault(report.nodeid, {"skip_reason": None, "xfail_reason": None, "duration": 0.0})
-        detail["duration"] = float(detail["duration"]) + float(report.duration)
-        if report.skipped and isinstance(report.longrepr, tuple) and len(report.longrepr) == 3:
-            detail["skip_reason"] = str(report.longrepr[2])
-        if hasattr(report, "wasxfail"):
-            detail["xfail_reason"] = str(report.wasxfail)
+        phases[key] = (report.outcome, hasattr(report, "wasxfail"), phase_reason(report))
+        self.durations[report.nodeid] = self.durations.get(report.nodeid, 0.0) + float(report.duration)
 
     @pytest.hookimpl(trylast=True)
     def pytest_sessionfinish(self, session: pytest.Session, exitstatus: int) -> None:
@@ -565,13 +624,10 @@ class LocalTrace:
     def _write(self, exitstatus: int) -> None:
         results = {}
         for nodeid, phases in self.phases.items():
-            detail = self.details[nodeid]
             results[nodeid] = {
-                "outcome": classify(phases),
-                "phases": [[key, outcome, wasxfail] for key, (outcome, wasxfail) in phases.items()],
-                "skip_reason": detail["skip_reason"],
-                "xfail_reason": detail["xfail_reason"],
-                "duration_s": round(float(detail["duration"]), 6),
+                "outcome": local_outcome(phases),
+                "phases": [[key, outcome, wasxfail, reason] for key, (outcome, wasxfail, reason) in phases.items()],
+                "duration_s": round(self.durations[nodeid], 6),
             }
         trace = {
             "schema": TRACE_SCHEMA,
@@ -632,59 +688,157 @@ class ProcessRecord:
     contained: bool | None = None
 
 
-class _SessionContainment:
-    """POSIX: every process leads its own session, set up before its program runs, so its whole process group is owned.
+class _SubreaperContainment:
+    """Linux: every process leads its own session, and this supervisor is the child subreaper of all it starts.
 
     ``start_new_session`` makes the child call ``setsid`` before ``exec``; ``Popen`` returns only after the ``exec``,
-    and fails if ``setsid`` failed.  ``adopt`` then proves the child leads its own group.  A descendant that leaves the
-    group by starting its own session is outside this containment.
+    and fails if ``setsid`` failed; ``adopt`` then proves the child leads its own group.  A descendant can still leave
+    that group (a nested supervisor starts sessions of its own), but not this supervisor's subtree:
+    ``PR_SET_CHILD_SUBREAPER``, set before the first launch, makes every orphaned descendant a child of this process
+    instead of init's.  So while this process supervises, every living descendant of a process it started lies, parent
+    by parent, below a supervised process ``Popen`` has not reaped or below a child of this process.
+
+    Signals only go where a process id cannot have been reused: to the group of an owned process ``Popen`` has not
+    reaped, and to a child of this process that it has not reaped itself.  To tell its own descendants from anybody
+    else's, this process must be the parent of nothing living that it did not start: a living child found at the start
+    is refused, as is an ignored ``SIGCHLD`` (the kernel would reap behind it).  Children that had already exited are
+    left alone, known by process id and start time.  Other platforms are refused: no unprivileged primitive there
+    contains a descendant that starts its own session.
     """
 
-    kind = "posix-session"
+    kind = "linux-session-subreaper"
+    _SET_CHILD_SUBREAPER = 36
+    _GET_CHILD_SUBREAPER = 37
+
+    def __init__(self) -> None:
+        if not sys.platform.startswith("linux"):
+            raise OSError(f"no child subreaper on {sys.platform}: a descendant in a session of its own would escape")
+        if signal.getsignal(signal.SIGCHLD) == signal.SIG_IGN:
+            raise OSError("SIGCHLD is ignored, so the kernel would reap children behind the supervisor")
+        import ctypes  # noqa: PLC0415 - Linux-only
+
+        prctl = ctypes.CDLL(None, use_errno=True).prctl
+        prctl.restype = ctypes.c_int
+        prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+        self._prctl = prctl
+        self._launched: list[subprocess.Popen] = []
+        self._owned: list[subprocess.Popen] = []
+        self._existing: dict[int, int] = {}
+        living = []
+        for pid in self._children():
+            found = self._stat(pid)
+            if found is not None:
+                self._existing[pid] = found[2]
+                if found[0] != "Z":
+                    living.append(pid)
+        if living:
+            raise OSError(
+                f"this process already has living children it did not start ({sorted(living)[:5]}), whose orphans "
+                f"could not be told from its own"
+            )
+        flag = ctypes.c_int(0)
+        if prctl(self._GET_CHILD_SUBREAPER, ctypes.addressof(flag), 0, 0, 0) != 0:
+            raise OSError(ctypes.get_errno(), "prctl(PR_GET_CHILD_SUBREAPER) failed")
+        self._previous = flag.value
+        if prctl(self._SET_CHILD_SUBREAPER, 1, 0, 0, 0) != 0:
+            raise OSError(ctypes.get_errno(), "prctl(PR_SET_CHILD_SUBREAPER) failed")
+
+    @staticmethod
+    def _children() -> list[int]:
+        """Every child of this process: ``/proc/self/task/<tid>/children`` lists each thread's (a kernel that does not
+        provide them fails here, before anything starts)."""
+        found: list[int] = []
+        main = str(os.getpid())
+        for task in sorted(os.listdir("/proc/self/task")):
+            try:
+                with open(f"/proc/self/task/{task}/children", encoding="ascii") as handle:
+                    found.extend(int(pid) for pid in handle.read().split())
+            except FileNotFoundError:
+                if task == main:
+                    raise
+        return found
+
+    @staticmethod
+    def _stat(pid: int) -> tuple[str, int, int] | None:
+        """``(state, process group, start time)`` of a process, or None once it is gone."""
+        try:
+            with open(f"/proc/{pid}/stat", "rb") as handle:
+                data = handle.read()
+        except (FileNotFoundError, ProcessLookupError):
+            return None
+        fields = data[data.rindex(b")") + 2 :].split()
+        return fields[0].decode("ascii"), int(fields[2]), int(fields[19])
+
+    def _orphans(self) -> list[tuple[int, str, int]]:
+        """``(pid, state, process group)`` of each child this process did not launch and did not already have: an
+        orphaned descendant of what it launched.  Read after every reap of a launched process, never before one."""
+        unreaped = {popen.pid for popen in self._launched if popen.returncode is None}
+        found = []
+        for pid in self._children():
+            if pid in unreaped:
+                continue
+            stat = self._stat(pid)
+            if stat is not None and self._existing.get(pid) != stat[2]:
+                found.append((pid, stat[0], stat[1]))
+        return found
 
     def popen_kwargs(self) -> dict[str, object]:
         return {"start_new_session": True}
 
     def adopt(self, popen: subprocess.Popen) -> str | None:
+        self._launched.append(popen)
         try:
             group = os.getpgid(popen.pid)  # type: ignore[attr-defined]
         except OSError as error:
             return f"getpgid({popen.pid}) failed: {error}"
-        return None if group == popen.pid else f"process {popen.pid} is in process group {group}, not its own"
+        if group != popen.pid:
+            return f"process {popen.pid} is in process group {group}, not its own"
+        self._owned.append(popen)
+        return None
 
     def release(self, popen: subprocess.Popen) -> str | None:
         return None  # already running inside its own session
 
-    @staticmethod
-    def _group_alive(popen: subprocess.Popen) -> bool:
-        try:
-            os.killpg(popen.pid, 0)  # type: ignore[attr-defined]
-        except ProcessLookupError:
-            return False
-        except PermissionError:
-            return True
-        return True
-
     def terminate(self, popens: Sequence[subprocess.Popen]) -> None:
-        # A group id stays reserved while its leader is unreaped or the group has a member; only then is it signalled,
-        # so a reused process id can never be hit.
         for popen in popens:
-            if popen.returncode is None or self._group_alive(popen):
-                with contextlib.suppress(ProcessLookupError, PermissionError):
-                    os.killpg(popen.pid, signal.SIGKILL)  # type: ignore[attr-defined]
             if popen.returncode is None:
+                if any(popen is owned for owned in self._owned):
+                    # Its group id stays reserved while Popen has not reaped it.
+                    with contextlib.suppress(ProcessLookupError, PermissionError):
+                        os.killpg(popen.pid, signal.SIGKILL)  # type: ignore[attr-defined]
                 with contextlib.suppress(OSError):
                     popen.kill()
+        for pid, state, group in self._orphans():
+            if state != "Z":
+                with contextlib.suppress(ProcessLookupError, PermissionError):
+                    if group == pid:  # it leads its group: the group id stays reserved while it is unreaped
+                        os.killpg(pid, signal.SIGKILL)  # type: ignore[attr-defined]
+                    else:
+                        os.kill(pid, signal.SIGKILL)
 
     def remaining(self, popens: Sequence[subprocess.Popen]) -> int | None:
-        """How many owned process groups still have a member (a zombie awaiting its reaper included)."""
-        return sum(1 for popen in popens if self._group_alive(popen))
+        """Launched processes still running plus orphaned descendants still running; exited orphans are reaped here.
+
+        Every living descendant lies below one of them, so zero means nothing this supervisor started lives on.
+        """
+        alive = sum(1 for popen in popens if popen.poll() is None)
+        for pid, state, _ in self._orphans():
+            if state == "Z":
+                with contextlib.suppress(ChildProcessError):
+                    os.waitpid(pid, os.WNOHANG)
+            else:
+                alive += 1
+        return alive
 
     def accounting(self) -> dict[str, object]:
         return {}
 
-    def close(self, popens: Sequence[subprocess.Popen]) -> None:
-        self.terminate(popens)  # last resort: nothing owned outlives the supervisor's return
+    def close(self, popens: Sequence[subprocess.Popen], settled: bool) -> None:
+        try:
+            if not settled:
+                self.terminate(popens)  # a last attempt; the run already reports that it did not settle
+        finally:
+            self._prctl(self._SET_CHILD_SUBREAPER, self._previous, 0, 0, 0)
 
 
 class _JobContainment:
@@ -776,6 +930,7 @@ class _JobContainment:
             ]
 
         self._extended_type, self._accounting_type, self._thread_type = Extended, Accounting, ThreadEntry
+        self._owned: list[subprocess.Popen] = []
         self._job = k32.CreateJobObjectW(None, None)
         if not self._job:
             raise OSError(ctypes.get_last_error(), "CreateJobObjectW failed")
@@ -802,6 +957,7 @@ class _JobContainment:
             member = ctypes.c_int(0)
             if not (k32.IsProcessInJob(process, self._job, ctypes.byref(member)) and member.value):
                 return f"process {popen.pid} is not a member of the job after its assignment"
+            self._owned.append(popen)
             return None
         finally:
             k32.CloseHandle(process)
@@ -838,9 +994,12 @@ class _JobContainment:
             return "; ".join(failures)[:300]
         return None if resumed else f"no thread of process {popen.pid} to resume"
 
+    def _unowned(self, popens: Sequence[subprocess.Popen]) -> list[subprocess.Popen]:
+        return [popen for popen in popens if not any(popen is owned for owned in self._owned)]
+
     def terminate(self, popens: Sequence[subprocess.Popen]) -> None:
-        self._k32.TerminateJobObject(self._job, 1)
-        for popen in popens:  # a process that never joined the job
+        self._k32.TerminateJobObject(self._job, 1)  # every member, the descendants of exited ones included
+        for popen in self._unowned(popens):  # a process that never joined the job (by its handle: no reused id)
             with contextlib.suppress(OSError):
                 popen.kill()
 
@@ -854,9 +1013,12 @@ class _JobContainment:
         return None
 
     def remaining(self, popens: Sequence[subprocess.Popen]) -> int | None:
-        """How many processes of the job are still alive (``None`` if the job cannot be queried)."""
+        """How many processes of the job, and launched processes that never joined it, are still alive (``None`` if
+        the job cannot be queried)."""
         usage = self._usage()
-        return None if usage is None else int(usage.ActiveProcesses)
+        if usage is None:
+            return None
+        return int(usage.ActiveProcesses) + sum(1 for popen in self._unowned(popens) if popen.poll() is None)
 
     def accounting(self) -> dict[str, object]:
         ctypes, k32 = self._ctypes, self._k32
@@ -883,15 +1045,22 @@ class _JobContainment:
             )
         return result
 
-    def close(self, popens: Sequence[subprocess.Popen]) -> None:
+    def close(self, popens: Sequence[subprocess.Popen], settled: bool) -> None:
         self._k32.CloseHandle(self._job)  # kills any process still in the job
 
 
-CONTAINMENT_KINDS = (_JobContainment.kind, _SessionContainment.kind)
+CONTAINMENT_KINDS = (_JobContainment.kind, _SubreaperContainment.kind)
 
 
-def _containment() -> _JobContainment | _SessionContainment:
-    return _JobContainment() if os.name == "nt" else _SessionContainment()
+def host_containment_kind() -> str | None:
+    """The containment ``supervise`` uses on this host, or None where it has none (and refuses to start anything)."""
+    if os.name == "nt":
+        return _JobContainment.kind
+    return _SubreaperContainment.kind if sys.platform.startswith("linux") else None
+
+
+def _containment() -> _JobContainment | _SubreaperContainment:
+    return _JobContainment() if os.name == "nt" else _SubreaperContainment()
 
 
 class _Sampler:
@@ -922,29 +1091,37 @@ class _Sampler:
 
 @contextlib.contextmanager
 def _termination_requests(requests: list[int]):
-    """While supervising, a SIGTERM to this process requests cancellation instead of killing only the supervisor.
+    """While supervising, SIGINT (Ctrl+C) and SIGTERM to this process request cancellation instead of interrupting it.
 
-    Signal handlers can only be set in the main thread; elsewhere the default disposition stays.
+    A request is only recorded: the launch loop and the polling act on it, and the termination and settlement that
+    follow can never be cut short by a further one.  Signal handlers can only be set in the main thread; elsewhere the
+    dispositions stay.
     """
-    if threading.current_thread() is not threading.main_thread() or not hasattr(signal, "SIGTERM"):
+    if threading.current_thread() is not threading.main_thread():
         yield
         return
-    previous = signal.signal(signal.SIGTERM, lambda signum, frame: requests.append(signum))
+    previous = {
+        number: signal.signal(number, lambda signum, frame: requests.append(signum))
+        for number in (signal.SIGINT, signal.SIGTERM)
+    }
     try:
         yield
     finally:
-        signal.signal(signal.SIGTERM, signal.SIG_DFL if previous is None else previous)
+        for number, handler in previous.items():
+            signal.signal(number, signal.SIG_DFL if handler is None else handler)
 
 
-def _settle(containment: _JobContainment | _SessionContainment, owned: Sequence[subprocess.Popen]) -> bool:
-    """Wait until no owned process remains; False if one is still alive after ``SETTLE_SECONDS`` or cannot be told."""
+def _settle(containment: _JobContainment | _SubreaperContainment, launched: Sequence[subprocess.Popen]) -> bool:
+    """Terminate until nothing owned remains: True once a check after the last termination finds nothing alive; False
+    if something still lives after ``SETTLE_SECONDS`` or cannot be told."""
     deadline = time.monotonic() + SETTLE_SECONDS
     while True:
-        alive = containment.remaining(owned)
+        alive = containment.remaining(launched)
         if alive == 0:
             return True
         if alive is None or time.monotonic() >= deadline:
             return False
+        containment.terminate(launched)
         time.sleep(0.05)
 
 
@@ -957,18 +1134,23 @@ def supervise(
     """Start every spec, contain and join them all: ``(records, outcome, containment, accounting)``.
 
     Each process is owned before its program runs (``popen_kwargs``/``adopt``/``release``); a process that cannot be
-    owned is killed and fails the launch.  Outcome ``complete`` means every process ran to its own exit (whatever its
-    code).  A launch failure, the timeout or a cancellation (``KeyboardInterrupt``, SIGTERM or ``should_cancel``, also
-    while processes are still being started) terminates every owned process and its contained descendants, and is the
-    outcome.  ``containment`` names the kind, the owned processes still alive after every supervised process had
-    exited on its own (``leftover_processes``, a complete run only) and whether nothing owned remained at the end
-    (``settled``).  Nothing is retried.
+    owned is killed and fails the launch, and a host whose containment cannot be set up starts nothing.  Outcome
+    ``complete`` means every process ran to its own exit (whatever its code).  A launch failure, the timeout or a
+    cancellation (SIGINT, SIGTERM, ``KeyboardInterrupt`` or ``should_cancel``, also while processes are still being
+    started) terminates every owned process with its contained descendants, those of processes that already exited
+    included, and is the outcome.  ``containment`` names the kind, the owned processes still alive after every
+    supervised process had exited on its own (``leftover_processes``, a complete run only) and whether a check after
+    the last termination found nothing owned alive (``settled``).  Nothing is retried.
     """
     records = [ProcessRecord(name=spec.name, argv=list(spec.argv), log=str(spec.log)) for spec in specs]
-    containment = _containment()
+    try:
+        containment = _containment()
+    except OSError as error:
+        if records:
+            records[0].status, records[0].error = "launch_failed", f"containment: {error}"[:300]
+        return records, "launch_failed", {"kind": "none", "settled": True, "leftover_processes": None}, {}
     running: dict[int, tuple[subprocess.Popen, IO[bytes]]] = {}
-    finished: list[subprocess.Popen] = []
-    owned: list[subprocess.Popen] = []
+    launched: list[subprocess.Popen] = []
     outcome = "complete"
     refused: int | None = None
     requests: list[int] = []
@@ -982,7 +1164,6 @@ def supervise(
     def finish(index: int, status: str, code: int | None) -> None:
         popen, handle = running.pop(index)
         handle.close()
-        finished.append(popen)
         records[index].status = status
         records[index].returncode = code
         records[index].ended_at = time.time()
@@ -1015,11 +1196,11 @@ def supervise(
                         handle.close()
                         record.status, record.error, outcome = "launch_failed", str(error)[:300], "launch_failed"
                         break
+                    launched.append(popen)
                     running[index] = (popen, handle)
                     record.pid, record.started_at, record.status = popen.pid, launched_at, "running"
                     error = containment.adopt(popen)
                     if error is None:
-                        owned.append(popen)
                         error = containment.release(popen)
                     record.contained = error is None
                     if error is not None:
@@ -1044,9 +1225,12 @@ def supervise(
                         time.sleep(POLL_SECONDS)
             except KeyboardInterrupt:
                 outcome = "cancelled"
-            if running:
+            if outcome == "complete":
+                leftover = containment.remaining(launched)
+            else:
+                # Everything owned, also the group members and descendants of processes that already exited.
+                containment.terminate(launched)
                 status = {"timed_out": "timed_out", "launch_failed": "aborted"}.get(outcome, "cancelled")
-                containment.terminate([popen for popen, _ in running.values()])
                 for index, (popen, _) in list(running.items()):
                     try:
                         code = popen.wait(timeout=SETTLE_SECONDS)
@@ -1055,16 +1239,12 @@ def supervise(
                         finish(index, "unsettled", None)
                     else:
                         finish(index, "launch_failed" if index == refused else status, code)
-            if outcome == "complete":
-                leftover = containment.remaining(owned)
-                if leftover:
-                    containment.terminate(owned)
-            settled = _settle(containment, owned)
+            settled = _settle(containment, launched)
             if sampler is not None:
                 sampler.sample()
             accounting = containment.accounting()
         finally:
-            containment.close(owned)
+            containment.close(launched, settled)
     state = {"kind": containment.kind, "settled": settled, "leftover_processes": leftover}
     return records, outcome, state, accounting
 
@@ -1332,8 +1512,6 @@ PROCESS_FIELDS: dict[str, tuple[type, ...]] = {
 RESULT_FIELDS: dict[str, tuple[type, ...]] = {
     "outcome": (str,),
     "phases": (list,),
-    "skip_reason": _OPTIONAL_STR,
-    "xfail_reason": _OPTIONAL_STR,
     "duration_s": _NUMBER,
 }
 INPUTS_FIELDS: dict[str, tuple[type, ...]] = {
@@ -1452,32 +1630,27 @@ def collection_differences(
 
 
 PHASE_OUTCOMES = ("passed", "failed", "skipped")
-# Which reasons a test with each accepted outcome carries: (skip reason, xfail reason).  A skip's report always
-# holds pytest's (path, line, reason) triple; an xfail or xpass always sets ``wasxfail`` and never that triple.
-REASONS_OF_OUTCOME = {
-    "passed": (False, False),
-    "skipped": (True, False),
-    "xfailed": (False, True),
-    "xpassed": (False, True),
-}
 
 
 def phase_problem(phases: object) -> str | None:
     """Why ``phases`` cannot be the reports of one test's pytest run protocol, or None if it can.
 
-    Each record is ``[when, outcome, wasxfail]``.  pytest reports setup, then call only when setup passed, then
-    teardown, each once and in that order (``runtestprotocol``); every outcome is passed, failed or skipped, and
-    ``wasxfail`` marks only a skip (an xfail, in any phase) or a passed call (an xpass).
+    Each record is ``[when, outcome, wasxfail, reason]``.  pytest reports setup, then call only when setup passed,
+    then teardown, each once and in that order (``runtestprotocol``); every outcome is passed, failed or skipped, and
+    ``wasxfail`` marks only a skip (an xfail, in any phase) or a passed call (an xpass).  A phase carries a reason
+    exactly when it is an xfail, an xpass or a skip (``phase_reason``): every skip report holds pytest's
+    ``(path, line, reason)`` triple and every xfail or xpass its ``wasxfail`` text.
     """
     if not isinstance(phases, list):
         return "phases are not a list"
     for item in phases:
         if not (
             isinstance(item, list)
-            and len(item) == 3
+            and len(item) == 4
             and _is(item[0], (str,))
             and _is(item[1], (str,))
             and _is(item[2], (bool,))
+            and _is(item[3], _OPTIONAL_STR)
         ):
             return f"malformed phase record {item!r}"
         if item[1] not in PHASE_OUTCOMES:
@@ -1487,17 +1660,20 @@ def phase_problem(phases: object) -> str | None:
     lifecycle = ["setup", "call", "teardown"] if setup_passed else ["setup", "teardown"]
     if names != lifecycle:
         return f"phases {names} are not the pytest run protocol {lifecycle}"
-    for when, outcome, wasxfail in phases:
+    for when, outcome, wasxfail, reason in phases:
         if wasxfail and not (outcome == "skipped" or (when == "call" and outcome == "passed")):
             return f"phase {when!r} is {outcome} and cannot carry an xfail"
+        if (wasxfail or outcome == "skipped") != (reason is not None):
+            kind = f"{outcome} with an xfail" if wasxfail else outcome
+            return f"phase {when!r} is {kind} {'without its reason' if reason is None else f'with reason {reason!r}'}"
     return None
 
 
 def _result_problems(label: str, results: Mapping[str, object], expected: Sequence[str]) -> list[str]:
     """Every expected node, and no other, has exactly one complete, consistent result with an accepted outcome.
 
-    Every record is validated before it is classified, so a record ``classify`` would read past (an unknown phase,
-    an unknown outcome, a missing or extra phase) never counts.
+    Every record is validated before its outcome is derived, so a record ``local_outcome`` would read past (an unknown
+    phase, an unknown outcome, a missing or extra phase, a missing or stray reason) never counts.
     """
     problems = []
     if set(results) != set(expected):
@@ -1521,16 +1697,11 @@ def _result_problems(label: str, results: Mapping[str, object], expected: Sequen
         if not (math.isfinite(entry["duration_s"]) and entry["duration_s"] >= 0):
             problems.append(f"{label} result {nodeid} has duration {entry['duration_s']!r}")
             continue
-        outcome = classify({when: (state, wasxfail) for when, state, wasxfail in entry["phases"]})
+        outcome = local_outcome({when: (state, wasxfail) for when, state, wasxfail, _ in entry["phases"]})
         if outcome != entry["outcome"]:
             problems.append(f"{label} result {nodeid} claims {entry['outcome']!r} but its phases give {outcome!r}")
         elif outcome not in plan.ACCEPTED_OUTCOMES:
             rejected.append((nodeid, outcome))
-        elif REASONS_OF_OUTCOME[outcome] != (entry["skip_reason"] is not None, entry["xfail_reason"] is not None):
-            problems.append(
-                f"{label} result {nodeid} is {outcome} with skip reason {entry['skip_reason']!r} and xfail reason "
-                f"{entry['xfail_reason']!r}"
-            )
     if rejected:
         problems.append(f"{label}: {len(rejected)} tests did not pass, e.g. {rejected[0][0]} -> {rejected[0][1]}")
     return problems
@@ -1625,6 +1796,13 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
     if not shape:
         if containment["kind"] not in CONTAINMENT_KINDS:
             problems.append(f"receipt containment {containment['kind']!r} is not a supported containment")
+        elif containment["kind"] != host_containment_kind():
+            # A run is verified on the host that ran it (its tested inputs are re-read there), so only the containment
+            # this host uses can be true.
+            problems.append(
+                f"receipt containment {containment['kind']!r} is not the containment of this host "
+                f"({host_containment_kind() or 'none'})"
+            )
         if containment["settled"] is not True:
             problems.append("an owned process was still alive, or could not be told dead, when the run ended")
         if containment["leftover_processes"] != 0:
@@ -1639,6 +1817,8 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
         input_problems.append(
             f"the run is not bound to its tested inputs: {receipt['inputs_error'] or 'no binding recorded'}"
         )
+    elif receipt["inputs_error"] is not None:
+        input_problems.append(f"the receipt records a binding error beside both bindings: {receipt['inputs_error']}")
     else:
         input_problems += _inputs_problems("receipt inputs_before", before)
         input_problems += _inputs_problems("receipt inputs_after", after)
@@ -1687,6 +1867,8 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
             process_problems.append(f"{name}: status {entry['status']}, process exit {entry['returncode']}")
         if entry["contained"] is not True:
             process_problems.append(f"{name}: no containment evidence ({entry['error'] or 'contained is not true'})")
+        elif entry["error"] is not None:
+            process_problems.append(f"{name}: contained and exited, yet records an error: {entry['error']}")
         if entry["pid"] is None or entry["pid"] <= 0:
             process_problems.append(f"{name}: no valid process id ({entry['pid']!r})")
         elif pids[entry["pid"]] > 1:
@@ -1782,6 +1964,7 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
     covered: set[str] = set()
     sizes = []
     tally: Counter = Counter()
+    teardowns: Counter = Counter()
     for index, trace in traces.items():
         name = worker_name(index)
         problems, inner = collection_differences(f"{name} collection", trace["collection"], expected)
@@ -1802,16 +1985,32 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
         suite_problems += _result_problems(name, trace["results"], trace["selected"])
         sizes.append(len(trace["selected"]))
         tally.update(entry.get("outcome") for entry in trace["results"].values() if isinstance(entry, dict))
+        teardowns.update(teardown_reports(trace["results"]))
     if not suite_problems and covered != set(expected):
         suite_problems.append(f"the workers ran {len(covered & set(expected))} of {len(expected)} collected tests")
     sections["suite"] = suite_problems
     summary.update(
-        {"selected_per_worker": sizes, "outcomes": dict(sorted(tally.items())), "inner_order_variance": sorted(varied)}
+        {
+            "selected_per_worker": sizes,
+            "outcomes": dict(sorted(tally.items())),
+            "teardown_reports": dict(sorted(teardowns.items())),
+            "inner_order_variance": sorted(varied),
+        }
     )
     summary["timing"] = _timing(receipt)
     summary["resources"] = receipt["resources"]
     summary["containment"] = receipt["containment"]
     return _verdict(sections, summary)
+
+
+def teardown_reports(results: Mapping[str, object]) -> Counter:
+    """How many valid results report a skip or an xfail from their teardown, which pytest counts besides the outcome."""
+    found: Counter = Counter()
+    for entry in results.values():
+        phases = entry.get("phases") if isinstance(entry, dict) else None
+        if phase_problem(phases) is None and phases[-1][1] == "skipped":
+            found["xfailed" if phases[-1][2] else "skipped"] += 1
+    return found
 
 
 def _timing(receipt: Mapping[str, object]) -> dict[str, object]:
@@ -1858,6 +2057,8 @@ def _serial_binding_problems(trace: Mapping[str, object], receipt: Mapping[str, 
     start, end = trace["inputs_start"], trace["inputs_end"]
     if start is None or end is None:
         return [f"serial: not bound to its tested inputs: {trace['inputs_error'] or 'no binding recorded'}"]
+    if trace["inputs_error"] is not None:
+        return [f"serial: the trace records a binding error beside both bindings: {trace['inputs_error']}"]
     problems = [
         f"serial: {problem}"
         for problem in _inputs_problems("inputs_start", start) + _inputs_problems("inputs_end", end)
@@ -1939,14 +2140,25 @@ def _compare_serial(serial_trace: Path, run_root: Path, inputs_of: InputsOf) -> 
     neutralised = 0
     for nodeid in trace["collection"]:
         left, right = trace["results"][nodeid], sharded[nodeid]
-        for key in ("outcome", "skip_reason", "xfail_reason"):
-            if key == "outcome":
-                same = left[key] == right[key]
-            else:
-                same = neutral(left[key], serial_basetemp) == neutral(right[key], sharded_basetemp[nodeid])
-                neutralised += same and left[key] != right[key]
-            if not same:
-                differences.append({"nodeid": nodeid, "field": key, "serial": left[key], "sharded": right[key]})
+        # The outcome, every phase report as pytest gave it (a teardown skip or xfail included) and each phase's reason.
+        fields: list[tuple[str, object, object, bool]] = [
+            ("outcome", left["outcome"], right["outcome"], left["outcome"] == right["outcome"]),
+        ]
+        reports = [[when, state, wasxfail] for when, state, wasxfail, _ in left["phases"]]
+        other = [[when, state, wasxfail] for when, state, wasxfail, _ in right["phases"]]
+        fields.append(("phases", reports, other, reports == other))
+        reasons = {when: reason for when, _, _, reason in left["phases"]}
+        others = {when: reason for when, _, _, reason in right["phases"]}
+        for when in ("setup", "call", "teardown"):
+            mine, theirs = reasons.get(when), others.get(when)
+            same = neutral(mine, serial_basetemp) == neutral(theirs, sharded_basetemp[nodeid])
+            neutralised += same and mine != theirs
+            fields.append((f"{when} reason", mine, theirs, same))
+        differences += [
+            {"nodeid": nodeid, "field": field, "serial": mine, "sharded": theirs}
+            for field, mine, theirs, same in fields
+            if not same
+        ]
     sections["nodes"] = [
         f"{d['nodeid']}: {d['field']} serial {d['serial']!r} != sharded {d['sharded']!r}" for d in differences
     ]
@@ -1954,6 +2166,7 @@ def _compare_serial(serial_trace: Path, run_root: Path, inputs_of: InputsOf) -> 
         {
             "serial_outcomes": dict(sorted(Counter(r["outcome"] for r in trace["results"].values()).items())),
             "sharded_outcomes": dict(sorted(Counter(sharded[n]["outcome"] for n in trace["collection"]).items())),
+            "serial_teardown_reports": dict(sorted(teardown_reports(trace["results"]).items())),
             "nodes_compared": len(trace["collection"]),
             "reasons_equal_up_to_own_basetemp": neutralised,
             "serial_inner_order_variance": varied,
@@ -1991,7 +2204,8 @@ def _owned_reference(text: str, start: int, end: int, spelling: str, windows: bo
     The match must start a path (not continue a longer one on its left) and end the root's last name: at the end of
     the text, at a separator (``\\\\`` in a ``repr``), at a character no file name can contain, or at the quote that
     closes a quote opened right before it.  Anything else (a sibling ``<root>2``, an embedded ``x<root>``, a
-    ``<root>.old``) is ordinary text and still has to be equal.
+    ``<root>.old``) is ordinary text and still has to be equal.  A path that continues the root and may climb out of
+    it (``_climbs``) is no reference to it either.
     """
     before = text[start - 1] if start else ""
     if before and (before.isalnum() or before in _PATH_BEFORE):
@@ -2000,12 +2214,48 @@ def _owned_reference(text: str, start: int, end: int, spelling: str, windows: bo
         return True
     after = text[end]
     if after == "/" or (before in _QUOTES and after == before):
-        return True
+        bounded = True
+    elif spelling == "repr":
+        bounded = text.startswith("\\\\", end)
+    elif windows:
+        bounded = after == "\\" or after in _WINDOWS_FORBIDDEN or ord(after) < 32
+    else:
+        bounded = after == "\0"
+    return bounded and not _climbs(text[end:], spelling, windows)
+
+
+# A path part that may name a parent directory: ``..`` with anything after it, or, as Windows reads names, only dots
+# and spaces with at least two dots (``. .``, ``...``).
+_PARENT_PART = re.compile(r" *\.\..*", re.DOTALL)
+_WINDOWS_DOTS = re.compile(r"[ .]*\.[ .]*\.[ .]*")
+
+
+def _climbs(rest: str, spelling: str, windows: bool) -> bool:
+    """Whether the path that may continue a root in the text ``rest`` could leave that root.
+
+    Nothing is read from the file system.  The continuation is taken as far as a path could reach, never shorter: on
+    Windows up to the first character no path may hold after its drive (``<>:"|?*`` or a control character; a ``'``
+    may belong to a name), on POSIX to the end of the text or a NUL.  It is split at
+    every separator (``\\`` and ``/`` on Windows, ``\\\\`` and ``/`` in a ``repr``, ``/`` on POSIX), and it climbs when
+    any part may name a parent (``_PARENT_PART``, ``_WINDOWS_DOTS``): the same ``..`` reaches another target under
+    another root, lexically or through a link, so such a reason is compared as the text it is.
+    """
+    stop = len(rest)
+    for position, character in enumerate(rest):
+        if (windows and (character in _WINDOWS_FORBIDDEN or ord(character) < 32)) or character == "\0":
+            stop = position
+            break
+    path = rest[:stop]
     if spelling == "repr":
-        return text.startswith("\\\\", end)
-    if windows:
-        return after == "\\" or after in _WINDOWS_FORBIDDEN or ord(after) < 32
-    return after == "\0"
+        parts = re.split(r"\\\\|/", path)
+    elif windows:
+        parts = re.split(r"[\\/]", path)
+    else:
+        parts = path.split("/")
+    return any(
+        _PARENT_PART.fullmatch(part) is not None or (windows and _WINDOWS_DOTS.fullmatch(part) is not None)
+        for part in parts
+    )
 
 
 def neutral(

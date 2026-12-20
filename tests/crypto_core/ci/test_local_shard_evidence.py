@@ -36,7 +36,9 @@ TREE = "1" * 40
 OTHER_TREE = "2" * 40
 CONTENT = "a" * 64
 OTHER_CONTENT = "b" * 64
-KIND = "windows-job-object" if os.name == "nt" else "posix-session"
+KIND = local.host_containment_kind()
+OTHER_KIND = "linux-session-subreaper" if os.name == "nt" else "windows-job-object"
+linux_only = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="the child subreaper is Linux-only")
 
 
 def inputs(started_at: float, *, tree: str = TREE, content: str = CONTENT) -> dict:
@@ -64,27 +66,38 @@ SKIP_NODE = "tests/crypto_core/test_c.py::test_skip"
 XFAIL_NODE = "tests/crypto_core/test_c.py::test_xfail"
 XPASS_NODE = "tests/crypto_core/test_c.py::test_xpass"
 SYNTHETIC_OUTCOMES = {SKIP_NODE: "skipped", XFAIL_NODE: "xfailed", XPASS_NODE: "xpassed"}
+# Phase records [when, outcome, wasxfail, reason]; REASON stands for the reason the record of that outcome carries.
+REASON = "<reason>"
 PHASES = {
-    "passed": [["setup", "passed", False], ["call", "passed", False], ["teardown", "passed", False]],
-    "skipped": [["setup", "skipped", False], ["teardown", "passed", False]],
-    "xfailed": [["setup", "passed", False], ["call", "skipped", True], ["teardown", "passed", False]],
-    "xpassed": [["setup", "passed", False], ["call", "passed", True], ["teardown", "passed", False]],
-    "failed": [["setup", "passed", False], ["call", "failed", False], ["teardown", "passed", False]],
+    "passed": [["setup", "passed", False, None], ["call", "passed", False, None], ["teardown", "passed", False, None]],
+    "skipped": [["setup", "skipped", False, REASON], ["teardown", "passed", False, None]],
+    "xfailed": [
+        ["setup", "passed", False, None],
+        ["call", "skipped", True, REASON],
+        ["teardown", "passed", False, None],
+    ],
+    "xpassed": [
+        ["setup", "passed", False, None],
+        ["call", "passed", True, REASON],
+        ["teardown", "passed", False, None],
+    ],
+    "failed": [["setup", "passed", False, None], ["call", "failed", False, None], ["teardown", "passed", False, None]],
 }
 
 
-def result(outcome: str, *, skip_reason: str | None = None, xfail_reason: str | None = None) -> dict:
-    if outcome == "skipped" and skip_reason is None:
-        skip_reason = "Skipped: synthetic"
-    if outcome in ("xfailed", "xpassed") and xfail_reason is None:
-        xfail_reason = "synthetic"
-    return {
-        "outcome": outcome,
-        "phases": copy.deepcopy(PHASES[outcome]),
-        "skip_reason": skip_reason,
-        "xfail_reason": xfail_reason,
-        "duration_s": 0.01,
-    }
+def result(outcome: str, *, skip_reason: str = "Skipped: synthetic", xfail_reason: str = "synthetic") -> dict:
+    reason = skip_reason if outcome == "skipped" else xfail_reason
+    phases = [
+        [when, state, wasxfail, reason if note == REASON else note] for when, state, wasxfail, note in PHASES[outcome]
+    ]
+    return {"outcome": outcome, "phases": phases, "duration_s": 0.01}
+
+
+def with_teardown(entry: dict, outcome: str, wasxfail: bool, reason: str | None) -> dict:
+    """``entry`` whose teardown reported ``outcome`` (pytest lets a teardown skip or xfail, besides the outcome)."""
+    changed = copy.deepcopy(entry)
+    changed["phases"][-1] = ["teardown", outcome, wasxfail, reason]
+    return changed
 
 
 def environment() -> dict[str, str | None]:
@@ -315,6 +328,9 @@ BROKEN_RUNS: dict[str, Callable[[SyntheticRun], None]] = {
     "selected-test-never-ran": lambda run: run.traces[2]["executed"].pop(),
     "selected-test-without-result": lambda run: run.traces[2]["results"].pop(run.traces[2]["selected"][-1]),
     "failed-test": lambda run: run.traces[1]["results"].update({run.traces[1]["selected"][0]: result("failed")}),
+    "failed-call-under-a-teardown-skip": lambda run: run.traces[1]["results"].update(
+        {run.traces[1]["selected"][0]: with_teardown(result("failed"), "skipped", False, "Skipped: later")}
+    ),
     "outcome-claim-contradicts-phases": forged_outcome,
     "incomplete-phases": incomplete,
     "result-for-a-test-of-another-share": lambda run: run.traces[1]["results"].update(
@@ -342,6 +358,7 @@ BROKEN_RUNS: dict[str, Callable[[SyntheticRun], None]] = {
     "an-ignored-input-appeared-during-the-run": lambda run: run.receipt["inputs_after"].update({"ignored_inputs": 1}),
     "inputs-not-bound": lambda run: run.receipt.update({"inputs_before": None, "inputs_error": "git is missing"}),
     "inputs-not-bound-after-the-run": lambda run: run.receipt.update({"inputs_after": None}),
+    "binding-error-beside-both-bindings": lambda run: run.receipt.update({"inputs_error": "git failed after the run"}),
     "inputs-binding-not-a-digest": lambda run: [
         run.receipt[key].update({"sha256": "not-a-digest"}) for key in ("inputs_before", "inputs_after")
     ],
@@ -405,13 +422,13 @@ MALFORMED_NODE_EVIDENCE: dict[str, tuple[str, Callable[[dict, str], object], str
     "invalid-call-outcome": ("passed", lambda r, n: r[n]["phases"][1].__setitem__(1, "bogus"), "outcome 'bogus'"),
     "unexpected-failed-phase": (
         "passed",
-        lambda r, n: r[n]["phases"].append(["rerun", "failed", False]),
+        lambda r, n: r[n]["phases"].append(["rerun", "failed", False, None]),
         "not the pytest run protocol",
     ),
     "unknown-phase-for-call": ("passed", lambda r, n: r[n]["phases"][1].__setitem__(0, "body"), "run protocol"),
     "duplicated-teardown": (
         "passed",
-        lambda r, n: r[n]["phases"].append(["teardown", "passed", False]),
+        lambda r, n: r[n]["phases"].append(["teardown", "passed", False, None]),
         "not the pytest run protocol",
     ),
     "phases-out-of-order": ("passed", lambda r, n: r[n]["phases"].reverse(), "not the pytest run protocol"),
@@ -419,22 +436,38 @@ MALFORMED_NODE_EVIDENCE: dict[str, tuple[str, Callable[[dict, str], object], str
     "missing-call-after-a-passed-setup": ("passed", lambda r, n: r[n]["phases"].pop(1), "run protocol"),
     "call-after-a-skipped-setup": (
         "skipped",
-        lambda r, n: r[n]["phases"].insert(1, ["call", "passed", False]),
+        lambda r, n: r[n]["phases"].insert(1, ["call", "passed", False, None]),
         "not the pytest run protocol",
     ),
     "no-phases": ("passed", lambda r, n: r[n].update({"phases": []}), "not the pytest run protocol"),
     "phases-not-a-list": ("passed", lambda r, n: r[n].update({"phases": {"setup": "passed"}}), "wrong type"),
     "malformed-phase-record": ("passed", lambda r, n: r[n]["phases"][0].append("extra"), "malformed phase record"),
+    "phase-record-without-its-reason-slot": ("passed", lambda r, n: r[n]["phases"][0].pop(), "malformed phase record"),
     "numeric-xfail-flag": ("passed", lambda r, n: r[n]["phases"][0].__setitem__(2, 0), "malformed phase record"),
+    "numeric-reason": ("skipped", lambda r, n: r[n]["phases"][0].__setitem__(3, 7), "malformed phase record"),
     "xfail-flag-on-a-passed-setup": ("passed", lambda r, n: r[n]["phases"][0].__setitem__(2, True), "an xfail"),
     "xfail-flag-on-a-failed-call": ("xfailed", lambda r, n: r[n]["phases"][1].__setitem__(1, "failed"), "an xfail"),
-    "skip-without-its-reason": ("skipped", lambda r, n: r[n].update({"skip_reason": None}), "is skipped with"),
-    "skip-with-an-xfail-reason": ("skipped", lambda r, n: r[n].update({"xfail_reason": "forged"}), "is skipped with"),
-    "pass-with-a-skip-reason": ("passed", lambda r, n: r[n].update({"skip_reason": "Skipped: x"}), "is passed with"),
-    "xfail-without-its-reason": ("xfailed", lambda r, n: r[n].update({"xfail_reason": None}), "is xfailed with"),
-    "xpass-with-a-skip-reason": ("xpassed", lambda r, n: r[n].update({"skip_reason": "Skipped: x"}), "is xpassed"),
+    "xfail-flag-on-a-passed-teardown": ("passed", lambda r, n: r[n]["phases"][2].__setitem__(2, True), "an xfail"),
+    "skip-without-its-reason": ("skipped", lambda r, n: r[n]["phases"][0].__setitem__(3, None), "without its reason"),
+    "xfail-without-its-reason": ("xfailed", lambda r, n: r[n]["phases"][1].__setitem__(3, None), "without its reason"),
+    "xpass-without-its-reason": ("xpassed", lambda r, n: r[n]["phases"][1].__setitem__(3, None), "without its reason"),
+    "teardown-skip-without-its-reason": (
+        "passed",
+        lambda r, n: r[n]["phases"].__setitem__(2, ["teardown", "skipped", False, None]),
+        "without its reason",
+    ),
+    "pass-with-a-reason": ("passed", lambda r, n: r[n]["phases"][1].__setitem__(3, "Skipped: x"), "with reason"),
+    "passed-setup-with-a-reason": ("xfailed", lambda r, n: r[n]["phases"][0].__setitem__(3, "x"), "with reason"),
+    "failed-call-masked-by-a-teardown-skip": (
+        "passed",
+        lambda r, n: r[n]["phases"].__setitem__(
+            slice(1, None), [["call", "failed", False, None], ["teardown", "skipped", False, "Skipped: later"]]
+        ),
+        "phases give 'failed'",
+    ),
     "negative-duration": ("passed", lambda r, n: r[n].update({"duration_s": -1.0}), "has duration -1.0"),
     "extra-field-in-a-result": ("passed", lambda r, n: r[n].update({"retried": True}), "fields differ"),
+    "result-with-a-whole-test-reason": ("passed", lambda r, n: r[n].update({"skip_reason": None}), "fields differ"),
 }
 
 
@@ -459,43 +492,48 @@ def test_malformed_node_evidence_fails_verify_and_the_serial_side_of_compare(
     assert any(named in problem for problem in equivalence["sections"]["serial"]), equivalence["violations"]
 
 
-# Records pytest really produces for accepted outcomes, beyond the plain ones of the synthetic run.
+SETUP_PASSED = ["setup", "passed", False, None]
+CALL_PASSED = ["call", "passed", False, None]
+TEARDOWN_PASSED = ["teardown", "passed", False, None]
+# Records pytest really produces for accepted outcomes (each one is also produced by a real run in
+# test_teardown_skips_and_xfails_of_a_real_run_pass_and_compare_phase_by_phase), beyond the plain ones of the
+# synthetic run: (outcome, phases).
 VALID_LIFECYCLES = {
-    "skip-inside-the-test": (
-        "skipped",
-        [["setup", "passed", False], ["call", "skipped", False], ["teardown", "passed", False]],
-        "Skipped: inside",
-        None,
+    "skip-inside-the-test": ("skipped", [SETUP_PASSED, ["call", "skipped", False, "Skipped: inside"], TEARDOWN_PASSED]),
+    "xfail-not-run": ("xfailed", [["setup", "skipped", True, "[NOTRUN] x"], TEARDOWN_PASSED]),
+    "xfail-raised-in-setup": ("xfailed", [["setup", "skipped", True, "x"], TEARDOWN_PASSED]),
+    "xpass": ("xpassed", [SETUP_PASSED, ["call", "passed", True, "x"], TEARDOWN_PASSED]),
+    "skip-in-the-teardown-of-a-pass": (
+        "passed",
+        [SETUP_PASSED, CALL_PASSED, ["teardown", "skipped", False, "Skipped: t"]],
     ),
-    "xfail-not-run": ("xfailed", [["setup", "skipped", True], ["teardown", "passed", False]], None, "[NOTRUN] x"),
-    "xfail-raised-in-setup": ("xfailed", [["setup", "skipped", True], ["teardown", "passed", False]], None, "x"),
-    "xpass": (
+    "xfail-in-the-teardown-of-a-pass": ("passed", [SETUP_PASSED, CALL_PASSED, ["teardown", "skipped", True, "t"]]),
+    "skip-in-call-and-teardown": (
+        "skipped",
+        [SETUP_PASSED, ["call", "skipped", False, "Skipped: c"], ["teardown", "skipped", False, "Skipped: t"]],
+    ),
+    "skip-in-setup-and-teardown": (
+        "skipped",
+        [["setup", "skipped", False, "Skipped: s"], ["teardown", "skipped", False, "Skipped: t"]],
+    ),
+    "xpass-of-an-xfail-test-whose-teardown-raises": (
         "xpassed",
-        [["setup", "passed", False], ["call", "passed", True], ["teardown", "passed", False]],
-        None,
-        "x",
+        [SETUP_PASSED, ["call", "passed", True, "x"], ["teardown", "skipped", True, "x"]],
     ),
 }
 
 
-@pytest.mark.parametrize(
-    ("outcome", "phases", "skip_reason", "xfail_reason"), VALID_LIFECYCLES.values(), ids=list(VALID_LIFECYCLES)
-)
-def test_every_record_pytest_produces_for_an_accepted_outcome_stays_valid(
-    tmp_path: Path, outcome: str, phases: list, skip_reason: str | None, xfail_reason: str | None
-):
+@pytest.mark.parametrize(("outcome", "phases"), VALID_LIFECYCLES.values(), ids=list(VALID_LIFECYCLES))
+def test_every_record_pytest_produces_for_an_accepted_outcome_stays_valid(tmp_path: Path, outcome: str, phases: list):
     run = SyntheticRun(tmp_path)
     index, nodeid = node_of(run, "passed")
-    run.traces[index]["results"][nodeid] = {
-        "outcome": outcome,
-        "phases": phases,
-        "skip_reason": skip_reason,
-        "xfail_reason": xfail_reason,
-        "duration_s": 0.0,
-    }
+    run.traces[index]["results"][nodeid] = {"outcome": outcome, "phases": phases, "duration_s": 0.0}
     verdict = verify(run)
     assert verdict["decision"] == "PASS", verdict["violations"]
     assert local.phase_problem(phases) is None
+    teardown = phases[-1]
+    expected = {} if teardown[1] == "passed" else {"xfailed" if teardown[2] else "skipped": 1}
+    assert verdict["summary"]["teardown_reports"] == expected
 
 
 # (change to a valid run's containment evidence, what the verifier must name)
@@ -525,6 +563,22 @@ INCOMPLETE_CONTAINMENT: dict[str, tuple[Callable[[SyntheticRun], object], str]] 
     "containment-of-an-unknown-kind": (
         lambda run: run.receipt["containment"].update({"kind": "synthetic"}),
         "not a supported containment",
+    ),
+    "containment-of-the-other-host": (
+        lambda run: run.receipt["containment"].update({"kind": OTHER_KIND}),
+        "not the containment of this host",
+    ),
+    "evidence-labelled-with-the-retired-posix-session": (
+        lambda run: run.receipt["containment"].update({"kind": "posix-session"}),
+        "not a supported containment",
+    ),
+    "contained-successful-process-with-an-error": (
+        lambda run: run.process("w01").update({"error": "containment: simulated"}),
+        "yet records an error",
+    ),
+    "contained-collection-with-an-error": (
+        lambda run: run.process("collect").update({"error": "still alive after termination"}),
+        "yet records an error",
     ),
     "an-owned-process-left-alive": (lambda run: run.receipt["containment"].update({"settled": False}), "still alive"),
     "descendants-outlived-their-parent": (
@@ -592,6 +646,7 @@ def test_a_complete_run_passes_and_reports_its_shape(tmp_path: Path):
     assert summary["collected"] == 12 and summary["files"] == 4 and summary["shards"] == 2
     assert summary["selected_per_worker"] == [6, 6]
     assert summary["outcomes"] == {"passed": 9, "skipped": 1, "xfailed": 1, "xpassed": 1}
+    assert summary["teardown_reports"] == {}
     assert summary["inner_order_variance"] == []
     assert summary["timing"]["slowest_worker"] in ("w01", "w02")
 
@@ -603,6 +658,22 @@ def test_a_stale_run_fails_once_the_tested_inputs_moved_on(tmp_path: Path, tree:
     verdict = verify(SyntheticRun(tmp_path), tree=tree, content=content)
     assert verdict["decision"] == "FAIL"
     assert any("stale" in problem for problem in verdict["sections"]["bytes"])
+
+
+def test_a_binding_error_beside_two_bindings_fails_verify_and_compare(tmp_path: Path):
+    run = SyntheticRun(tmp_path / "sharded")
+    run.receipt["inputs_error"] = "git failed after the run"
+    verdict = verify(run)
+    assert verdict["decision"] == "FAIL"
+    assert verdict["sections"]["bytes"] == [
+        "the receipt records a binding error beside both bindings: git failed after the run"
+    ]
+    (tmp_path / "serial").mkdir()
+    equivalence = compare(
+        tmp_path / "serial", SyntheticRun(tmp_path / "serial"), lambda trace: trace.update({"inputs_error": "x"})
+    )
+    assert equivalence["sections"]["sharded_run"] == []
+    assert equivalence["sections"]["serial"] == ["serial: the trace records a binding error beside both bindings: x"]
 
 
 def test_a_run_whose_inputs_cannot_be_bound_now_fails(tmp_path: Path):
@@ -667,19 +738,37 @@ def set_result(run: SyntheticRun, nodeid: str, entry: dict) -> None:
             trace["results"][nodeid] = entry
 
 
+PASSED_NODE = "tests/crypto_core/test_a.py::test_one"
+
+
 @pytest.mark.parametrize(
     ("nodeid", "sharded", "fields"),
     [
         (
-            "tests/crypto_core/test_a.py::test_one",
+            PASSED_NODE,
             result("skipped", skip_reason="Skipped: order effect"),
-            ["outcome", "skip_reason"],
+            ["outcome", "phases", "setup reason"],
         ),
-        (SKIP_NODE, result("skipped", skip_reason="Skipped: another reason"), ["skip_reason"]),
-        (XFAIL_NODE, result("xpassed"), ["outcome"]),
-        (XPASS_NODE, result("xpassed", xfail_reason="another reason"), ["xfail_reason"]),
+        (SKIP_NODE, result("skipped", skip_reason="Skipped: another reason"), ["setup reason"]),
+        (XFAIL_NODE, result("xpassed"), ["outcome", "phases"]),
+        (XPASS_NODE, result("xpassed", xfail_reason="another reason"), ["call reason"]),
+        (PASSED_NODE, with_teardown(result("passed"), "skipped", False, "Skipped: t"), ["phases", "teardown reason"]),
+        (PASSED_NODE, with_teardown(result("passed"), "skipped", True, "t"), ["phases", "teardown reason"]),
+        (
+            SKIP_NODE,
+            with_teardown(result("skipped"), "skipped", False, "Skipped: t"),
+            ["phases", "teardown reason"],
+        ),
     ],
-    ids=["pass-became-skip", "skip-reason-changed", "xfail-became-xpass", "xfail-reason-changed"],
+    ids=[
+        "pass-became-skip",
+        "skip-reason-changed",
+        "xfail-became-xpass",
+        "xfail-reason-changed",
+        "teardown-skip-appeared-under-the-same-outcome",
+        "teardown-xfail-appeared-under-the-same-outcome",
+        "teardown-skip-appeared-after-a-setup-skip",
+    ],
 )
 def test_any_node_level_difference_is_not_equivalent(tmp_path: Path, nodeid: str, sharded: dict, fields: list[str]):
     run = SyntheticRun(tmp_path)
@@ -744,6 +833,27 @@ REASON_CASES: dict[str, tuple[Callable[[str], str], Callable[[str], str], bool]]
     ),
     "literal-placeholder-on-both-sides": (lambda own: "under '<basetemp>'", lambda own: "under '<basetemp>'", True),
     "unrelated-text-differs": (lambda own: f"{quoted(own)}: one", lambda own: f"{quoted(own)}: two", False),
+    # The serial and the worker roots have different parents, so the same climbing suffix reaches different targets.
+    "same-climbing-suffix-quoted": (
+        lambda own: f"under {quoted(os.path.join(own, '..', '..', 'x.py'))}",
+        lambda own: f"under {quoted(os.path.join(own, '..', '..', 'x.py'))}",
+        False,
+    ),
+    "same-climbing-suffix-plain": (
+        lambda own: f"no link at {os.path.join(own, 'a', '..', '..', 'x.py')} now",
+        lambda own: f"no link at {os.path.join(own, 'a', '..', '..', 'x.py')} now",
+        False,
+    ),
+    "same-climbing-suffix-with-forward-slashes": (
+        lambda own: f"no link at {own}/../x.py now",
+        lambda own: f"no link at {own}/../x.py now",
+        False,
+    ),
+    "own-children-with-dotted-names": (
+        lambda own: f"under {quoted(os.path.join(own, '.cache', 'x..y.py'))}",
+        lambda own: f"under {quoted(os.path.join(own, '.cache', 'x..y.py'))}",
+        True,
+    ),
 }
 
 
@@ -758,7 +868,7 @@ def test_reasons_are_equal_only_up_to_genuine_references_to_each_runs_own_basete
     equivalence = compare(
         tmp_path, run, lambda trace: trace["results"].update({nodeid: with_reason(nodeid, serial(serial_own))})
     )
-    field = "skip_reason" if nodeid == SKIP_NODE else "xfail_reason"
+    field = "setup reason" if nodeid == SKIP_NODE else "call reason"
     if equivalent:
         assert equivalence["violations"] == []
         assert equivalence["decision"] == "EQUIVALENT"
@@ -779,7 +889,7 @@ def test_a_reason_quoting_another_runs_basetemp_still_differs(tmp_path: Path):
         ),
     )
     assert equivalence["decision"] == "NOT_EQUIVALENT"
-    assert [(d["nodeid"], d["field"]) for d in equivalence["differences"]] == [(SKIP_NODE, "skip_reason")]
+    assert [(d["nodeid"], d["field"]) for d in equivalence["differences"]] == [(SKIP_NODE, "setup reason")]
 
 
 def test_equal_reasons_up_to_the_own_basetemp_are_counted(tmp_path: Path):
@@ -828,6 +938,23 @@ def test_basetemp_forms_cover_the_given_resolved_and_repr_spellings(tmp_path: Pa
         ("\\\\?\\C:\\tmp\\bt\\x", ("\\\\?\\C:\\tmp\\bt\\x",)),
         ("'C:\\\\tmp\\\\bt\\'x'", ("'C:\\\\tmp\\\\bt\\'x'",)),
         ("<basetemp>\\x", ("<basetemp>\\x",)),
+        # a continuation that may climb out of the root is never a reference to it
+        ("C:\\tmp\\bt\\..\\x", ("C:\\tmp\\bt\\..\\x",)),
+        ("C:\\tmp\\bt\\a\\..\\..\\x", ("C:\\tmp\\bt\\a\\..\\..\\x",)),
+        ("C:\\tmp\\bt/../x", ("C:\\tmp\\bt/../x",)),
+        ("C:\\tmp\\bt\\a/..\\..\\x", ("C:\\tmp\\bt\\a/..\\..\\x",)),
+        ("'C:\\\\tmp\\\\bt\\\\..\\\\x'", ("'C:\\\\tmp\\\\bt\\\\..\\\\x'",)),
+        ("'C:\\\\tmp\\\\bt/../x'", ("'C:\\\\tmp\\\\bt/../x'",)),
+        ("C:\\tmp\\bt\\ ..\\x", ("C:\\tmp\\bt\\ ..\\x",)),
+        ("C:\\tmp\\bt\\. .\\x", ("C:\\tmp\\bt\\. .\\x",)),
+        ("C:\\tmp\\bt\\...\\x", ("C:\\tmp\\bt\\...\\x",)),
+        ("C:\\tmp\\bt\\x\\.. and more", ("C:\\tmp\\bt\\x\\.. and more",)),
+        # ... while a path that cannot reach past a character no path holds, or only names children, still is one
+        ("'C:\\tmp\\bt\\x' or '..\\y'", ("'", OWN, "\\x' or '..\\y'")),
+        ("C:\\tmp\\bt\\x: see ..\\y", (OWN, "\\x: see ..\\y")),
+        ('"C:\\tmp\\bt\\x" and "..\\y"', ('"', OWN, '\\x" and "..\\y"')),
+        ("C:\\tmp\\bt\\.cache\\x..y", (OWN, "\\.cache\\x..y")),
+        ("'C:\\\\tmp\\\\bt\\\\.\\\\x'", ("'", OWN_REPR, "\\\\.\\\\x'")),
     ],
 )
 def test_on_windows_only_genuine_references_to_the_own_root_become_tokens(reason: str, pieces: tuple):
@@ -844,6 +971,14 @@ def test_on_windows_only_genuine_references_to_the_own_root_become_tokens(reason
         ("/runs/bt2/x", ("/runs/bt2/x",)),
         ("/srv/runs/bt/x", ("/srv/runs/bt/x",)),
         ("/runs/bt:x", ("/runs/bt:x",)),
+        # on POSIX a path reaches to the end of the text: any part that may name a parent there keeps it text
+        ("/runs/bt/../x", ("/runs/bt/../x",)),
+        ("/runs/bt/a/../../x", ("/runs/bt/a/../../x",)),
+        ("'/runs/bt/x' -> '/runs/bt/../y'", ("'/runs/bt/x' -> '/runs/bt/../y'",)),
+        ("/runs/bt/x /..", ("/runs/bt/x /..",)),
+        ("/runs/bt/x: see /..foo", ("/runs/bt/x: see /..foo",)),
+        ("under /runs/bt/.cache/x..y", ("under ", OWN, "/.cache/x..y")),
+        ("'/runs/bt/x' -> 'a..b'", ("'", OWN, "/x' -> 'a..b'")),
     ],
 )
 def test_on_posix_only_genuine_references_to_the_own_root_become_tokens(reason: str, pieces: tuple):
@@ -874,6 +1009,7 @@ SERIAL_BREAKAGES: dict[str, Callable[[dict], None]] = {
         {"inputs_start": None, "inputs_error": "unsupported index state"}
     ),
     "serial-inputs-not-bound-at-the-end": lambda trace: trace.update({"inputs_end": None}),
+    "serial-binding-error-beside-both-bindings": lambda trace: trace.update({"inputs_error": "git failed at the end"}),
     "serial-inputs-binding-malformed": lambda trace: trace["inputs_start"].update({"tree": "x"}),
     "serial-inputs-read-outside-the-run": lambda trace: trace["inputs_end"].update(
         {"started_at": trace["finished_at"]}
@@ -1086,10 +1222,23 @@ def test_the_serial_observer_changes_no_outcome_and_traces_every_test(tmp_path: 
         assert {nodeid: entry["outcome"] for nodeid, entry in trace["results"].items()} == {
             nodeid: expected_outcome(nodeid) for nodeid in trace["collection"]
         }
-        skip = trace["results"]["tests/crypto_core/test_c_outcomes.py::test_skipped"]
-        assert skip["skip_reason"] == "Skipped: fixture skip"
-        assert trace["results"]["tests/crypto_core/test_c_outcomes.py::test_xfailed"]["xfail_reason"] == "fixture xfail"
-        assert trace["results"]["tests/crypto_core/test_c_outcomes.py::test_xpassed"]["xfail_reason"] == "fixture xpass"
+        results = trace["results"]
+        assert results["tests/crypto_core/test_c_outcomes.py::test_skipped"]["phases"] == [
+            ["setup", "skipped", False, "Skipped: fixture skip"],
+            ["teardown", "passed", False, None],
+        ]
+        assert results["tests/crypto_core/test_c_outcomes.py::test_xfailed"]["phases"][1] == [
+            "call",
+            "skipped",
+            True,
+            "fixture xfail",
+        ]
+        assert results["tests/crypto_core/test_c_outcomes.py::test_xpassed"]["phases"][1] == [
+            "call",
+            "passed",
+            True,
+            "fixture xpass",
+        ]
 
 
 def test_the_serial_observer_output_matches_the_plain_run(tmp_path: Path):
@@ -1329,6 +1478,268 @@ def serial_and_sharded(root: Path, out: Path) -> tuple[Path, Path]:
     return report, run_root
 
 
+def ignore_text_like_the_repository(root: Path) -> None:
+    """Ignore every ``*.txt`` file, as the real repository does (its ``.gitignore`` starts with ``*.txt``)."""
+    (root / ".gitignore").write_bytes((root / ".gitignore").read_bytes() + b"*.txt\n")
+    git(root, "add", "-A")
+    git(root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "-m", "txt")
+
+
+# Ignored files that change what a run imports or collects, or how pytest collects, as (path, bytes) to add.
+IGNORED_INPUTS = {
+    "doctest-under-the-suite": [(f"{plan.SUITE_DIR}/test_doc.txt", b">>> 1 + 1\n2\n")],
+    "doctest-whose-name-differs-in-case": [(f"{plan.SUITE_DIR}/runtime/TEST_Upper.TXT", b">>> 1\n1\n")],
+    "pytest-toml-beside-the-tests": [(f"{plan.SUITE_DIR}/runtime/pytest.toml", b"[pytest]\n")],
+    "hidden-pytest-toml": [("logs/.pytest.toml", b"[pytest]\n")],
+    "upper-case-pytest-ini": [(f"{plan.SUITE_DIR}/runtime/PYTEST.INI", b"[pytest]\n")],
+    "virtual-environment-marker": [(f"{plan.SUITE_DIR}/runtime/pyvenv.cfg", b"home = x\n")],
+    "conda-environment-marker": [(f"{plan.SUITE_DIR}/runtime/conda-meta/history", b"x\n")],
+    "plugin-entry-points": [("logs/plugin-1.0.dist-info/entry_points.txt", b"[pytest11]\nx = x\n")],
+    "egg-metadata": [("logs/plugin.egg-info/PKG-INFO", b"Name: plugin\n")],
+    "upper-case-module": [(f"{plan.SUITE_DIR}/runtime/TEST_SHOUT.PY", b"def test_shout():\n    pass\n")],
+    "module-inside-a-nested-virtual-environment": [
+        ("logs/env/pyvenv.cfg", b"home = x\n"),
+        ("logs/env/helpers/module.py", b"VALUE = 1\n"),
+    ],
+}
+# Ignored files that are none: run outputs, text that is no doctest pytest collects, the checkout's own .venv.
+NO_INPUTS = [
+    ("logs/telemetry.jsonl", b"{}\n"),
+    ("logs/test_report.txt", b">>> 1\n1\n"),
+    (f"{plan.SUITE_DIR}/runtime/notes.txt", b">>> 1\n1\n"),
+    (f"{plan.SUITE_DIR}/runtime/__pycache__/test_x.cpython-312.pyc", b"\0"),
+    (".venv/Lib/module.py", b"VALUE = 1\n"),
+]
+
+
+@pytest.mark.parametrize("files", IGNORED_INPUTS.values(), ids=list(IGNORED_INPUTS))
+def test_every_ignored_import_collection_and_configuration_input_is_bound(tmp_path: Path, files: list):
+    root = make_project(tmp_path / "project")
+    ignore_runtime_like_the_repository(root)
+    ignore_text_like_the_repository(root)
+    for relative, data in NO_INPUTS:
+        (root / relative).parent.mkdir(parents=True, exist_ok=True)
+        (root / relative).write_bytes(data)
+    clean = local.tested_inputs(root, tmp_path)
+    assert clean["ignored_inputs"] == 0
+    for relative, data in files:
+        (root / relative).parent.mkdir(parents=True, exist_ok=True)
+        (root / relative).write_bytes(data)
+        assert git(root, "check-ignore", relative) == relative
+    added = local.tested_inputs(root, tmp_path)
+    assert added["ignored_inputs"] == len(files) and added["tree"] == clean["tree"]
+    assert added["sha256"] != clean["sha256"]
+    relative, data = files[-1]
+    (root / relative).write_bytes(data + b"\n")
+    changed = local.tested_inputs(root, tmp_path)
+    assert changed["ignored_inputs"] == len(files) and changed["sha256"] not in (clean["sha256"], added["sha256"])
+    for relative, _ in files:
+        (root / relative).unlink()
+    assert local.input_identity(local.tested_inputs(root, tmp_path)) == local.input_identity(clean)
+
+
+def test_an_ignored_doctest_pytest_collects_is_bound_through_capture_verify_and_compare(
+    tmp_path: Path, local_environment
+):
+    root = make_project(tmp_path / "project")
+    ignore_text_like_the_repository(root)
+    relative = f"{plan.SUITE_DIR}/test_doc.txt"
+    doctest = root / relative
+    original = b">>> 1 + 1\n2\n"
+    doctest.write_bytes(original)
+    assert git(root, "check-ignore", relative) == relative and git(root, "status", "--porcelain") == ""
+    node = f"{relative}::test_doc.txt"
+    assert node in collected(root), "pytest collects the ignored doctest"
+    out = tmp_path / "out"
+    out.mkdir()
+    report, run_root = serial_and_sharded(root, out)
+    assert read_json(report)["results"][node]["outcome"] == "passed"
+    assert read_json(report)["inputs_start"]["ignored_inputs"] == 1
+    assert read_json(run_root / local.RECEIPT_FILE)["inputs_before"]["ignored_inputs"] == 1
+    another = root / plan.SUITE_DIR / "test_more.txt"
+    changes = {
+        "changed-bytes-under-the-same-node-id": (
+            lambda: doctest.write_bytes(b">>> 1 + 2\n3\n"),
+            lambda: doctest.write_bytes(original),
+        ),
+        "removed": (doctest.unlink, lambda: doctest.write_bytes(original)),
+        "another-ignored-doctest-added": (lambda: another.write_bytes(b">>> 2 + 2\n4\n"), another.unlink),
+    }
+    for name, (change, undo) in changes.items():
+        change()
+        assert git(root, "status", "--porcelain") == "", name
+        verdict = local.verify_run(run_root)
+        assert verdict["decision"] == "FAIL", name
+        assert any("stale" in problem for problem in verdict["sections"]["bytes"]), (name, verdict["violations"])
+        equivalence = local.compare_serial(report, run_root)
+        assert equivalence["decision"] == "NOT_EQUIVALENT", name
+        assert any("stale" in problem for problem in equivalence["sections"]["sharded_run"]), name
+        undo()
+        assert local.compare_serial(report, run_root)["decision"] == "EQUIVALENT", name
+    # A sharded run of the changed doctest, whose node id is the same, is no equivalent of the serial trace.
+    doctest.write_bytes(b">>> 1 + 2\n3\n")
+    assert node in collected(root)
+    sink = Lines()
+    assert local.run_sharded(root, 2, out / "changed", "run_2", 10, sink) == 0, "".join(sink.lines)
+    assert local.verify_run(out / "changed")["decision"] == "PASS"
+    equivalence = local.compare_serial(report, out / "changed")
+    assert equivalence["decision"] == "NOT_EQUIVALENT"
+    assert any("the sharded run tested" in problem for problem in equivalence["sections"]["serial"])
+
+
+# Real teardown reports: every one exits 0, and the outcome stays that of setup and call.
+TEARDOWN_TESTS = """\
+import pytest
+
+
+@pytest.fixture
+def skip_at_teardown():
+    yield
+    pytest.skip("teardown skip")
+
+
+@pytest.fixture
+def xfail_at_teardown():
+    yield
+    pytest.xfail("teardown xfail")
+
+
+@pytest.fixture
+def raise_at_teardown():
+    yield
+    raise RuntimeError("teardown raised")
+
+
+@pytest.fixture
+def skip_at_setup():
+    pytest.skip("setup skip")
+
+
+def test_teardown_skip(skip_at_teardown):
+    pass
+
+
+def test_teardown_xfail(xfail_at_teardown):
+    pass
+
+
+def test_call_and_teardown_skip(skip_at_teardown):
+    pytest.skip("call skip")
+
+
+def test_setup_and_teardown_skip(skip_at_teardown, skip_at_setup):
+    pass
+
+
+@pytest.mark.xfail(reason="marked", strict=False)
+def test_xfail_marked_with_a_raising_teardown(raise_at_teardown):
+    pass
+"""
+TEARDOWN_RESULTS = {
+    "test_teardown_skip": (
+        "passed",
+        [
+            ["setup", "passed", False, None],
+            ["call", "passed", False, None],
+            ["teardown", "skipped", False, "Skipped: teardown skip"],
+        ],
+    ),
+    "test_teardown_xfail": (
+        "passed",
+        [
+            ["setup", "passed", False, None],
+            ["call", "passed", False, None],
+            ["teardown", "skipped", True, "teardown xfail"],
+        ],
+    ),
+    "test_call_and_teardown_skip": (
+        "skipped",
+        [
+            ["setup", "passed", False, None],
+            ["call", "skipped", False, "Skipped: call skip"],
+            ["teardown", "skipped", False, "Skipped: teardown skip"],
+        ],
+    ),
+    "test_setup_and_teardown_skip": (
+        "skipped",
+        [["setup", "skipped", False, "Skipped: setup skip"], ["teardown", "skipped", False, "Skipped: teardown skip"]],
+    ),
+    "test_xfail_marked_with_a_raising_teardown": (
+        "xpassed",
+        [["setup", "passed", False, None], ["call", "passed", True, "marked"], ["teardown", "skipped", True, "marked"]],
+    ),
+}
+
+
+def add_test_file(root: Path, name: str, text: str) -> None:
+    (root / plan.SUITE_DIR / name).write_bytes(text.encode("utf-8"))
+    git(root, "add", "-A")
+    git(root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "-m", name)
+
+
+def test_teardown_skips_and_xfails_of_a_real_run_pass_and_compare_phase_by_phase(tmp_path: Path, local_environment):
+    root = make_project(tmp_path / "project")
+    add_test_file(root, "test_e_teardown.py", TEARDOWN_TESTS)
+    out = tmp_path / "out"
+    out.mkdir()
+    report, run_root = serial_and_sharded(root, out)
+    trace = read_json(report)
+    assert trace["exitstatus"] == 0
+    found = {
+        nodeid.split("::")[1]: (entry["outcome"], entry["phases"])
+        for nodeid, entry in trace["results"].items()
+        if "test_e_teardown" in nodeid
+    }
+    assert found == TEARDOWN_RESULTS
+    for outcome, phases in TEARDOWN_RESULTS.values():
+        assert (
+            local.phase_problem(phases) is None
+            and local.local_outcome({when: (state, wasxfail) for when, state, wasxfail, _ in phases}) == outcome
+        )
+    verdict = local.verify_run(run_root)
+    assert verdict["summary"]["teardown_reports"] == {"skipped": 3, "xfailed": 2}
+    equivalence = local.compare_serial(report, run_root)
+    assert equivalence["summary"]["serial_teardown_reports"] == {"skipped": 3, "xfailed": 2}
+
+
+@pytest.mark.parametrize(
+    ("text", "outcome", "phases"),
+    [
+        (
+            "import pytest\n\n\n@pytest.fixture\ndef broken():\n    yield\n    raise RuntimeError('teardown')\n\n\n"
+            "def test_it(broken):\n    pass\n",
+            "error",
+            [["setup", "passed", False], ["call", "passed", False], ["teardown", "failed", False]],
+        ),
+        (
+            "import pytest\n\n\n@pytest.fixture\ndef skip_later():\n    yield\n    pytest.skip('later')\n\n\n"
+            "def test_it(skip_later):\n    raise AssertionError('call failed')\n",
+            "failed",
+            [["setup", "passed", False], ["call", "failed", False], ["teardown", "skipped", False]],
+        ),
+    ],
+    ids=["teardown-error", "failing-call-under-a-teardown-skip"],
+)
+def test_a_teardown_error_or_a_failing_call_under_a_teardown_skip_is_never_accepted(
+    tmp_path: Path, local_environment, text: str, outcome: str, phases: list
+):
+    root = make_project(tmp_path / "project")
+    add_test_file(root, "test_0_first.py", text)  # collected first, so -x stops right after it
+    out = tmp_path / "out"
+    out.mkdir()
+    report, code = serial_run(root, out, child_environment())
+    assert code == 1
+    node = f"{plan.SUITE_DIR}/test_0_first.py::test_it"
+    entry = read_json(report)["results"][node]
+    assert entry["outcome"] == outcome and [phase[:3] for phase in entry["phases"]] == phases
+    assert local._result_problems("serial", {node: entry}, [node]) == [
+        f"serial: 1 tests did not pass, e.g. {node} -> {outcome}"
+    ]
+    sink = Lines()
+    assert local.run_sharded(root, 2, out / "sharded", "run_1", 10, sink) == 1
+    assert local.verify_run(out / "sharded")["decision"] == "FAIL"
+
+
 def test_tested_inputs_bind_raw_bytes_and_ignored_inputs_but_not_run_outputs(tmp_path: Path):
     root = make_project(tmp_path / "project")
     ignore_runtime_like_the_repository(root)
@@ -1522,27 +1933,54 @@ def assert_heartbeat_stopped(heartbeat: Path, *, started: bool = True) -> None:
     assert (heartbeat.stat().st_size if heartbeat.is_file() else 0) == size, "owned work outlived the supervised run"
 
 
+# An unrelated process: it beats until its stop file appears, or for two minutes at most.
+SENTINEL = """
+import os, sys, time
+deadline = time.monotonic() + 120
+while not os.path.exists(sys.argv[2]) and time.monotonic() < deadline:
+    with open(sys.argv[1], "a") as handle:
+        handle.write(".")
+    time.sleep(0.05)
+"""
+# Starts the sentinel in a session of its own and exits at once, so the sentinel is no child of the test process.
+LAUNCHER = """
+import subprocess, sys
+subprocess.Popen([sys.executable, "-c", sys.argv[1], sys.argv[2], sys.argv[3]], start_new_session=True)
+"""
+
+
+def quiet(heartbeat: Path) -> bool:
+    size = heartbeat.stat().st_size if heartbeat.is_file() else 0
+    time.sleep(0.5)
+    return (heartbeat.stat().st_size if heartbeat.is_file() else 0) == size
+
+
 @pytest.fixture
 def sentinel(tmp_path: Path):
-    """An unrelated process started outside every supervised run; no termination may touch it."""
-    heartbeat = tmp_path / "sentinel_heartbeat"
-    process = subprocess.Popen(  # noqa: S603 - this interpreter running a fixed heartbeat loop, no shell
-        [sys.executable, "-c", HEARTBEAT, str(heartbeat)], env=child_environment()
+    """An unrelated process started outside every supervised run; no termination may touch it.
+
+    It is no child of the test process: a Linux supervisor refuses to run beside a living child it did not start
+    (test_on_linux_a_supervisor_beside_a_living_child_it_did_not_start_starts_nothing).
+    """
+    heartbeat, stop = tmp_path / "sentinel_heartbeat", tmp_path / "sentinel_stop"
+    subprocess.run(  # noqa: S603 - this interpreter running a fixed launcher, no shell
+        [sys.executable, "-c", LAUNCHER, SENTINEL, str(heartbeat), str(stop)],
+        env=child_environment(PYTHONWARNINGS=None),  # the launcher exits while the sentinel runs: that is the point
+        timeout=60,
+        check=True,
     )
     try:
         wait_for(lambda: beating(heartbeat), "the sentinel beats")
-        yield process, heartbeat
+        yield heartbeat
     finally:
-        process.kill()
-        process.wait(timeout=60)
+        stop.touch()
+        wait_for(lambda: quiet(heartbeat), "the sentinel stops")
 
 
-def assert_sentinel_alive(sentinel: tuple[subprocess.Popen, Path]) -> None:
-    process, heartbeat = sentinel
-    assert process.poll() is None, "an unrelated process was terminated"
-    size = heartbeat.stat().st_size
+def assert_sentinel_alive(sentinel: Path) -> None:
+    size = sentinel.stat().st_size
     time.sleep(0.5)
-    assert heartbeat.stat().st_size > size, "an unrelated process stopped running"
+    assert sentinel.stat().st_size > size, "an unrelated process stopped running"
 
 
 def test_a_successful_run_settles_with_every_process_contained(tmp_path: Path, sentinel):
@@ -1630,7 +2068,7 @@ def test_a_launch_failure_aborts_the_processes_already_started(tmp_path: Path, s
 def test_a_process_that_cannot_be_owned_never_runs_its_workload_and_stops_the_run(
     tmp_path: Path, monkeypatch, sentinel
 ):
-    containment_type = local._JobContainment if os.name == "nt" else local._SessionContainment
+    containment_type = local._JobContainment if os.name == "nt" else local._SubreaperContainment
     original = containment_type.adopt
     calls: list[int] = []
 
@@ -1681,6 +2119,169 @@ def test_descendants_left_by_a_parent_that_exits_early_are_counted_and_settled(t
     assert containment["leftover_processes"] >= 1 and containment["settled"] is True
     assert_heartbeat_stopped(heartbeat)
     assert_sentinel_alive(sentinel)
+
+
+class Later:
+    """A ``should_cancel`` that answers yes once ``ready`` has held for ``seconds``."""
+
+    def __init__(self, ready: Callable[[], bool], seconds: float) -> None:
+        self.ready, self.seconds, self.since = ready, seconds, None
+
+    def __call__(self) -> bool:
+        if self.since is None:
+            if self.ready():
+                self.since = time.monotonic()
+            return False
+        return time.monotonic() - self.since >= self.seconds
+
+
+def test_a_cancellation_after_an_early_exit_ends_what_the_exited_process_left_and_the_active_worker(
+    tmp_path: Path, sentinel
+):
+    left, active = tmp_path / "left", tmp_path / "active"
+    specs = [spawn_spec(tmp_path, left, "exit"), python_spec(tmp_path, "active", HEARTBEAT, str(active))]
+    # the spawner exits one second after its grandchild starts: cancel well after that, with both still beating
+    cancel = Later(lambda: beating(left) and beating(active), 3.0)
+    records, outcome, containment, _ = local.supervise(specs, 60.0, should_cancel=cancel)
+    assert outcome == "cancelled" and containment["settled"] is True
+    assert [(record.status, record.returncode) for record in records][0] == ("exited", 0)
+    assert records[1].status == "cancelled"
+    assert_heartbeat_stopped(left)
+    assert_heartbeat_stopped(active)
+    assert_sentinel_alive(sentinel)
+
+
+# A child that starts its own session (ignored on Windows, where the job holds it anyway), then sleeps or exits.
+ESCAPE = """
+import subprocess, sys, time
+subprocess.Popen([sys.executable, "-c", sys.argv[1], sys.argv[2]], start_new_session=True)
+time.sleep(1.0)
+if sys.argv[3] == "sleep":
+    time.sleep(60)
+"""
+
+
+@pytest.mark.parametrize("then", ["exit", "sleep"])
+def test_descendants_in_sessions_of_their_own_are_contained(tmp_path: Path, sentinel, then: str):
+    heartbeat = tmp_path / "heartbeat"
+    spec = local.ProcessSpec(
+        "escaper",
+        [sys.executable, "-c", ESCAPE, HEARTBEAT, str(heartbeat), then],
+        tmp_path,
+        child_environment(PYTHONWARNINGS=None),
+        tmp_path / "escaper.log",
+    )
+    cancel = (lambda: beating(heartbeat)) if then == "sleep" else None
+    records, outcome, containment, _ = local.supervise([spec], 60.0, should_cancel=cancel)
+    if then == "exit":
+        assert outcome == "complete" and records[0].status == "exited" and records[0].returncode == 0
+        assert containment["leftover_processes"] >= 1
+    else:
+        assert outcome == "cancelled" and records[0].status == "cancelled"
+    assert containment["settled"] is True
+    assert_heartbeat_stopped(heartbeat)
+    assert_sentinel_alive(sentinel)
+
+
+# A worker that is itself a supervisor, as the suite's own supervision tests are inside a sharded run.
+NESTED = """
+import os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from scripts.crypto_core import local_shard_evidence as local
+work = Path(sys.argv[2])
+spec = local.ProcessSpec("inner", [sys.executable, "-c", sys.argv[3], sys.argv[4]], work, dict(os.environ), work / "inner.log")
+records, outcome, containment, _ = local.supervise([spec], 120.0)
+"""
+
+
+def test_a_nested_supervisor_and_the_sessions_it_starts_are_contained(tmp_path: Path, sentinel):
+    heartbeat = tmp_path / "heartbeat"
+    spec = local.ProcessSpec(
+        "nested",
+        [sys.executable, "-c", NESTED, str(REPO_ROOT), str(tmp_path), HEARTBEAT, str(heartbeat)],
+        tmp_path,
+        child_environment(),
+        tmp_path / "nested.log",
+    )
+    records, outcome, containment, _ = local.supervise([spec], 60.0, should_cancel=lambda: beating(heartbeat))
+    assert outcome == "cancelled" and records[0].status == "cancelled" and containment["settled"] is True
+    assert_heartbeat_stopped(heartbeat)
+    assert_sentinel_alive(sentinel)
+
+
+def test_a_ctrl_c_cancels_the_run_and_cannot_cut_its_cleanup_short(tmp_path: Path, monkeypatch, sentinel):
+    heartbeat = tmp_path / "heartbeat"
+    containment_type = local._JobContainment if os.name == "nt" else local._SubreaperContainment
+    original = containment_type.terminate
+    interrupted: list[int] = []
+
+    def terminate(self, popens):
+        if not interrupted:
+            interrupted.append(1)
+            signal.raise_signal(signal.SIGINT)  # a second Ctrl+C, in the middle of the cleanup
+        original(self, popens)
+
+    monkeypatch.setattr(containment_type, "terminate", terminate)
+    pressed: list[int] = []
+
+    def ctrl_c_once_running() -> bool:
+        if beating(heartbeat) and not pressed:
+            pressed.append(1)
+            signal.raise_signal(signal.SIGINT)
+        return False
+
+    previous = signal.getsignal(signal.SIGINT)
+    records, outcome, containment, _ = local.supervise(
+        [spawn_spec(tmp_path, heartbeat, "sleep")], 60.0, should_cancel=ctrl_c_once_running
+    )
+    assert outcome == "cancelled" and records[0].status == "cancelled" and containment["settled"] is True
+    assert pressed and interrupted
+    assert signal.getsignal(signal.SIGINT) is previous, "the supervisor restores the SIGINT disposition"
+    assert_heartbeat_stopped(heartbeat)
+    assert_sentinel_alive(sentinel)
+
+
+@linux_only
+def test_on_linux_a_supervisor_beside_a_living_child_it_did_not_start_starts_nothing(tmp_path: Path):
+    child = subprocess.Popen([sys.executable, "-c", SLEEP], env=child_environment())  # noqa: S603 - fixed sleeper
+    marker = tmp_path / "ran"
+    try:
+        records, outcome, containment, _ = local.supervise(
+            [python_spec(tmp_path, "a", f"open({str(marker)!r}, 'w').close()")], 60.0
+        )
+    finally:
+        child.kill()
+        child.wait(timeout=60)
+    assert outcome == "launch_failed"
+    assert containment == {"kind": "none", "settled": True, "leftover_processes": None}
+    assert records[0].status == "launch_failed" and records[0].pid is None
+    assert "living children it did not start" in records[0].error
+    time.sleep(0.5)
+    assert not marker.exists()
+
+
+@linux_only
+@pytest.mark.parametrize("case", ["sigchld-ignored", "not-linux"])
+def test_on_linux_a_supervisor_that_could_not_tell_its_descendants_starts_nothing(
+    tmp_path: Path, monkeypatch, case: str
+):
+    marker = tmp_path / "ran"
+    specs = [python_spec(tmp_path, "a", f"open({str(marker)!r}, 'w').close()")]
+    if case == "not-linux":
+        monkeypatch.setattr(local.sys, "platform", "darwin")
+        records, outcome, containment, _ = local.supervise(specs, 60.0)
+    else:
+        previous = signal.signal(signal.SIGCHLD, signal.SIG_IGN)
+        try:
+            records, outcome, containment, _ = local.supervise(specs, 60.0)
+        finally:
+            signal.signal(signal.SIGCHLD, previous)
+    assert outcome == "launch_failed" and containment["kind"] == "none"
+    assert records[0].pid is None and records[0].error.startswith("containment: ")
+    assert ("SIGCHLD" if case == "sigchld-ignored" else "no child subreaper on darwin") in records[0].error
+    time.sleep(0.5)
+    assert not marker.exists()
 
 
 # A supervisor in a process of its own, so a SIGTERM can reach it as it would reach the real orchestrator.
