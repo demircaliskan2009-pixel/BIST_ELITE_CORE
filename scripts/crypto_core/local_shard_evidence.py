@@ -8,8 +8,8 @@
   passive observer (``--local-observe``).  The observer deselects nothing and changes no outcome, warning or exit
   status.  At session end it writes a trace of the collection, the execution order, every phase report, each skip
   and xfail reason and the exit status, bound to the tested inputs at session start and end (``tested_inputs``: the
-  git tree of the working state, untracked files included, and the ignored files Python could import or pytest could
-  collect), the interpreter, its installed distributions, the environment and the invocation.
+  git tree of the working state, untracked files included, and what a run reads although git does not show it), the
+  interpreter, its installed distributions, the environment and the invocation.
 * Sharded (``-Shards N``): ``run`` starts, in isolated per-run and per-worker directories, one plugin-free
   ``--collect-only`` of the whole suite and N workers that each run the serial invocation plus ``--local-shard=K/N``
   (the whole-file share of ``ci_shard_plan.assign_files``).  It owns every process before that process runs,
@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import errno
 import hashlib
 import importlib.metadata
 import json
@@ -30,6 +31,7 @@ import math
 import os
 import platform
 import re
+import shlex
 import shutil
 import signal
 import site
@@ -41,7 +43,7 @@ import threading
 import time
 import uuid
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import IO
@@ -50,8 +52,8 @@ import pytest
 
 from scripts.crypto_core import ci_shard_plan as plan
 
-TRACE_SCHEMA = "crypto_core.local.pytest_trace.v2"
-RECEIPT_SCHEMA = "crypto_core.local.sharded_run.v1"
+TRACE_SCHEMA = "crypto_core.local.pytest_trace.v3"
+RECEIPT_SCHEMA = "crypto_core.local.sharded_run.v2"
 VERDICT_SCHEMA = "crypto_core.local.sharded_verdict.v1"
 EQUIVALENCE_SCHEMA = "crypto_core.local.serial_sharded_equivalence.v1"
 PLUGIN_MODULE = "scripts.crypto_core.local_shard_evidence"
@@ -97,18 +99,19 @@ LOCAL_ENVIRONMENT = {
     "PYTHONWARNINGS": "error",
 }
 
-# Ignored files that are still inputs of a run (``_is_ignored_input``), matched without regard to case, as Windows
-# imports and collects them:
-# * what Python could import: modules, a sourceless ``.pyc`` outside ``__pycache__`` included, and package metadata
-#   (any file in a ``*.dist-info`` or ``*.egg-info`` directory), where ``importlib.metadata`` and pytest's plugin
-#   autoloading look;
-# * what pytest could collect under the suite directory: test modules, and doctest text files matching its default
-#   ``--doctest-glob`` of ``test*.txt``;
-# * what decides how pytest collects: every configuration file name it looks for, and the markers that make it skip a
-#   directory as a virtual environment (``pyvenv.cfg``, ``conda-meta/history``).
+# What a run reads although git does not show it (``_hidden_inputs``), matched without regard to case, as Windows
+# imports and collects it:
+# * under the suite directory, every file but Python's bytecode caches: what pytest collects there is open to its
+#   configuration (``--doctest-glob``, ``norecursedirs``, any conftest collector), so no list of names is complete;
+# * elsewhere in the checkout, what Python could import: modules, a sourceless ``.pyc`` outside ``__pycache__``
+#   included, and package metadata (any file in a ``*.dist-info`` or ``*.egg-info`` directory), where
+#   ``importlib.metadata`` and pytest's plugin autoloading look; and what decides how pytest collects: every
+#   configuration file name it looks for and the markers of a virtual environment (``pyvenv.cfg``,
+#   ``conda-meta/history``);
+# * wherever they lie, the files pytest's configuration names (``_configured_inputs``).
 # Other ignored files are data the suite writes, such as logs and telemetry, and stay outside the binding.
-IGNORED_INPUT_SUFFIXES = (".py", ".pyw", ".pyc", ".pyo", ".pyd", ".so", ".pth")
-IGNORED_INPUT_NAMES = (
+IMPORTABLE_SUFFIXES = (".py", ".pyw", ".pyc", ".pyo", ".pyd", ".so", ".pth")
+CONFIGURATION_NAMES = (
     "pytest.toml",
     ".pytest.toml",
     "pytest.ini",
@@ -118,11 +121,9 @@ IGNORED_INPUT_NAMES = (
     "setup.cfg",
     "pyvenv.cfg",
 )
-_DOCTEST_FILE = re.compile(r"test.*\.txt", re.IGNORECASE | re.DOTALL)
 _METADATA_DIRECTORIES = (".dist-info", ".egg-info")
-# Never walked for ignored inputs: git's own directory, the bytecode caches every run rewrites and the checkout's
-# virtual environment, whose packages are bound as installed distributions.  None of them is an importable package
-# name or a directory pytest collects.
+# Never searched outside the suite directory: git's own directory, the bytecode caches every run rewrites and the
+# checkout's virtual environment, whose packages are bound as installed distributions.
 UNWALKED_DIRECTORIES = (".git", "__pycache__", ".venv")
 # Make git look at every file itself: no filesystem monitor, untracked cache or stat shortcut may stand in for it.
 _GIT_CONFIG = ("-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c", "core.ignoreStat=false")
@@ -132,7 +133,7 @@ _SHARD_SPEC = re.compile(r"([1-9])/([1-9])")
 _SHARD_COUNT = re.compile(f"[{MIN_SHARDS}-{MAX_SHARDS}]")
 _TREE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
-_COLLECTED = re.compile(r"(\d+) tests? collected in \d+(?:\.\d+)?s(?: \([^)]*\))?")
+_COLLECTED = re.compile(r"(\d+) tests? collected in (\d+(?:\.\d+)?)s(?: \([^)]*\))?")
 _DUPLICATE = "#duplicate"
 _PLUGIN_NAME = "crypto_core_local_trace"
 
@@ -264,83 +265,178 @@ def working_tree_id(root: Path, scratch: Path) -> str:
     return tree
 
 
-def _is_ignored_input(relative: str) -> bool:
-    """Whether an ignored file at git path ``relative`` is an input of a run (see ``IGNORED_INPUT_SUFFIXES``)."""
-    parts = relative.split("/")
-    if any(part in UNWALKED_DIRECTORIES for part in parts[:-1]):
-        return False
-    lowered = [part.lower() for part in parts]
-    name = lowered[-1]
-    return (
-        name.endswith(IGNORED_INPUT_SUFFIXES)
-        or name in IGNORED_INPUT_NAMES
-        or (lowered[-2:] == ["conda-meta", "history"])
-        or any(part.endswith(_METADATA_DIRECTORIES) for part in lowered)
-        or (relative.lower().startswith(plan.SUITE_DIR.lower() + "/") and _DOCTEST_FILE.fullmatch(name) is not None)
-    )
-
-
 def _is_link(path: str) -> bool:
     return os.path.islink(path) or bool(getattr(os.path, "isjunction", lambda _: False)(path))
 
 
-def _raise(error: OSError) -> None:
-    raise error
+def _canonical(path: str) -> str:
+    return os.path.normcase(os.path.realpath(path))
 
 
-def _ignored_inputs(root: Path, env: Mapping[str, str]) -> list[str]:
-    """Ignored, untracked files that are inputs (``_is_ignored_input``), as git paths.
+def _within(path: str, directory: str) -> bool:
+    return path == directory or path.startswith(os.path.join(directory, ""))
 
-    git lists an ignored directory as one entry; such a directory is walked, except the directories in
-    ``UNWALKED_DIRECTORIES`` and links.  A nested virtual environment is walked like any other directory: its modules
-    stay importable from the checkout.  An unreadable directory is an error, never a gap.
+
+def _in_suite(relative: str) -> bool:
+    return relative.lower().startswith(plan.SUITE_DIR.lower() + "/")
+
+
+def _is_bytecode_cache(relative: str) -> bool:
+    parts = relative.split("/")
+    return parts[-2:-1] == ["__pycache__"] and ".pyc" in parts[-1]
+
+
+def _is_input_name(relative: str) -> bool:
+    """Whether Python could import a file at this path, or pytest read it as configuration (``IMPORTABLE_SUFFIXES``)."""
+    parts = relative.lower().split("/")
+    return (
+        parts[-1].endswith(IMPORTABLE_SUFFIXES)
+        or parts[-1] in CONFIGURATION_NAMES
+        or parts[-2:] == ["conda-meta", "history"]
+        or any(part.endswith(_METADATA_DIRECTORIES) for part in parts)
+    )
+
+
+def _files_below(directory: str, skipped: Collection[str], followed: tuple[str, ...] = ()) -> Iterator[str]:
+    """Every file below ``directory``, reached as pytest and Python reach it, through directory links too.
+
+    Directories named in ``skipped`` are left out.  A link back to a directory the walk came through (``followed``: the
+    places it followed a link from) is a cycle and comes back as an entry of its own, like a broken link.  An
+    unreadable directory is an error, never a gap.
     """
-    found = []
-    for entry in _git_paths(
-        root, ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], env
-    ):
-        if not entry.endswith("/"):
-            if _is_ignored_input(entry):
-                found.append(entry)
-            continue
-        top = entry.rstrip("/")
-        if any(part in UNWALKED_DIRECTORIES for part in top.split("/")):
-            continue
-        if _is_link(str(root / top)):
-            continue
-        for current, directories, files in os.walk(root / top, onerror=_raise):
-            directories[:] = sorted(
-                name
-                for name in directories
-                if name not in UNWALKED_DIRECTORIES and not _is_link(os.path.join(current, name))
-            )
-            relative = Path(current).relative_to(root).as_posix()
-            found.extend(f"{relative}/{name}" for name in sorted(files) if _is_ignored_input(f"{relative}/{name}"))
-    return found
+    with os.scandir(directory) as entries:
+        found = sorted(entries, key=lambda entry: entry.name)
+    for entry in found:
+        through = followed
+        if entry.is_symlink() or getattr(entry, "is_junction", lambda: False)():
+            here, target = _canonical(directory), _canonical(entry.path)
+            through = (*followed, here)
+            below = os.path.isdir(entry.path) and not any(_within(place, target) for place in through)
+        else:
+            below = entry.is_dir(follow_symlinks=False)
+        if not below:
+            yield entry.path
+        elif entry.name not in skipped:
+            yield from _files_below(entry.path, skipped, through)
 
 
-def _content_digest(root: Path, relative: str) -> str:
-    """The digest of the raw bytes of a working file (of its target text for a link), or ``missing``."""
-    path = root / relative
+def _configured_inputs(root: Path) -> Iterator[str]:
+    """Files pytest's configuration names, wherever they lie: the configuration file it uses, the argument files its
+    ``addopts`` read (``@file``, one argument per line, relative to the checkout every run starts in) and the
+    importable files of an import root (``pythonpath``, ``PYTHONPATH``) the checkout does not cover.
+
+    pytest's own reader finds and parses the configuration, as it does for a run of the suite; nothing is imported,
+    collected or run.  A configuration it cannot resolve gives no binding.
+    """
+    try:
+        from _pytest.config.findpaths import determine_setup  # noqa: PLC0415 - private: absent, there is no binding
+
+        _, inipath, settings, _ = determine_setup(
+            inifile=None,
+            override_ini=None,
+            args=[str(root / plan.SUITE_DIR)],
+            rootdir_cmd_arg=None,
+            invocation_dir=root,
+        )
+        words = {}
+        for name in ("addopts", "pythonpath"):
+            value = getattr(settings.get(name), "value", settings.get(name))
+            words[name] = shlex.split(value) if isinstance(value, str) else [str(item) for item in value or ()]
+    except (ImportError, TypeError, ValueError, pytest.UsageError, pytest.fail.Exception) as error:
+        raise RuntimeError(f"pytest's configuration cannot be resolved: {error}") from error
+    if inipath is not None:
+        yield str(inipath)
+    read: set[str] = set()
+    arguments = words["addopts"]
+    while arguments:
+        argument = arguments.pop()
+        path = os.path.normpath(os.path.join(root, argument[1:]))
+        if not argument.startswith("@") or path in read:
+            continue
+        read.add(path)
+        yield path
+        with contextlib.suppress(FileNotFoundError):  # bound as missing: pytest refuses to start without it
+            arguments += Path(path).read_bytes().decode("utf-8", "surrogateescape").splitlines()
+    start = root if inipath is None else inipath.parent
+    entries = [os.path.join(start, word) for word in words["pythonpath"]]
+    entries += [os.path.join(root, word) for word in os.environ.get("PYTHONPATH", "").split(os.pathsep) if word]
+    checkout = _canonical(str(root))
+    for entry in map(os.path.normpath, entries):
+        place = _canonical(entry)
+        inside = os.path.relpath(place, checkout).split(os.sep) if _within(place, checkout) else None
+        if os.path.isfile(entry):
+            yield entry  # an archive Python imports from
+        elif os.path.isdir(entry) and (inside is None or any(part in UNWALKED_DIRECTORIES for part in inside)):
+            for path in _files_below(entry, UNWALKED_DIRECTORIES):
+                if _is_input_name(os.path.relpath(path, entry).replace(os.sep, "/")):
+                    yield path
+
+
+def _hidden_inputs(root: Path, env: Mapping[str, str], listed: Collection[str]) -> dict[str, str]:
+    """What a run reads although git lists none of it (see ``IMPORTABLE_SUFFIXES``), as ``{name: path}``.
+
+    ``listed`` holds the tracked and untracked git paths.  A name is the path relative to the checkout, or the whole
+    path of a file outside it.  git lists an ignored directory, and any link, as one entry: outside the suite
+    directory such an entry is searched for input names, except in ``UNWALKED_DIRECTORIES``.  A nested virtual
+    environment is searched like any other directory: its modules stay importable from the checkout.
+    """
+    base = os.path.join(root, "")
+
+    def name(path: str) -> str:
+        return path[len(base) :].replace(os.sep, "/") if path.startswith(base) else path
+
+    found = {name(path): path for path in _files_below(os.path.join(root, *plan.SUITE_DIR.split("/")), ())}
+    found = {relative: path for relative, path in found.items() if not _is_bytecode_cache(relative)}
+    ignored = _git_paths(root, ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], env)
+    for entry in (*listed, *ignored):
+        relative = entry.rstrip("/")
+        path = os.path.join(root, *relative.split("/"))
+        if _in_suite(relative) or any(part in UNWALKED_DIRECTORIES for part in relative.split("/")):
+            continue
+        if entry.endswith("/") or (_is_link(path) and os.path.isdir(path)):
+            for below in _files_below(path, UNWALKED_DIRECTORIES):
+                if _is_input_name(name(below)):
+                    found[name(below)] = below
+        elif _is_input_name(relative):
+            found[relative] = path
+    for path in _configured_inputs(root):
+        found[name(path)] = path
+    return {relative: path for relative, path in found.items() if relative not in listed}
+
+
+def _content_digest(path: str) -> str:
+    """The digest of the raw bytes of a working file, ``missing``, or for a link its target text and what it reaches."""
     try:
         mode = os.lstat(path).st_mode
     except FileNotFoundError:
         return "missing"
-    if stat.S_ISLNK(mode):
-        return "link:" + hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
+    link = ""
+    if _is_link(path):
+        link = "link:" + hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest() + ":"
+        try:
+            mode = os.stat(path).st_mode
+        except OSError as error:
+            if error.errno not in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP):
+                raise
+            return link + "missing"
+        if stat.S_ISDIR(mode):
+            return link + "directory"  # its files are inputs of their own (``_files_below``)
+    if stat.S_ISDIR(mode):
+        raise RuntimeError(f"unsupported working entry {path!r} (a submodule or a nested repository)")
     if not stat.S_ISREG(mode):
-        raise RuntimeError(f"unsupported working entry {relative!r} (a submodule or special file)")
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+        return link + f"special {stat.S_IFMT(mode)}"  # pytest and Python read only regular files
+    return link + hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def tested_inputs(root: Path, scratch: Path) -> dict[str, object]:
     """What a run of ``root`` tests, kept apart from the git identity of the same state.
 
     ``tree`` is the git tree of the working state (``working_tree_id``).  ``sha256`` digests the raw bytes of every
-    tracked file, every untracked file git would stage and every ignored input (``_ignored_inputs``), path by path, so
-    it binds what pytest actually imports even where git normalises or hides content.  The git state is refused when an
-    index flag can hide a change (assume-unchanged, skip-worktree), an entry is unmerged or ``root`` is not the top of
-    its working tree.  ``started_at``/``finished_at`` bracket the reading.
+    tracked file, every untracked file git would stage and every input git does not show (``_hidden_inputs``, counted
+    in ``ignored_inputs``), path by path, so it binds what pytest actually configures itself with, collects and
+    imports, even where git normalises or hides content.  The git state is refused when an index flag can hide a change
+    (assume-unchanged, skip-worktree), an entry is unmerged or ``root`` is not the top of its working tree.
+    ``started_at``/``finished_at`` bracket the reading.
     """
     started_at = time.time()
     env = _git_environment()
@@ -360,18 +456,19 @@ def tested_inputs(root: Path, scratch: Path) -> dict[str, object]:
             f"unmerged, e.g. {flagged[0]!r}"
         )
     untracked = _git_paths(root, ["ls-files", "-z", "--others", "--exclude-standard"], env)
-    ignored = _ignored_inputs(root, env)
+    hidden = _hidden_inputs(root, env, {*tracked, *untracked})
     tree = working_tree_id(root, scratch)
-    manifest = sorted(
-        f"{kind}\t{relative}\t{_content_digest(root, relative)}"
-        for kind, paths in (("tracked", tracked), ("untracked", untracked), ("ignored", ignored))
-        for relative in paths
-    )
+    named = [
+        *(("tracked", relative, os.path.join(root, relative)) for relative in tracked),
+        *(("untracked", relative, os.path.join(root, relative)) for relative in untracked),
+        *(("hidden", relative, path) for relative, path in hidden.items()),
+    ]
+    manifest = sorted(f"{kind}\0{relative}\0{_content_digest(path)}\0" for kind, relative, path in named)
     return {
         "tree": tree,
-        "sha256": hashlib.sha256("\n".join(manifest).encode("utf-8", "surrogateescape")).hexdigest(),
+        "sha256": hashlib.sha256("".join(manifest).encode("utf-8", "surrogateescape")).hexdigest(),
         "files": len(manifest),
-        "ignored_inputs": len(ignored),
+        "ignored_inputs": len(hidden),
         "started_at": started_at,
         "finished_at": time.time(),
     }
@@ -511,6 +608,15 @@ def pytest_configure(config: pytest.Config) -> None:
     config.pluginmanager.register(LocalTrace.from_config(config), _PLUGIN_NAME)
 
 
+_TRAILER = "crypto_core local shard "
+
+
+def shard_trailer(index: int, count: int, selected: int, collected: int, report: Path) -> str:
+    """The line a shard ends its log with once its trace is written.  It is ASCII whatever the path holds."""
+    path = str(report).encode("ascii", "backslashreplace").decode("ascii")
+    return f"{_TRAILER}{index}/{count}: {selected} of {collected} collected tests selected; trace written to {path}"
+
+
 class LocalTrace:
     """Records the collection, execution order and every phase report; a shard also keeps only its share."""
 
@@ -524,6 +630,7 @@ class LocalTrace:
         self.report = report
         self.root = root
         self.started_at = time.time()
+        self.parent_pid = os.getppid()  # a venv interpreter on Windows is a child of the launcher that was started
         self.invocation: list[str] = []
         self.collection: list[str] = []
         self.selected: list[str] = []
@@ -617,8 +724,7 @@ class LocalTrace:
         if self.mode == "shard" and reporter is not None:
             reporter.write_line("")  # end pytest's last progress line first
             reporter.write_line(
-                f"crypto_core local shard {self.index}/{self.count}: {len(self.selected)} of {len(self.collection)} "
-                f"collected tests selected; trace written to {self.report}"
+                shard_trailer(self.index, self.count, len(self.selected), len(self.collection), self.report)
             )
 
     def _write(self, exitstatus: int) -> None:
@@ -642,6 +748,7 @@ class LocalTrace:
             "distributions": distributions_identity(),
             "environment": environment_snapshot(),
             "pid": os.getpid(),
+            "parent_pid": self.parent_pid,
             "started_at": self.started_at,
             "finished_at": time.time(),
             "inputs_start": self.inputs_start,
@@ -1252,21 +1359,58 @@ def supervise(
 # --- the sharded run ----------------------------------------------------------------------------------------------
 
 
-def _sha256_file(path: Path) -> str | None:
+def _read_evidence(path: Path) -> bytes:
+    """The one read of an evidence file.  Its digest, its checks and every later use come from the bytes it returns."""
+    return path.read_bytes()
+
+
+def _evidence(path: Path) -> bytes | None:
     try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+        return _read_evidence(path)
     except OSError:
         return None
 
 
-def preflight(root: Path, shards: int, run_root: Path, environ: Mapping[str, str]) -> list[str]:
-    """Reasons not to start a sharded run at all."""
+def _digest(data: bytes | None) -> str | None:
+    return None if data is None else hashlib.sha256(data).hexdigest()
+
+
+def host_capacity(directory: Path) -> dict[str, object]:
+    """What the host offers a run whose files go to ``directory``: the figures its admission is decided on."""
+    memory = _memory_status()
+    return {
+        "cpu_count": os.cpu_count() or 1,
+        "total_memory_bytes": memory[1] if memory else None,
+        "free_memory_bytes_at_start": memory[0] if memory else None,
+        "free_disk_bytes_at_start": shutil.disk_usage(directory).free,
+    }
+
+
+def capacity_problems(shards: int, capacity: Mapping[str, object]) -> list[str]:
+    """Why ``shards`` workers must not start on a host of this capacity: asked before a run starts, and again of the
+    capacity its receipt records."""
     problems = []
-    if type(shards) is not int or not MIN_SHARDS <= shards <= MAX_SHARDS:
-        return [f"shards must be a whole number within {MIN_SHARDS}..{MAX_SHARDS}, got {shards!r}"]
-    cpus = os.cpu_count() or 1
+    cpus, disk = capacity["cpu_count"], capacity["free_disk_bytes_at_start"]
+    memory = capacity["free_memory_bytes_at_start"]
+    needed = BASE_FREE_MEMORY_BYTES + shards * FREE_MEMORY_BYTES_PER_WORKER
     if shards > cpus:
         problems.append(f"{shards} shards exceed the {cpus} logical processors of this host")
+    if disk < MIN_FREE_DISK_BYTES:
+        problems.append(f"{disk} bytes free on the run drive, below {MIN_FREE_DISK_BYTES}")
+    if memory is None:
+        problems.append("the available memory of this host cannot be read")
+    elif memory < needed:
+        problems.append(f"{memory} bytes of memory available, below the {needed} that {shards} workers need")
+    return problems
+
+
+def preflight(
+    root: Path, shards: int, run_root: Path, environ: Mapping[str, str]
+) -> tuple[list[str], dict[str, object]]:
+    """``(reasons not to start a sharded run at all, the host capacity they were decided on)``."""
+    if type(shards) is not int or not MIN_SHARDS <= shards <= MAX_SHARDS:
+        return [f"shards must be a whole number within {MIN_SHARDS}..{MAX_SHARDS}, got {shards!r}"], {}
+    problems = []
     for name, required in LOCAL_ENVIRONMENT.items():
         if environ.get(name) != required:
             problems.append(f"environment {name} is {environ.get(name)!r}, the local run requires {required!r}")
@@ -1274,17 +1418,10 @@ def preflight(root: Path, shards: int, run_root: Path, environ: Mapping[str, str
         problems.append(f"{root} has no {plan.SUITE_DIR}")
     if run_root.exists() or run_root.is_symlink():
         problems.append(f"run directory {run_root} already exists")
-    elif not run_root.parent.is_dir():
-        problems.append(f"the parent of the run directory {run_root} does not exist")
-    else:
-        free_disk = shutil.disk_usage(run_root.parent).free
-        if free_disk < MIN_FREE_DISK_BYTES:
-            problems.append(f"{free_disk} bytes free on the run drive, below {MIN_FREE_DISK_BYTES}")
-    memory = _memory_status()
-    needed = BASE_FREE_MEMORY_BYTES + shards * FREE_MEMORY_BYTES_PER_WORKER
-    if memory is not None and memory[0] < needed:
-        problems.append(f"{memory[0]} bytes of memory available, below the {needed} that {shards} workers need")
-    return problems
+    if not run_root.parent.is_dir():
+        return [*problems, f"the parent of the run directory {run_root} does not exist"], {}
+    capacity = host_capacity(run_root.parent)
+    return problems + capacity_problems(shards, capacity), capacity
 
 
 def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_minutes: int, out: IO[str]) -> int:
@@ -1296,7 +1433,7 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
     if type(timeout_minutes) is not int or not 1 <= timeout_minutes <= MAX_TIMEOUT_MINUTES:
         out.write(f"LOCAL_SHARDED_REFUSED: timeout must be within 1..{MAX_TIMEOUT_MINUTES} minutes\n")
         return 2
-    problems = preflight(root, shards, run_root, os.environ)
+    problems, capacity = preflight(root, shards, run_root, os.environ)
     if problems:
         for problem in problems:
             out.write(f"LOCAL_SHARDED_REFUSED: {one_line(problem)}\n")
@@ -1304,7 +1441,6 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
     run_root.mkdir()
     run_root = run_root.resolve()
     started_at = time.time()
-    memory = _memory_status()
     sampler = _Sampler(run_root)
     sampler.sample()
     specs: list[ProcessSpec] = []
@@ -1337,12 +1473,16 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
         inputs_error = inputs_error or error
     finished_at = time.time()
     processes = []
+    runners: dict[str, str] = {}
     for spec, record in zip(specs, records):
         entry = asdict(record)
-        entry["log_sha256"] = _sha256_file(spec.log)
-        report = spec.log.parent / REPORT_FILE
-        entry["report"] = str(report) if spec.name != COLLECT_NAME else None
-        entry["report_sha256"] = _sha256_file(report) if spec.name != COLLECT_NAME else None
+        entry["log_sha256"] = _digest(_evidence(spec.log))
+        entry["report"] = entry["report_sha256"] = None
+        if spec.name != COLLECT_NAME:
+            report = spec.log.parent / REPORT_FILE
+            trace = _evidence(report)
+            entry["report"], entry["report_sha256"] = str(report), _digest(trace)
+            runners[spec.name] = _runner_exit(trace)
         processes.append(entry)
     receipt = {
         "schema": RECEIPT_SCHEMA,
@@ -1362,9 +1502,7 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
         "outcome": outcome,
         "containment": containment,
         "resources": {
-            "cpu_count": os.cpu_count(),
-            "total_memory_bytes": memory[1] if memory else None,
-            "free_memory_bytes_at_start": memory[0] if memory else None,
+            **capacity,
             "min_free_memory_bytes": sampler.min_free_memory,
             "min_free_disk_bytes": sampler.min_free_disk,
             "samples": sampler.samples,
@@ -1385,7 +1523,7 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
         if spec.name == COLLECT_NAME:
             out.write(f"COLLECT_PROCESS_EXIT={entry['returncode']} status={entry['status']}{timing}\n")
         else:
-            runner = _runner_exit(Path(entry["report"]))
+            runner = runners[spec.name]
             label = spec.name[1:]
             out.write(
                 f"SHARD_{label}_PROCESS_EXIT={entry['returncode']} SHARD_{label}_RUNNER_EXIT={runner} "
@@ -1399,13 +1537,13 @@ def run_sharded(root: Path, shards: int, run_root: Path, run_id: str, timeout_mi
     return 0 if passed else 1
 
 
-def _runner_exit(report: Path) -> str:
+def _runner_exit(trace: bytes | None) -> str:
     """The exit status pytest recorded in a worker's trace, or ``MISSING``/``UNREADABLE``."""
-    if not report.is_file():
+    if trace is None:
         return "MISSING"
     try:
-        value = _loads(report.read_bytes().decode("ascii")).get("exitstatus")
-    except (OSError, ValueError, AttributeError):
+        value = _loads(trace.decode("ascii")).get("exitstatus")
+    except (ValueError, AttributeError, RecursionError):
         return "UNREADABLE"
     return str(value) if type(value) is int else "UNREADABLE"
 
@@ -1445,115 +1583,195 @@ def _is(value: object, kinds: tuple[type, ...]) -> bool:
     return isinstance(value, kinds)
 
 
+def _brief(value: object) -> str:
+    text = repr(value)
+    return text if len(text) <= 60 else f"{text[:40]}... ({len(text)} characters)"
+
+
+@dataclass(frozen=True)
+class _Domain:
+    """What one field may hold: its JSON types, for a list the type of its entries, for a number its range.
+
+    A number is compared as it is and never converted, so a huge integer is out of range here instead of an
+    ``OverflowError`` where it would be used.  Every number of the evidence fits 64 bits.
+    """
+
+    kinds: tuple[type, ...]
+    low: float = -(2**63)
+    high: float = 2**63 - 1
+    entries: type | None = None
+
+    def problem(self, value: object) -> str | None:
+        if not _is(value, self.kinds):
+            return "has the wrong type"
+        if self.entries is not None and not all(_is(entry, (self.entries,)) for entry in value):
+            return "has an entry of the wrong type"
+        if _is(value, _NUMBER) and not self.low <= value <= self.high:
+            return f"is {_brief(value)}, outside {self.low}..{self.high}"
+        return None
+
+    def or_null(self) -> _Domain:
+        return _Domain((*self.kinds, type(None)), self.low, self.high, self.entries)
+
+
 _NUMBER = (int, float)
-_OPTIONAL_STR = (str, type(None))
-_OPTIONAL_INT = (int, type(None))
-_OPTIONAL_DICT = (dict, type(None))
-TRACE_FIELDS: dict[str, tuple[type, ...]] = {
-    "schema": (str,),
-    "mode": (str,),
-    "run_id": (str,),
-    "shard_index": _OPTIONAL_INT,
-    "shard_count": _OPTIONAL_INT,
-    "report": (str,),
-    "root": (str,),
-    "invocation": (list,),
-    "interpreter": (dict,),
-    "distributions": (dict,),
-    "environment": (dict,),
-    "pid": (int,),
-    "started_at": _NUMBER,
-    "finished_at": _NUMBER,
-    "inputs_start": _OPTIONAL_DICT,
-    "inputs_end": _OPTIONAL_DICT,
-    "inputs_error": _OPTIONAL_STR,
-    "collection": (list,),
-    "selected": (list,),
-    "executed": (list,),
-    "results": (dict,),
-    "exitstatus": (int,),
-    "peak_memory_bytes": _OPTIONAL_INT,
+_TEXT = _Domain((str,))
+_TEXTS = _Domain((list,), entries=str)
+_FLAG = _Domain((bool,))
+_LIST = _Domain((list,))
+_OBJECT = _Domain((dict,))
+_WHOLE = _Domain((int,))
+_COUNT = _Domain((int,), 0)
+_PROCESS_ID = _Domain((int,), 0, 2**32 - 1)
+_TIME = _Domain(_NUMBER, 0, 253402300799)  # an epoch time up to the end of the year 9999
+_SECONDS = _Domain(_NUMBER, 0)
+TRACE_FIELDS: dict[str, _Domain] = {
+    "schema": _TEXT,
+    "mode": _TEXT,
+    "run_id": _TEXT,
+    "shard_index": _WHOLE.or_null(),
+    "shard_count": _WHOLE.or_null(),
+    "report": _TEXT,
+    "root": _TEXT,
+    "invocation": _TEXTS,
+    "interpreter": _OBJECT,
+    "distributions": _OBJECT,
+    "environment": _OBJECT,
+    "pid": _Domain((int,), 1, _PROCESS_ID.high),
+    "parent_pid": _PROCESS_ID,
+    "started_at": _TIME,
+    "finished_at": _TIME,
+    "inputs_start": _OBJECT.or_null(),
+    "inputs_end": _OBJECT.or_null(),
+    "inputs_error": _TEXT.or_null(),
+    "collection": _TEXTS,
+    "selected": _TEXTS,
+    "executed": _TEXTS,
+    "results": _OBJECT,
+    "exitstatus": _WHOLE,
+    "peak_memory_bytes": _COUNT.or_null(),
 }
-RECEIPT_FIELDS: dict[str, tuple[type, ...]] = {
-    "schema": (str,),
-    "run_id": (str,),
-    "shards": (int,),
-    "root": (str,),
-    "run_root": (str,),
-    "interpreter": (dict,),
-    "distributions": (dict,),
-    "environment": (dict,),
-    "started_at": _NUMBER,
-    "finished_at": _NUMBER,
-    "timeout_seconds": (int,),
-    "inputs_before": _OPTIONAL_DICT,
-    "inputs_after": _OPTIONAL_DICT,
-    "inputs_error": _OPTIONAL_STR,
-    "outcome": (str,),
-    "containment": (dict,),
-    "resources": (dict,),
-    "processes": (list,),
+RECEIPT_FIELDS: dict[str, _Domain] = {
+    "schema": _TEXT,
+    "run_id": _TEXT,
+    "shards": _Domain((int,), MIN_SHARDS, MAX_SHARDS),
+    "root": _TEXT,
+    "run_root": _TEXT,
+    "interpreter": _OBJECT,
+    "distributions": _OBJECT,
+    "environment": _OBJECT,
+    "started_at": _TIME,
+    "finished_at": _TIME,
+    "timeout_seconds": _Domain((int,), 60, MAX_TIMEOUT_MINUTES * 60),
+    "inputs_before": _OBJECT.or_null(),
+    "inputs_after": _OBJECT.or_null(),
+    "inputs_error": _TEXT.or_null(),
+    "outcome": _TEXT,
+    "containment": _OBJECT,
+    "resources": _OBJECT,
+    "processes": _LIST,
 }
-PROCESS_FIELDS: dict[str, tuple[type, ...]] = {
-    "name": (str,),
-    "argv": (list,),
-    "log": (str,),
-    "pid": _OPTIONAL_INT,
-    "started_at": (int, float, type(None)),
-    "ended_at": (int, float, type(None)),
-    "returncode": _OPTIONAL_INT,
-    "status": (str,),
-    "error": _OPTIONAL_STR,
-    "contained": (bool, type(None)),
-    "log_sha256": _OPTIONAL_STR,
-    "report": _OPTIONAL_STR,
-    "report_sha256": _OPTIONAL_STR,
+PROCESS_FIELDS: dict[str, _Domain] = {
+    "name": _TEXT,
+    "argv": _TEXTS,
+    "log": _TEXT,
+    "pid": _PROCESS_ID.or_null(),
+    "started_at": _TIME.or_null(),
+    "ended_at": _TIME.or_null(),
+    "returncode": _WHOLE.or_null(),
+    "status": _TEXT,
+    "error": _TEXT.or_null(),
+    "contained": _FLAG.or_null(),
+    "log_sha256": _TEXT.or_null(),
+    "report": _TEXT.or_null(),
+    "report_sha256": _TEXT.or_null(),
 }
-RESULT_FIELDS: dict[str, tuple[type, ...]] = {
-    "outcome": (str,),
-    "phases": (list,),
-    "duration_s": _NUMBER,
+RESULT_FIELDS: dict[str, _Domain] = {
+    "outcome": _TEXT,
+    "phases": _LIST,
+    "duration_s": _Domain(_NUMBER),
 }
-INPUTS_FIELDS: dict[str, tuple[type, ...]] = {
-    "tree": (str,),
-    "sha256": (str,),
-    "files": (int,),
-    "ignored_inputs": (int,),
-    "started_at": _NUMBER,
-    "finished_at": _NUMBER,
+INPUTS_FIELDS: dict[str, _Domain] = {
+    "tree": _TEXT,
+    "sha256": _TEXT,
+    "files": _COUNT,
+    "ignored_inputs": _COUNT,
+    "started_at": _TIME,
+    "finished_at": _TIME,
 }
-CONTAINMENT_FIELDS: dict[str, tuple[type, ...]] = {
-    "kind": (str,),
-    "settled": (bool,),
-    "leftover_processes": _OPTIONAL_INT,
+CONTAINMENT_FIELDS: dict[str, _Domain] = {
+    "kind": _TEXT,
+    "settled": _FLAG,
+    "leftover_processes": _COUNT.or_null(),
 }
+# Who ran the tests: the same record in the receipt and in every trace.
+IDENTITY_FIELDS: dict[str, dict[str, _Domain]] = {
+    "interpreter": dict.fromkeys(("executable", "version", "implementation", "prefix", "base_prefix"), _TEXT),
+    "distributions": {"count": _COUNT, "sha256": _TEXT},  # an interpreter may have none installed
+    "environment": dict.fromkeys(ENVIRONMENT_NAMES, _TEXT.or_null()),
+}
+# The host capacity a run was admitted on (``host_capacity``) and the lowest values seen while it ran.  The sampler
+# reads them once before the first process and once after the last has settled, and may fail to read either.
+RESOURCE_FIELDS: dict[str, _Domain] = {
+    "cpu_count": _Domain((int,), 1),
+    "total_memory_bytes": _COUNT,
+    "free_memory_bytes_at_start": _COUNT,
+    "free_disk_bytes_at_start": _COUNT,
+    "min_free_memory_bytes": _COUNT.or_null(),
+    "min_free_disk_bytes": _COUNT.or_null(),
+    "samples": _Domain((int,), 2),
+}
+# What a Windows job reports about its processes once the run has settled; a Linux session has no such accounts.
+JOB_FIELDS: dict[str, _Domain] = {
+    "cpu_user_seconds": _SECONDS,
+    "cpu_kernel_seconds": _SECONDS,
+    "total_processes": _COUNT,
+    "active_processes": _COUNT,
+    "terminated_processes": _COUNT,
+}
+# A measurement of the job that may be missing, but only as a whole.
+JOB_PEAK_FIELDS: dict[str, _Domain] = {"peak_job_commit_bytes": _COUNT, "peak_process_commit_bytes": _COUNT}
 
 
-def _shape_problems(label: str, value: object, fields: Mapping[str, tuple[type, ...]]) -> list[str]:
+def _shape_problems(label: str, value: object, fields: Mapping[str, _Domain]) -> list[str]:
     if not isinstance(value, dict):
         return [f"{label} is not a JSON object"]
     if set(value) != set(fields):
         return [
             f"{label} fields differ: missing {sorted(set(fields) - set(value))}, unexpected {sorted(set(value) - set(fields))}"
         ]
-    return [f"{label}.{name} has the wrong type" for name, kinds in fields.items() if not _is(value[name], kinds)]
+    found = ((name, domain.problem(value[name])) for name, domain in fields.items())
+    return [f"{label}.{name} {problem}" for name, problem in found if problem is not None]
 
 
-def _read_json(path: Path, label: str) -> tuple[object | None, list[str]]:
+def _parse_json(data: bytes, label: str) -> tuple[object | None, list[str]]:
     try:
-        return _loads(path.read_bytes().decode("ascii")), []
+        return _loads(data.decode("ascii")), []
+    except (ValueError, RecursionError) as error:
+        return None, [f"{label} is not valid ASCII JSON ({type(error).__name__}: {str(error)[:120]})"]
+
+
+def _read_json(path: Path, label: str) -> tuple[object | None, str | None, list[str]]:
+    """``(value, SHA-256 of the bytes it was parsed from, problems)``."""
+    try:
+        data = _read_evidence(path)
     except FileNotFoundError:
-        return None, [f"{label} {path} is missing"]
-    except (OSError, ValueError) as error:
-        return None, [f"{label} {path} is not valid ASCII JSON ({type(error).__name__}: {str(error)[:120]})"]
+        return None, None, [f"{label} {path} is missing"]
+    except OSError as error:
+        return None, None, [f"{label} {path} is unreadable ({error})"]
+    value, problems = _parse_json(data, f"{label} {path}")
+    return value, _digest(data), problems
 
 
 def _same_path(left: str, right: str) -> bool:
     return os.path.normcase(os.path.abspath(left)) == os.path.normcase(os.path.abspath(right))
 
 
-def parse_collection_log(data: bytes) -> tuple[list[str] | None, list[str]]:
-    """Node ids of a plugin-free ``pytest --collect-only`` at verbosity -1: ids, a blank line, the summary."""
+def parse_collection_log(data: bytes, longest: float) -> tuple[list[str] | None, list[str]]:
+    """Node ids of a plugin-free ``pytest --collect-only`` at verbosity -1: ids, a blank line, the summary.
+
+    The summary gives the seconds the collection took: no more than ``longest``, the life of the process that ran it.
+    """
     try:
         text = data.decode("ascii")
     except UnicodeDecodeError:
@@ -1575,6 +1793,8 @@ def parse_collection_log(data: bytes) -> tuple[list[str] | None, list[str]]:
         )
     if int(summary.group(1)) != len(nodes):
         problems.append(f"the independent collection lists {len(nodes)} node ids but reports {summary.group(1)}")
+    if float(summary.group(2)) > longest:
+        problems.append(f"the independent collection took {summary.group(2)} s, longer than its process lived")
     return (None if problems else nodes), problems
 
 
@@ -1650,7 +1870,7 @@ def phase_problem(phases: object) -> str | None:
             and _is(item[0], (str,))
             and _is(item[1], (str,))
             and _is(item[2], (bool,))
-            and _is(item[3], _OPTIONAL_STR)
+            and _is(item[3], (str, type(None)))
         ):
             return f"malformed phase record {item!r}"
         if item[1] not in PHASE_OUTCOMES:
@@ -1669,11 +1889,14 @@ def phase_problem(phases: object) -> str | None:
     return None
 
 
-def _result_problems(label: str, results: Mapping[str, object], expected: Sequence[str]) -> list[str]:
+def _result_problems(
+    label: str, results: Mapping[str, object], expected: Sequence[str], longest: float = math.inf
+) -> list[str]:
     """Every expected node, and no other, has exactly one complete, consistent result with an accepted outcome.
 
     Every record is validated before its outcome is derived, so a record ``local_outcome`` would read past (an unknown
-    phase, an unknown outcome, a missing or extra phase, a missing or stray reason) never counts.
+    phase, an unknown outcome, a missing or extra phase, a missing or stray reason) never counts.  No test takes less
+    than nothing or more than ``longest`` seconds, the life of the run that reports it.
     """
     problems = []
     if set(results) != set(expected):
@@ -1694,8 +1917,8 @@ def _result_problems(label: str, results: Mapping[str, object], expected: Sequen
         if broken is not None:
             problems.append(f"{label} result {nodeid}: {broken}")
             continue
-        if not (math.isfinite(entry["duration_s"]) and entry["duration_s"] >= 0):
-            problems.append(f"{label} result {nodeid} has duration {entry['duration_s']!r}")
+        if not 0 <= entry["duration_s"] <= longest:
+            problems.append(f"{label} result {nodeid} has duration {entry['duration_s']!r}, outside 0..{longest:.1f}")
             continue
         outcome = local_outcome({when: (state, wasxfail) for when, state, wasxfail, _ in entry["phases"]})
         if outcome != entry["outcome"]:
@@ -1717,7 +1940,7 @@ def _inputs_problems(label: str, inputs: object) -> list[str]:
         problems.append(f"{label}.tree is not a git tree id")
     if _SHA256.fullmatch(inputs["sha256"]) is None:
         problems.append(f"{label}.sha256 is not a SHA-256 digest")
-    if inputs["files"] < 0 or not 0 <= inputs["ignored_inputs"] <= inputs["files"]:
+    if inputs["ignored_inputs"] > inputs["files"]:
         problems.append(f"{label} counts are inconsistent")
     if not inputs["started_at"] <= inputs["finished_at"]:
         problems.append(f"{label} was read backwards in time")
@@ -1739,29 +1962,112 @@ def _current_inputs(root: Path) -> tuple[dict[str, object] | None, str | None]:
         return _safe_inputs(root, Path(scratch))
 
 
-# Evidence that passes the shape checks can still be malformed inside (a non-string node id, a missing nested key);
-# reading it then fails, and a failed read is a failed decision, never a crash.
-_MALFORMED = (KeyError, TypeError, IndexError, AttributeError, ValueError)
+# Evidence that passes the shape checks can still be malformed inside (a phase record of another shape, a path with a
+# NUL, nesting too deep to print); reading it then fails, and a failed read is a failed decision, never a crash.  No
+# arithmetic error belongs here: every number is in its range before anything is computed from it (``_Domain``).
+_MALFORMED = (KeyError, TypeError, IndexError, AttributeError, ValueError, RecursionError)
+
+
+@dataclass(frozen=True)
+class _VerifiedRun:
+    """The evidence of a run that passed, as it was read and checked: a comparison uses this and reads none of it again."""
+
+    receipt: dict
+    collection: list[str]
+    traces: dict[int, dict]
 
 
 def verify_run(run_root: Path, inputs_of: InputsOf = _current_inputs) -> dict:
     """Re-derive a sharded run's decision from its receipt, independent collection and worker traces alone."""
+    return _judge_run(run_root, inputs_of)[0]
+
+
+def _judge_run(run_root: Path, inputs_of: InputsOf) -> tuple[dict, _VerifiedRun | None]:
+    """The verdict on a run and, only when it is ``PASS``, the evidence it was reached on."""
     try:
-        return _verify_run(run_root, inputs_of)
+        verdict, verified = _verify_run(run_root, inputs_of)
     except _MALFORMED as error:
-        return _verdict({"malformed": [f"malformed evidence: {type(error).__name__}: {error}"]}, {})
+        return _verdict({"malformed": [f"malformed evidence: {type(error).__name__}: {error}"]}, {}), None
+    return verdict, verified if verdict["decision"] == "PASS" else None
 
 
-def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
+def _identity_problems(label: str, holder: Mapping[str, object]) -> list[str]:
+    """The interpreter, distributions and environment of a record are there in full, so equal records mean something."""
+    problems = []
+    for name, fields in IDENTITY_FIELDS.items():
+        problems += _shape_problems(f"{label} {name}", holder[name], fields)
+    if not problems and _SHA256.fullmatch(holder["distributions"]["sha256"]) is None:
+        problems.append(f"{label} distributions.sha256 is not a SHA-256 digest")
+    return problems
+
+
+def _launch_problems(receipt: Mapping[str, object]) -> list[str]:
+    """The conditions a run is admitted under and what its containment counted, held to what ``run_sharded`` records.
+
+    The capacity is asked the same question as before the start (``capacity_problems``).  A Windows job accounts for
+    its processes; a settled run has none of them left, and none can have been ended by a limit, for the job sets none.
+    On Linux nothing accounts for the processes, so such a figure there is no evidence of this run.
+    """
+    shards, resources = receipt["shards"], receipt["resources"]
+    job = receipt["containment"].get("kind") == _JobContainment.kind
+    fields = {**RESOURCE_FIELDS, **(JOB_FIELDS if job else {})}
+    if job and any(name in resources for name in JOB_PEAK_FIELDS):
+        fields.update(JOB_PEAK_FIELDS)
+    problems = _shape_problems("receipt resources", resources, fields)
+    if receipt["timeout_seconds"] % 60:
+        problems.append(f"receipt timeout of {receipt['timeout_seconds']} s is no whole number of minutes")
+    if problems:
+        return problems
+    problems += [f"receipt admission: {problem}" for problem in capacity_problems(shards, resources)]
+    total = resources["total_memory_bytes"]
+    for name in ("free_memory_bytes_at_start", "min_free_memory_bytes"):
+        if resources[name] is not None and resources[name] > total:
+            problems.append(f"receipt resources.{name} is {resources[name]}, more than the {total} bytes of the host")
+    if job:
+        started = shards + 1
+        if resources["active_processes"] != 0:
+            problems.append(
+                f"the job still held {resources['active_processes']} active processes at the end of the run"
+            )
+        if resources["terminated_processes"] != 0:
+            problems.append(f"the job ended {resources['terminated_processes']} processes by a limit it does not have")
+        if resources["total_processes"] < started:
+            problems.append(f"the job counted {resources['total_processes']} processes, the run started {started}")
+    return problems
+
+
+def _trace_process_problems(trace: Mapping[str, object], process: Mapping[str, object] | None) -> list[str]:
+    """Whether the process the receipt records for a worker can have written its trace.
+
+    pytest runs in the recorded process or, where a virtual environment starts its base interpreter through a launcher,
+    as on Windows, in that launcher's child: one of the two ids is the recorded one.  The trace begins and ends within
+    the life of that process, all four times read from the one clock of the host, equal ones included.
+    """
+    if process is None:
+        return []  # the process section already rejects the run
+    problems = []
+    if process["pid"] not in (trace["pid"], trace["parent_pid"]):
+        problems.append(
+            f"written by process {trace['pid']} (child of {trace['parent_pid']}), not by the recorded process "
+            f"{process['pid']} or its child"
+        )
+    started, ended = process["started_at"], process["ended_at"]
+    if started is not None and ended is not None:
+        if not started <= trace["started_at"] <= trace["finished_at"] <= ended:
+            problems.append("trace times fall outside the life of its recorded process")
+    return problems
+
+
+def _verify_run(run_root: Path, inputs_of: InputsOf) -> tuple[dict, _VerifiedRun | None]:
     sections: dict[str, list[str]] = {}
     summary: dict[str, object] = {"run_root": str(run_root)}
     run_root = run_root.resolve()
-    receipt, problems = _read_json(run_root / RECEIPT_FILE, "receipt")
+    receipt, summary["receipt_sha256"], problems = _read_json(run_root / RECEIPT_FILE, "receipt")
     if receipt is not None:
         problems += _shape_problems("receipt", receipt, RECEIPT_FIELDS)
     sections["receipt"] = problems
     if problems:
-        return _verdict(sections, summary)
+        return _verdict(sections, summary), None
     shards = receipt["shards"]
     before, after = receipt["inputs_before"], receipt["inputs_after"]
     summary.update(
@@ -1777,7 +2083,6 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
         for condition, message in (
             (receipt["schema"] == RECEIPT_SCHEMA, f"receipt schema is {receipt['schema']!r}"),
             (_RUN_ID.fullmatch(receipt["run_id"]) is not None, "receipt run id is malformed"),
-            (MIN_SHARDS <= shards <= MAX_SHARDS, f"receipt shards {shards} outside {MIN_SHARDS}..{MAX_SHARDS}"),
             (
                 _same_path(receipt["run_root"], str(run_root)),
                 f"receipt names run directory {receipt['run_root']}, not {run_root}",
@@ -1787,6 +2092,7 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
         )
         if not condition
     ]
+    problems += _identity_problems("receipt", receipt)
     for name, required in LOCAL_ENVIRONMENT.items():
         if receipt["environment"].get(name) != required:
             problems.append(f"receipt environment {name} is {receipt['environment'].get(name)!r}, not {required!r}")
@@ -1809,6 +2115,7 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
             problems.append(
                 f"owned processes outlived the processes that started them: {containment['leftover_processes']!r}"
             )
+    problems += _launch_problems(receipt)
     sections["receipt"] = problems
     # tested inputs: bound before the first process and after the last, unchanged, and still the current state
     input_problems = []
@@ -1856,6 +2163,10 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
         process_problems.append(f"receipt processes {list(processes)} are not {expected_names}")
     pids = Counter(entry["pid"] for entry in processes.values())
     window = bracket or (receipt["started_at"], receipt["finished_at"])
+    # Each log and trace is read once, here: its digest, its checks and a comparison all use these bytes.
+    logs: dict[str, bytes | None] = {}
+    reports: dict[str, bytes | None] = {}
+    lives: list[tuple[float, float]] = []
     for name in expected_names:
         entry = processes.get(name)
         if entry is None:
@@ -1876,9 +2187,12 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
         started, ended = entry["started_at"], entry["ended_at"]
         if started is None or ended is None or started > ended:
             process_problems.append(f"{name}: no consistent start and end time ({started!r}, {ended!r})")
-        elif not window[0] <= started <= ended <= window[1]:
-            process_problems.append(f"{name}: ran outside the input bindings of the run")
-        if entry["log_sha256"] is None or _sha256_file(directory / LOG_FILE) != entry["log_sha256"]:
+        else:
+            lives.append((started, ended))
+            if not window[0] <= started <= ended <= window[1]:
+                process_problems.append(f"{name}: ran outside the input bindings of the run")
+        logs[name] = _evidence(directory / LOG_FILE)
+        if entry["log_sha256"] is None or _digest(logs[name]) != entry["log_sha256"]:
             process_problems.append(f"{name}: log digest does not match the receipt")
         argv = entry["argv"]
         index = expected_names.index(name)
@@ -1889,20 +2203,37 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
         )
         if argv[1:] != ["-m", "pytest", *wanted] or not _same_path(str(argv[0]), receipt["interpreter"]["executable"]):
             process_problems.append(f"{name}: argv is not the canonical invocation")
-        if name != COLLECT_NAME and (
+        if name == COLLECT_NAME:
+            if entry["report"] is not None or entry["report_sha256"] is not None:
+                process_problems.append(f"{name}: names a trace, which the plugin-free collection never writes")
+            continue
+        reports[name] = _evidence(directory / REPORT_FILE)
+        if (
             entry["report"] is None
             or not _same_path(entry["report"], str(directory / REPORT_FILE))
             or entry["report_sha256"] is None
-            or _sha256_file(directory / REPORT_FILE) != entry["report_sha256"]
+            or _digest(reports[name]) != entry["report_sha256"]
         ):
             process_problems.append(f"{name}: trace missing or its digest does not match the receipt")
+    if lives:
+        # The timeout starts once every process has been started; what it stops is settled within SETTLE_SECONDS.
+        ran = max(ended for _, ended in lives) - max(started for started, _ in lives)
+        if ran > receipt["timeout_seconds"] + SETTLE_SECONDS:
+            process_problems.append(
+                f"the processes ran {ran:.1f} s, past the timeout of {receipt['timeout_seconds']} s"
+            )
     sections["processes"] = process_problems
     # the independent collection
     expected: list[str] | None = None
-    try:
-        expected, problems = parse_collection_log((run_root / COLLECT_NAME / LOG_FILE).read_bytes())
-    except OSError as error:
-        problems = [f"the independent collection log is unreadable ({error})"]
+    collected = logs.get(COLLECT_NAME)
+    if collected is None:
+        problems = ["there is no readable log of a recorded collection process"]
+    else:
+        life = processes[COLLECT_NAME]
+        longest = math.inf
+        if life["started_at"] is not None and life["ended_at"] is not None:
+            longest = life["ended_at"] - life["started_at"] + CLOCK_TOLERANCE_SECONDS
+        expected, problems = parse_collection_log(collected, longest)
     if expected is not None and not expected:
         problems.append("the independent collection is empty")
     if expected is not None and len(set(expected)) != len(expected):
@@ -1911,7 +2242,7 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
         problems.append(f"the independent collection interleaves the tests of {split_files(expected)[0]}")
     sections["collection"] = problems
     if expected is None or problems:
-        return _verdict(sections, summary)
+        return _verdict(sections, summary), None
     files = plan.files_in_order(expected)
     summary.update({"collected": len(expected), "files": len(files)})
     # worker traces
@@ -1920,7 +2251,11 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
     traces: dict[int, dict] = {}
     for index in range(1, shards + 1):
         name = worker_name(index)
-        trace, problems = _read_json(run_root / name / REPORT_FILE, f"{name} trace")
+        report = reports.pop(name, None)
+        if report is None:
+            worker_problems.append(f"{name}: there is no readable trace {run_root / name / REPORT_FILE} of its process")
+            continue
+        trace, problems = _parse_json(report, f"{name} trace {run_root / name / REPORT_FILE}")
         if trace is not None:
             problems += _shape_problems(f"{name} trace", trace, TRACE_FIELDS)
         if problems:
@@ -1952,12 +2287,33 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
                 <= receipt["finished_at"] + CLOCK_TOLERANCE_SECONDS,
                 "trace times fall outside the run",
             ),
+            (
+                trace["inputs_start"] is None and trace["inputs_end"] is None and trace["inputs_error"] is None,
+                f"a shard binds no inputs, yet its trace records a binding or an error ({trace['inputs_error']!r})",
+            ),
+            (
+                _trailers(logs.get(name))
+                == [
+                    shard_trailer(
+                        index, shards, len(trace["selected"]), len(trace["collection"]), directory / REPORT_FILE
+                    )
+                ],
+                "its log does not hold, once, the line this shard writes after its trace",
+            ),
         )
         worker_problems += [f"{name}: {message}" for ok, message in checks if not ok]
+        worker_problems += [f"{name}: {problem}" for problem in _trace_process_problems(trace, processes.get(name))]
         traces[index] = trace
+    writers = Counter(trace["pid"] for trace in traces.values())
+    for index, trace in traces.items():
+        others = [entry["pid"] for name, entry in processes.items() if name != worker_name(index)]
+        if writers[trace["pid"]] > 1 or trace["pid"] in others:
+            worker_problems.append(
+                f"{worker_name(index)}: process id {trace['pid']} also names another process of the run"
+            )
     sections["workers"] = worker_problems
     if worker_problems:
-        return _verdict(sections, summary)
+        return _verdict(sections, summary), None
     # collection, plan shares, execution and outcomes
     suite_problems: list[str] = []
     varied: set[str] = set()
@@ -1982,7 +2338,8 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
         if covered & set(share):
             suite_problems.append(f"{name}: its share overlaps another worker's")
         covered |= set(share)
-        suite_problems += _result_problems(name, trace["results"], trace["selected"])
+        longest = trace["finished_at"] - trace["started_at"] + CLOCK_TOLERANCE_SECONDS
+        suite_problems += _result_problems(name, trace["results"], trace["selected"], longest)
         sizes.append(len(trace["selected"]))
         tally.update(entry.get("outcome") for entry in trace["results"].values() if isinstance(entry, dict))
         teardowns.update(teardown_reports(trace["results"]))
@@ -1997,10 +2354,16 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> dict:
             "inner_order_variance": sorted(varied),
         }
     )
-    summary["timing"] = _timing(receipt)
+    summary["timing"] = _timing(receipt, processes)
     summary["resources"] = receipt["resources"]
     summary["containment"] = receipt["containment"]
-    return _verdict(sections, summary)
+    return _verdict(sections, summary), _VerifiedRun(receipt, expected, traces)
+
+
+def _trailers(log: bytes | None) -> list[str]:
+    """Every line of a worker's log that claims to end a shard (``shard_trailer``)."""
+    lines = (log or b"").decode("ascii", "replace").splitlines()
+    return [line for line in lines if line.startswith(_TRAILER)]
 
 
 def teardown_reports(results: Mapping[str, object]) -> Counter:
@@ -2013,11 +2376,12 @@ def teardown_reports(results: Mapping[str, object]) -> Counter:
     return found
 
 
-def _timing(receipt: Mapping[str, object]) -> dict[str, object]:
-    durations = {}
-    for entry in receipt["processes"]:
-        if isinstance(entry, dict) and _is(entry.get("started_at"), _NUMBER) and _is(entry.get("ended_at"), _NUMBER):
-            durations[entry["name"]] = round(entry["ended_at"] - entry["started_at"], 3)
+def _timing(receipt: Mapping[str, object], processes: Mapping[str, Mapping[str, object]]) -> dict[str, object]:
+    durations = {
+        name: round(entry["ended_at"] - entry["started_at"], 3)
+        for name, entry in processes.items()
+        if entry["started_at"] is not None and entry["ended_at"] is not None
+    }
     workers = {name: value for name, value in durations.items() if name != COLLECT_NAME}
     slowest = max(workers, key=workers.get) if workers else None
     return {
@@ -2079,17 +2443,16 @@ def _serial_binding_problems(trace: Mapping[str, object], receipt: Mapping[str, 
 
 
 def _compare_serial(serial_trace: Path, run_root: Path, inputs_of: InputsOf) -> dict:
-    verdict = verify_run(run_root, inputs_of)
+    verdict, verified = _judge_run(run_root, inputs_of)
     sections: dict[str, list[str]] = {"sharded_run": [f"sharded run: {problem}" for problem in verdict["violations"]]}
     summary: dict[str, object] = {"sharded": verdict["summary"]}
-    trace, problems = _read_json(serial_trace, "serial trace")
+    trace, summary["serial_trace_sha256"], problems = _read_json(serial_trace, "serial trace")
     if trace is not None:
         problems += _shape_problems("serial trace", trace, TRACE_FIELDS)
     sections["serial"] = problems
-    if problems or verdict["decision"] != "PASS":
+    if problems or verified is None:
         return _equivalence(sections, summary, [])
-    run_root = run_root.resolve()
-    receipt = _loads((run_root / RECEIPT_FILE).read_bytes().decode("ascii"))
+    receipt = verified.receipt
     invocation = trace["invocation"]
     shaped = (
         len(invocation) >= 3
@@ -2106,6 +2469,7 @@ def _compare_serial(serial_trace: Path, run_root: Path, inputs_of: InputsOf) -> 
             trace["mode"] == "serial" and trace["shard_index"] is None and trace["shard_count"] is None,
             "not a serial trace",
         ),
+        (_RUN_ID.fullmatch(trace["run_id"]) is not None, "its run id is malformed"),
         (_same_path(trace["report"], str(serial_trace)), "the trace names another file"),
         (canonical, "not the canonical serial invocation"),
         (trace["exitstatus"] == 0, f"serial pytest exit status {trace['exitstatus']}"),
@@ -2121,17 +2485,16 @@ def _compare_serial(serial_trace: Path, run_root: Path, inputs_of: InputsOf) -> 
     )
     problems += [f"serial: {message}" for ok, message in checks if not ok]
     problems += _serial_binding_problems(trace, receipt)
-    expected, _ = parse_collection_log((run_root / COLLECT_NAME / LOG_FILE).read_bytes())
-    collection_problems, varied = collection_differences("serial collection", trace["collection"], expected or [])
+    collection_problems, varied = collection_differences("serial collection", trace["collection"], verified.collection)
     problems += collection_problems
-    problems += _result_problems("serial", trace["results"], trace["collection"])
+    longest = trace["finished_at"] - trace["started_at"] + CLOCK_TOLERANCE_SECONDS
+    problems += _result_problems("serial", trace["results"], trace["collection"], longest)
     sections["serial"] = problems
     if problems:
         return _equivalence(sections, summary, [])
     sharded: dict[str, dict] = {}
     sharded_basetemp: dict[str, list[tuple[str, str]]] = {}
-    for index in range(1, receipt["shards"] + 1):
-        worker = _loads((run_root / worker_name(index) / REPORT_FILE).read_bytes().decode("ascii"))
+    for worker in verified.traces.values():
         sharded.update(worker["results"])
         forms = basetemp_forms(worker["invocation"])
         sharded_basetemp.update(dict.fromkeys(worker["results"], forms))
@@ -2193,23 +2556,41 @@ def basetemp_forms(invocation: Sequence[str]) -> list[tuple[str, str]]:
 
 # A character before a path that could still belong to a longer path or name: the root is not referenced there.
 _PATH_BEFORE = frozenset("._-~$/\\")
+# What may stand right before a root that itself starts with a separator, besides white space and quotes.
+_OPENERS = frozenset("`([{<>=,;:|")
 # Characters no Windows file name may contain; on POSIX only NUL (and the separator) cannot.
 _WINDOWS_FORBIDDEN = frozenset('<>:"|?*')
 _QUOTES = frozenset("'\"")
 
 
-def _owned_reference(text: str, start: int, end: int, spelling: str, windows: bool) -> bool:
-    """Whether ``text[start:end]``, a spelling of a run's own basetemp root, names that root itself or a path under it.
+def _starts_a_path(text: str, start: int) -> bool:
+    """Whether a path spelled from ``text[start]`` on begins there, instead of continuing a longer one on its left.
 
-    The match must start a path (not continue a longer one on its left) and end the root's last name: at the end of
-    the text, at a separator (``\\\\`` in a ``repr``), at a character no file name can contain, or at the quote that
-    closes a quote opened right before it.  Anything else (a sibling ``<root>2``, an embedded ``x<root>``, a
-    ``<root>.old``) is ordinary text and still has to be equal.  A path that continues the root and may climb out of
-    it (``_climbs``) is no reference to it either.
+    Nothing before a drive letter can belong to the same path but a name or a ``\\\\?\\`` prefix.  A root that starts with
+    a separator could also continue any name in front of it (``/data+/runs/bt``), so there only white space, a quote
+    or an opening mark counts, and after a mark no separator may stand in the same word.
     """
     before = text[start - 1] if start else ""
     if before and (before.isalnum() or before in _PATH_BEFORE):
         return False
+    if not before or text[start] not in "/\\" or before.isspace() or before in _QUOTES:
+        return True
+    word = re.split(r"[\s'\"]", text[:start])[-1]
+    return before in _OPENERS and "/" not in word and "\\" not in word
+
+
+def _owned_reference(text: str, start: int, end: int, spelling: str, windows: bool) -> bool:
+    """Whether ``text[start:end]``, a spelling of a run's own basetemp root, names that root itself or a path under it.
+
+    The match must start a path (``_starts_a_path``) and end the root's last name: at the end of the text, at a
+    separator (``\\\\`` in a ``repr``, where a single one starts an escape of a longer name), at a character no file name
+    can contain, or at the quote that closes a quote opened right before it.  Anything else (a sibling ``<root>2``, an
+    embedded ``x<root>``, a ``<root>.old``) is ordinary text and still has to be equal.  A path that continues the root
+    and may climb out of it (``_climbs``) is no reference to it either.
+    """
+    if not _starts_a_path(text, start):
+        return False
+    before = text[start - 1] if start else ""
     if end == len(text):
         return True
     after = text[end]
@@ -2235,23 +2616,18 @@ def _climbs(rest: str, spelling: str, windows: bool) -> bool:
 
     Nothing is read from the file system.  The continuation is taken as far as a path could reach, never shorter: on
     Windows up to the first character no path may hold after its drive (``<>:"|?*`` or a control character; a ``'``
-    may belong to a name), on POSIX to the end of the text or a NUL.  It is split at
-    every separator (``\\`` and ``/`` on Windows, ``\\\\`` and ``/`` in a ``repr``, ``/`` on POSIX), and it climbs when
-    any part may name a parent (``_PARENT_PART``, ``_WINDOWS_DOTS``): the same ``..`` reaches another target under
-    another root, lexically or through a link, so such a reason is compared as the text it is.
+    may belong to a name), on POSIX to the end of the text or a NUL.  It is split at every separator, however the root
+    is spelled, for a message may join parts of both spellings: ``/`` everywhere, and wherever a backslash can separate,
+    which is on Windows and after any root with backslashes, each one, single or doubled.  It climbs when any part may
+    name a parent (``_PARENT_PART``, ``_WINDOWS_DOTS``): the same ``..`` reaches another target under another root,
+    lexically or through a link, so such a reason is compared as the text it is.
     """
     stop = len(rest)
     for position, character in enumerate(rest):
         if (windows and (character in _WINDOWS_FORBIDDEN or ord(character) < 32)) or character == "\0":
             stop = position
             break
-    path = rest[:stop]
-    if spelling == "repr":
-        parts = re.split(r"\\\\|/", path)
-    elif windows:
-        parts = re.split(r"[\\/]", path)
-    else:
-        parts = path.split("/")
+    parts = re.split(r"[\\/]" if windows or spelling == "repr" else "/", rest[:stop])
     return any(
         _PARENT_PART.fullmatch(part) is not None or (windows and _WINDOWS_DOTS.fullmatch(part) is not None)
         for part in parts

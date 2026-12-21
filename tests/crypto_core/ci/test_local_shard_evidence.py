@@ -19,7 +19,7 @@ import site
 import subprocess
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -65,6 +65,7 @@ SYNTHETIC_COLLECTION = [f"{path}::{name}" for path, names in SYNTHETIC_FILES.ite
 SKIP_NODE = "tests/crypto_core/test_c.py::test_skip"
 XFAIL_NODE = "tests/crypto_core/test_c.py::test_xfail"
 XPASS_NODE = "tests/crypto_core/test_c.py::test_xpass"
+PASSED_NODE = "tests/crypto_core/test_a.py::test_one"
 SYNTHETIC_OUTCOMES = {SKIP_NODE: "skipped", XFAIL_NODE: "xfailed", XPASS_NODE: "xpassed"}
 # Phase records [when, outcome, wasxfail, reason]; REASON stands for the reason the record of that outcome carries.
 REASON = "<reason>"
@@ -106,6 +107,35 @@ def environment() -> dict[str, str | None]:
     return snapshot
 
 
+GIB = 1024**3
+
+
+def resources(shards: int) -> dict:
+    """What a run of ``shards`` workers on this kind of host records about its admission and its processes."""
+    recorded = {
+        "cpu_count": 8,
+        "total_memory_bytes": 64 * GIB,
+        "free_memory_bytes_at_start": 32 * GIB,
+        "free_disk_bytes_at_start": 100 * GIB,
+        "min_free_memory_bytes": 20 * GIB,
+        "min_free_disk_bytes": 90 * GIB,
+        "samples": 20,
+    }
+    if KIND == local._JobContainment.kind:
+        recorded.update(
+            {
+                "cpu_user_seconds": 150.5,
+                "cpu_kernel_seconds": 12.25,
+                "total_processes": 2 * (shards + 1),
+                "active_processes": 0,
+                "terminated_processes": 0,
+                "peak_job_commit_bytes": 4 * GIB,
+                "peak_process_commit_bytes": GIB,
+            }
+        )
+    return recorded
+
+
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -117,16 +147,24 @@ def dump(value: object) -> bytes:
 class SyntheticRun:
     """A complete, valid sharded run held in memory; ``write`` lays it out and binds every digest."""
 
-    def __init__(self, base: Path, shards: int = 2, collection: list[str] | None = None, run_id: str = "run_1"):
+    def __init__(
+        self,
+        base: Path,
+        shards: int = 2,
+        collection: list[str] | None = None,
+        run_id: str = "run_1",
+        life: float = 100.0,
+    ):
         self.root = base / "checkout"
         self.run_root = (base / "run").resolve()
         self.shards = shards
         self.run_id = run_id
         self.collection = list(SYNTHETIC_COLLECTION if collection is None else collection)
         now = time.time()
-        self.started, self.finished = now - 100.0, now
+        self.started, self.finished = now - life, now
         self.collect_log = "\n".join(self.collection) + f"\n\n{len(self.collection)} tests collected in 0.12s\n"
         self.traces: dict[int, dict] = {}
+        self.logs: dict[int, str] = {}  # a worker's log, where it is not the one its trace implies
         shares = plan.plan_selection(self.collection, shards)
         for index in range(1, shards + 1):
             directory = self.run_root / local.worker_name(index)
@@ -143,7 +181,8 @@ class SyntheticRun:
                 "interpreter": local.interpreter_identity(),
                 "distributions": {"count": 1, "sha256": "0" * 64},
                 "environment": environment(),
-                "pid": 1000 + index,
+                "pid": 2000 + index,  # the child of the recorded process, as under a Windows venv launcher
+                "parent_pid": 1000 + index,
                 "started_at": self.started + 1.0,
                 "finished_at": self.finished - 1.0,
                 "inputs_start": None,
@@ -173,7 +212,7 @@ class SyntheticRun:
             "inputs_error": None,
             "outcome": "complete",
             "containment": {"kind": KIND, "settled": True, "leftover_processes": 0},
-            "resources": {},
+            "resources": resources(shards),
             "processes": [self._process(0, local.COLLECT_NAME)]
             + [self._process(index, local.worker_name(index)) for index in range(1, shards + 1)],
         }
@@ -204,6 +243,13 @@ class SyntheticRun:
     def process(self, name: str) -> dict:
         return next(entry for entry in self.receipt["processes"] if entry["name"] == name)
 
+    def worker_log(self, index: int) -> str:
+        """The log a worker with this trace leaves: its progress and the line that ends its shard."""
+        trace = self.traces[index]
+        report = self.run_root / local.worker_name(index) / local.REPORT_FILE
+        counts = [len(trace.get(key, ())) for key in ("selected", "collection")]
+        return f"...... [100%]\n\n{local.shard_trailer(index, self.shards, *counts, report)}\n"
+
     def write(self) -> Path:
         self.run_root.mkdir(parents=True)
         collect = self.run_root / local.COLLECT_NAME
@@ -212,7 +258,7 @@ class SyntheticRun:
         for index, trace in self.traces.items():
             directory = self.run_root / local.worker_name(index)
             directory.mkdir()
-            (directory / local.LOG_FILE).write_bytes(f"worker {index} log\n".encode("ascii"))
+            (directory / local.LOG_FILE).write_bytes(self.logs.get(index, self.worker_log(index)).encode("ascii"))
             (directory / local.REPORT_FILE).write_bytes(dump(trace))
         for entry in self.receipt["processes"]:
             if isinstance(entry, dict) and "log" in entry:
@@ -236,6 +282,8 @@ class SyntheticRun:
             "invocation": local.serial_invocation(
                 "serial_1", str(report), str(base / "serial_cache"), str(base / "serial_basetemp")
             ),
+            "pid": 900,
+            "parent_pid": 899,
             "started_at": self.started - 500.0,
             "finished_at": self.started - 10.0,
             "inputs_start": inputs(self.started - 499.9),
@@ -603,6 +651,457 @@ def test_incomplete_containment_evidence_fails_verification(tmp_path: Path, chan
     assert any(named in problem for problem in verdict["violations"]), verdict["violations"]
 
 
+def judged(tmp_path: Path, change: Callable[[SyntheticRun], object], **shape: float) -> tuple[dict, dict]:
+    """The verdict on a synthetic run after ``change``, and its comparison with the serial trace of the unchanged run.
+
+    Digests are bound after the change, so only the changed fact itself can be the reason for a rejection.
+    """
+    run = SyntheticRun(tmp_path, **shape)
+    report, trace = run.serial_trace(tmp_path)
+    report.write_bytes(dump(trace))
+    change(run)
+    run_root = run.write()
+    return local.verify_run(run_root, current()), local.compare_serial(report, run_root, current())
+
+
+def assert_rejected(verdict: dict, equivalence: dict, section: str, named: str) -> None:
+    assert verdict["decision"] == "FAIL"
+    assert any(named in problem for problem in verdict["sections"][section]), verdict["violations"]
+    assert not any("digest does not match" in problem for problem in verdict["violations"])
+    assert equivalence["decision"] == "NOT_EQUIVALENT" and "nodes" not in equivalence["sections"]
+    assert any(named in problem for problem in equivalence["sections"]["sharded_run"])
+
+
+ON_A_JOB = KIND == local._JobContainment.kind
+
+
+def figure(name: str, value: object) -> Callable[[SyntheticRun], None]:
+    return lambda run: run.receipt["resources"].update({name: value})
+
+
+# (change to the launch conditions or the settlement a valid receipt records, what the verifier must name)
+CONTRADICTORY_LAUNCHES: dict[str, tuple[Callable[[SyntheticRun], object], str]] = {
+    "one-processor-for-two-workers": (figure("cpu_count", 1), "exceed the 1 logical processors"),
+    "no-processor": (figure("cpu_count", 0), "cpu_count is 0"),
+    "processors-unknown": (figure("cpu_count", None), "cpu_count has the wrong type"),
+    "processors-as-a-flag": (figure("cpu_count", True), "cpu_count has the wrong type"),
+    "timeout-negative": (lambda run: run.receipt.update({"timeout_seconds": -1}), "timeout_seconds is -1"),
+    "timeout-zero": (lambda run: run.receipt.update({"timeout_seconds": 0}), "timeout_seconds is 0"),
+    "timeout-beyond-the-maximum": (
+        lambda run: run.receipt.update({"timeout_seconds": 60 * (local.MAX_TIMEOUT_MINUTES + 1)}),
+        "timeout_seconds is 14460",
+    ),
+    "timeout-of-no-whole-minute": (
+        lambda run: run.receipt.update({"timeout_seconds": 90}),
+        "no whole number of minutes",
+    ),
+    "timeout-as-a-float": (lambda run: run.receipt.update({"timeout_seconds": 7200.0}), "has the wrong type"),
+    "too-little-memory-at-the-start": (figure("free_memory_bytes_at_start", 4 * GIB - 1), "bytes of memory available"),
+    "memory-never-read": (figure("free_memory_bytes_at_start", None), "has the wrong type"),
+    "more-free-memory-than-the-host-has": (figure("free_memory_bytes_at_start", 65 * GIB), "bytes of the host"),
+    "a-lowest-memory-above-the-total": (figure("min_free_memory_bytes", 65 * GIB), "bytes of the host"),
+    "too-little-disk-at-the-start": (figure("free_disk_bytes_at_start", 2 * GIB - 1), "bytes free on the run drive"),
+    "disk-never-read": (figure("free_disk_bytes_at_start", None), "has the wrong type"),
+    "never-sampled-after-the-run": (figure("samples", 1), "samples is 1"),
+    "a-figure-missing": (lambda run: run.receipt["resources"].pop("cpu_count"), "missing ['cpu_count']"),
+    "an-unknown-figure": (figure("active_workers", 0), "unexpected ['active_workers']"),
+    "no-figures-at-all": (lambda run: run.receipt.update({"resources": {}}), "receipt resources fields differ"),
+}
+if ON_A_JOB:
+    CONTRADICTORY_LAUNCHES.update(
+        {
+            "an-active-process-beside-settled": (figure("active_processes", 1), "still held 1 active processes"),
+            "active-processes-unknown": (figure("active_processes", None), "active_processes has the wrong type"),
+            "active-processes-missing": (
+                lambda run: run.receipt["resources"].pop("active_processes"),
+                "missing ['active_processes']",
+            ),
+            "active-processes-negative": (figure("active_processes", -1), "active_processes is -1"),
+            "a-process-ended-by-a-limit": (figure("terminated_processes", 1), "by a limit it does not have"),
+            "fewer-processes-than-were-started": (figure("total_processes", 2), "the run started 3"),
+            "negative-processor-time": (figure("cpu_user_seconds", -0.5), "cpu_user_seconds is -0.5"),
+            "one-peak-without-the-other": (
+                lambda run: run.receipt["resources"].pop("peak_job_commit_bytes"),
+                "missing ['peak_job_commit_bytes']",
+            ),
+        }
+    )
+else:
+    CONTRADICTORY_LAUNCHES["accounts-only-a-windows-job-keeps"] = (
+        figure("active_processes", 0),
+        "unexpected ['active_processes']",
+    )
+
+
+@pytest.mark.parametrize(("change", "named"), CONTRADICTORY_LAUNCHES.values(), ids=list(CONTRADICTORY_LAUNCHES))
+def test_a_receipt_that_contradicts_its_own_launch_or_settlement_earns_no_credit(tmp_path: Path, change, named: str):
+    verdict, equivalence = judged(tmp_path, change)
+    assert_rejected(verdict, equivalence, "receipt", named)
+
+
+# Values the producer can record: the edges of its own admission, and measurements it may lack.
+VALID_LAUNCHES: dict[str, dict[str, object]] = {
+    "exactly-the-admitted-capacity": {
+        "cpu_count": 2,
+        "free_memory_bytes_at_start": 4 * GIB,
+        "free_disk_bytes_at_start": 2 * GIB,
+        "samples": 2,
+    },
+    "less-memory-and-disk-while-it-ran": {"min_free_memory_bytes": 0, "min_free_disk_bytes": 0},
+    "more-free-memory-later-than-at-the-start": {"min_free_memory_bytes": 40 * GIB},
+    "lowest-values-never-read": {"min_free_memory_bytes": None, "min_free_disk_bytes": None},
+    **({"no-process-beyond-those-started": {"total_processes": 3, "cpu_user_seconds": 0}} if ON_A_JOB else {}),
+}
+
+
+@pytest.mark.parametrize("figures", VALID_LAUNCHES.values(), ids=list(VALID_LAUNCHES))
+def test_every_launch_the_producer_admits_and_records_stays_valid(tmp_path: Path, figures: dict):
+    verdict, equivalence = judged(tmp_path, lambda run: run.receipt["resources"].update(figures))
+    assert verdict["decision"] == "PASS", verdict["violations"]
+    assert equivalence["decision"] == "EQUIVALENT", equivalence["violations"]
+
+
+@pytest.mark.skipif(not ON_A_JOB, reason="only a Windows job accounts for its processes")
+def test_the_peak_commit_of_a_job_may_be_missing_as_a_whole(tmp_path: Path):
+    verdict, _ = judged(tmp_path, lambda run: [run.receipt["resources"].pop(name) for name in local.JOB_PEAK_FIELDS])
+    assert verdict["decision"] == "PASS", verdict["violations"]
+
+
+@pytest.mark.parametrize(("life", "accepted"), [(100.0, True), (400.0, False)], ids=["within", "far-past"])
+def test_a_complete_run_cannot_have_outlived_its_own_timeout(tmp_path: Path, life: float, accepted: bool):
+    verdict, equivalence = judged(tmp_path, lambda run: run.receipt.update({"timeout_seconds": 60}), life=life)
+    if accepted:  # what the timeout stops may take SETTLE_SECONDS more
+        assert verdict["decision"] == "PASS", verdict["violations"]
+    else:
+        assert_rejected(verdict, equivalence, "processes", "past the timeout of 60 s")
+
+
+def of_worker(**changes: object) -> Callable[[SyntheticRun], None]:
+    return lambda run: run.traces[1].update(changes)
+
+
+def worker_times(started: Callable[[dict], float], finished: Callable[[dict], float]) -> Callable[[SyntheticRun], None]:
+    """Worker 1's trace times, given its recorded process."""
+    return lambda run: run.traces[1].update(
+        {"started_at": started(run.process("w01")), "finished_at": finished(run.process("w01"))}
+    )
+
+
+# (change to who and when a worker or the collection claims to be, section that must reject it, what it must name)
+MISPLACED_RECORDS: dict[str, tuple[Callable[[SyntheticRun], object], str, str]] = {
+    "trace-starts-after-its-process-ended": (
+        lambda run: run.process("w01").update({"ended_at": run.started + 0.9}),
+        "workers",
+        "outside the life of its recorded process",
+    ),
+    "trace-starts-before-its-process": (
+        worker_times(lambda p: p["started_at"] - 0.01, lambda p: p["ended_at"]),
+        "workers",
+        "outside the life of its recorded process",
+    ),
+    "trace-finishes-after-its-process": (
+        worker_times(lambda p: p["started_at"], lambda p: p["ended_at"] + 0.01),
+        "workers",
+        "outside the life of its recorded process",
+    ),
+    "trace-finishes-before-it-starts": (
+        worker_times(lambda p: p["ended_at"], lambda p: p["started_at"]),
+        "workers",
+        "outside the life of its recorded process",
+    ),
+    "trace-process-id-zero": (of_worker(pid=0), "workers", "trace.pid is 0"),
+    "trace-process-id-negative": (of_worker(pid=-5), "workers", "trace.pid is -5"),
+    "trace-process-id-a-flag": (of_worker(pid=True), "workers", "trace.pid has the wrong type"),
+    "trace-of-an-unrelated-process": (of_worker(parent_pid=77), "workers", "not by the recorded process 1001"),
+    "trace-of-the-other-workers-process": (
+        of_worker(pid=2002, parent_pid=1002),
+        "workers",
+        "not by the recorded process 1001",
+    ),
+    "two-traces-of-one-process": (of_worker(pid=2002), "workers", "also names another process"),
+    "trace-of-the-collection-process": (of_worker(pid=1000), "workers", "also names another process"),
+    "worker-with-a-binding-error": (of_worker(inputs_error="git failed"), "workers", "a shard binds no inputs"),
+    "worker-with-an-empty-binding-error": (of_worker(inputs_error=""), "workers", "a shard binds no inputs"),
+    "worker-with-a-binding": (
+        lambda run: run.traces[1].update({"inputs_start": inputs(run.started + 2.0)}),
+        "workers",
+        "a shard binds no inputs",
+    ),
+    "log-of-the-other-worker": (
+        lambda run: run.logs.update({1: run.worker_log(2)}),
+        "workers",
+        "does not hold, once, the line this shard writes",
+    ),
+    "log-without-its-last-line": (
+        lambda run: run.logs.update({1: "...... [100%]\n"}),
+        "workers",
+        "does not hold, once, the line this shard writes",
+    ),
+    "log-of-two-shards": (
+        lambda run: run.logs.update({1: run.worker_log(1) + run.worker_log(2)}),
+        "workers",
+        "does not hold, once, the line this shard writes",
+    ),
+    "collection-longer-than-its-process": (
+        lambda run: setattr(run, "collect_log", run.collect_log.replace("in 0.12s", "in 131.50s (0:02:11)")),
+        "collection",
+        "took 131.50 s, longer than its process lived",
+    ),
+    "collection-that-names-a-trace": (
+        lambda run: run.process("collect").update({"report": str(run.run_root / "w01" / "report.json")}),
+        "processes",
+        "never writes",
+    ),
+    "distributions-without-a-digest": (
+        lambda run: [
+            holder.update({"distributions": {"count": 1, "sha256": ""}})
+            for holder in (run.receipt, *run.traces.values())
+        ],
+        "receipt",
+        "distributions.sha256 is not a SHA-256 digest",
+    ),
+    "environment-without-its-names": (
+        lambda run: [
+            holder.update({"environment": {"PYTHONWARNINGS": "error"}})
+            for holder in (run.receipt, *run.traces.values())
+        ],
+        "receipt",
+        "receipt environment fields differ",
+    ),
+}
+
+
+@pytest.mark.parametrize(("change", "section", "named"), MISPLACED_RECORDS.values(), ids=list(MISPLACED_RECORDS))
+def test_a_record_not_bound_to_its_own_process_earns_no_credit(tmp_path: Path, change, section: str, named: str):
+    verdict, equivalence = judged(tmp_path, change)
+    assert_rejected(verdict, equivalence, section, named)
+
+
+VALID_BINDINGS: dict[str, Callable[[SyntheticRun], object]] = {
+    "child-of-a-launcher": lambda run: None,
+    "the-recorded-process-itself": lambda run: [
+        trace.update({"pid": 1000 + index, "parent_pid": 4}) for index, trace in run.traces.items()
+    ],
+    "exactly-the-life-of-its-process": worker_times(lambda p: p["started_at"], lambda p: p["ended_at"]),
+    "whole-second-times": lambda run: [
+        run.traces[1].update({"started_at": int(run.started) + 2, "finished_at": int(run.finished) - 2})
+    ],
+    "no-distribution-installed": lambda run: [
+        holder["distributions"].update({"count": 0}) for holder in (run.receipt, *run.traces.values())
+    ],
+}
+
+
+@pytest.mark.parametrize("change", VALID_BINDINGS.values(), ids=list(VALID_BINDINGS))
+def test_every_binding_a_real_worker_can_have_stays_valid(tmp_path: Path, change):
+    verdict, _ = judged(tmp_path, change)
+    assert verdict["decision"] == "PASS", verdict["violations"]
+
+
+# --- numbers ------------------------------------------------------------------------------------------------------
+
+HUGE = 10**400  # valid JSON, and no float
+# (duration, what must be named); a synthetic worker trace spans 98 seconds, a serial one 490
+REJECTED_DURATIONS = {
+    "huge-integer": (HUGE, "duration_s is 1000000000"),
+    "huge-negative-integer": (-HUGE, "duration_s is -100000000"),
+    "beyond-64-bits": (2**63, "duration_s is 9223372036854775808"),
+    "huge-float": (1e308, "duration_s is 1e+308"),
+    "negative": (-0.001, "has duration -0.001"),
+    "longer-than-its-run": (600, "has duration 600, outside 0.."),
+    "flag": (True, "duration_s has the wrong type"),
+    "text": ("0.01", "duration_s has the wrong type"),
+    "null": (None, "duration_s has the wrong type"),
+    "list": ([0.01], "duration_s has the wrong type"),
+}
+
+
+@pytest.mark.parametrize(("duration", "named"), REJECTED_DURATIONS.values(), ids=list(REJECTED_DURATIONS))
+def test_a_duration_no_test_can_have_is_a_named_rejection_on_the_worker_and_the_serial_side(
+    tmp_path: Path, duration: object, named: str
+):
+    def change(results: dict) -> None:
+        results[PASSED_NODE]["duration_s"] = duration
+
+    (tmp_path / "worker").mkdir()
+    verdict, equivalence = judged(
+        tmp_path / "worker",
+        lambda run: change(next(t["results"] for t in run.traces.values() if PASSED_NODE in t["results"])),
+    )
+    assert_rejected(verdict, equivalence, "suite", named)
+    assert any(PASSED_NODE in problem and named in problem for problem in verdict["violations"])
+    (tmp_path / "serial").mkdir()
+    serial = compare(tmp_path / "serial", SyntheticRun(tmp_path / "serial"), lambda trace: change(trace["results"]))
+    assert serial["decision"] == "NOT_EQUIVALENT" and serial["sections"]["sharded_run"] == []
+    assert any(PASSED_NODE in problem and named in problem for problem in serial["sections"]["serial"])
+
+
+@pytest.mark.parametrize("duration", [0, 0.0, 0.01, 3, 97.5])
+def test_ordinary_durations_stay_valid_as_they_are(tmp_path: Path, duration: float):
+    run = SyntheticRun(tmp_path)
+    set_result(run, PASSED_NODE, {**result("passed"), "duration_s": duration})
+    equivalence = compare(tmp_path, run, lambda trace: trace["results"][PASSED_NODE].update({"duration_s": duration}))
+    assert equivalence["decision"] == "EQUIVALENT", equivalence["violations"]
+
+
+@pytest.mark.parametrize(
+    "value", [HUGE, -HUGE, 1e308, True, "7"], ids=["huge", "huge-negative", "float", "flag", "text"]
+)
+def test_every_number_of_the_evidence_is_checked_before_it_is_used(tmp_path: Path, value: object):
+    """One field at a time, anywhere in the evidence: a structured rejection that names the field, never a crash."""
+    run = SyntheticRun(tmp_path)
+    report, serial = run.serial_trace(tmp_path)
+    run_root = run.write()
+    entry = run.receipt["processes"][1]
+    holders = [
+        (run.receipt, local.RECEIPT_FIELDS),
+        (run.receipt["resources"], {**local.RESOURCE_FIELDS, **local.JOB_FIELDS, **local.JOB_PEAK_FIELDS}),
+        (run.receipt["containment"], local.CONTAINMENT_FIELDS),
+        (run.receipt["distributions"], local.IDENTITY_FIELDS["distributions"]),
+        (run.receipt["inputs_before"], local.INPUTS_FIELDS),
+        (run.receipt["inputs_after"], local.INPUTS_FIELDS),
+        (entry, local.PROCESS_FIELDS),
+        (run.traces[1], local.TRACE_FIELDS),
+    ]
+    checked = 0
+    for holder, fields in holders:
+        for name in [name for name, domain in fields.items() if int in domain.kinds and name in holder]:
+            original, digest = holder[name], entry["report_sha256"]
+            holder[name] = value
+            (run_root / "w01" / local.REPORT_FILE).write_bytes(dump(run.traces[1]))
+            if holder is run.traces[1]:
+                entry["report_sha256"] = sha256(run_root / "w01" / local.REPORT_FILE)
+            (run_root / local.RECEIPT_FILE).write_bytes(dump(run.receipt))
+            verdict = local.verify_run(run_root, current())
+            assert verdict["decision"] == "FAIL", name
+            assert any(f".{name} " in problem for problem in verdict["violations"]), (name, verdict["violations"])
+            assert "malformed" not in verdict["sections"], (name, verdict["violations"])
+            holder[name], entry["report_sha256"] = original, digest
+            checked += 1
+    (run_root / "w01" / local.REPORT_FILE).write_bytes(dump(run.traces[1]))
+    (run_root / local.RECEIPT_FILE).write_bytes(dump(run.receipt))
+    for holder, fields in ((serial, local.TRACE_FIELDS), (serial["inputs_start"], local.INPUTS_FIELDS)):
+        for name in [name for name, domain in fields.items() if int in domain.kinds]:
+            original = holder[name]
+            holder[name] = value
+            report.write_bytes(dump(serial))
+            equivalence = local.compare_serial(report, run_root, current())
+            assert equivalence["decision"] == "NOT_EQUIVALENT" and equivalence["sections"]["sharded_run"] == [], name
+            assert any(f"{name} " in problem for problem in equivalence["sections"]["serial"]), name
+            holder[name] = original
+            checked += 1
+    report.write_bytes(dump(serial))
+    assert local.compare_serial(report, run_root, current())["decision"] == "EQUIVALENT"
+    assert checked >= 40
+
+
+def test_evidence_nested_beyond_any_real_record_is_a_rejection(tmp_path: Path):
+    run_root = SyntheticRun(tmp_path).write()
+    (run_root / local.RECEIPT_FILE).write_bytes(b"[" * 200_000)
+    verdict = local.verify_run(run_root, current())
+    assert verdict["decision"] == "FAIL"
+    assert any("receipt" in problem and "is not valid ASCII JSON" in problem for problem in verdict["violations"])
+
+
+# --- one read per evidence file -----------------------------------------------------------------------------------
+
+
+class SwapAfterRead:
+    """The evidence reader, which replaces ``target`` (or removes it, for None) right after its first read of it."""
+
+    def __init__(self, target: Path, data: bytes | None) -> None:
+        self.target, self.data, self.reads, self.read = target, data, [], local._read_evidence
+
+    def __call__(self, path: Path) -> bytes:
+        data = self.read(path)
+        self.reads.append(path)
+        if path == self.target and self.reads.count(path) == 1:
+            if self.data is None:
+                path.unlink()
+            else:
+                path.write_bytes(self.data)
+        return data
+
+
+EVIDENCE_FILES = (
+    "receipt.json",
+    "collect/pytest.log",
+    "w01/pytest.log",
+    "w01/report.json",
+    "w02/report.json",
+    "serial",
+)
+
+
+def pair(base: Path, sharded_reason: str) -> tuple[Path, Path]:
+    """A serial trace, and a valid run of the same tests whose only skip gives ``sharded_reason``."""
+    base.mkdir()
+    run = SyntheticRun(base)
+    report, trace = run.serial_trace(base)
+    report.write_bytes(dump(trace))
+    set_result(run, SKIP_NODE, with_reason(SKIP_NODE, sharded_reason))
+    return report, run.write()
+
+
+@pytest.mark.parametrize("replaced", [True, False], ids=["replaced", "removed"])
+@pytest.mark.parametrize("name", EVIDENCE_FILES)
+def test_a_file_changed_after_it_was_read_cannot_change_the_decision(
+    tmp_path: Path, monkeypatch, name: str, replaced: bool
+):
+    report, run_root = pair(tmp_path / "differs", "Skipped: another reason")
+    before = local.compare_serial(report, run_root, current())
+    assert before["decision"] == "NOT_EQUIVALENT"
+    assert [(d["nodeid"], d["field"]) for d in before["differences"]] == [(SKIP_NODE, "setup reason")]
+    target = report if name == "serial" else run_root / name
+    saved = target.read_bytes()
+    # The file that would make both runs agree: the matching run's report, or a serial trace with the sharded reason.
+    matching = saved.replace(b"Skipped: another reason", b"Skipped: synthetic")
+    if name == "serial":
+        matching = saved.replace(b"Skipped: synthetic", b"Skipped: another reason")
+    elif matching == saved:
+        matching = b"{}"
+    reader = SwapAfterRead(target, matching if replaced else None)
+    monkeypatch.setattr(local, "_read_evidence", reader)
+    after = local.compare_serial(report, run_root, current())
+    assert after == before
+    # every evidence file of the run and the serial trace, each exactly once
+    everything = [run_root / "receipt.json", run_root / "collect" / "pytest.log", report]
+    everything += [run_root / worker / file for worker in ("w01", "w02") for file in ("pytest.log", "report.json")]
+    assert sorted(reader.reads) == sorted(everything)
+    if name == "serial":
+        return
+    target.write_bytes(saved)
+    reader.reads.clear()
+    assert local.verify_run(run_root, current())["decision"] == "PASS"
+    assert sorted(reader.reads) == sorted(path for path in everything if path != report)
+
+
+def test_a_file_changed_before_it_is_read_is_rejected_and_unchanged_evidence_keeps_its_decision(tmp_path: Path):
+    report, run_root = pair(tmp_path / "differs", "Skipped: another reason")
+    trace = next(path for path in run_root.glob("w*/report.json") if b"another reason" in path.read_bytes())
+    trace.write_bytes(trace.read_bytes().replace(b"Skipped: another reason", b"Skipped: synthetic"))
+    equivalence = local.compare_serial(report, run_root, current())
+    assert equivalence["decision"] == "NOT_EQUIVALENT"
+    assert any("digest does not match" in problem for problem in equivalence["sections"]["sharded_run"])
+    report, run_root = pair(tmp_path / "matches", "Skipped: synthetic")
+    equivalence = local.compare_serial(report, run_root, current())
+    assert equivalence["decision"] == "EQUIVALENT", equivalence["violations"]
+    assert equivalence["summary"]["serial_trace_sha256"] == sha256(report)
+    assert equivalence["summary"]["sharded"]["receipt_sha256"] == sha256(run_root / "receipt.json")
+
+
+def test_an_invalid_number_swapped_in_after_the_read_neither_crashes_nor_counts(tmp_path: Path, monkeypatch):
+    report, run_root = pair(tmp_path / "differs", "Skipped: another reason")
+    before = local.compare_serial(report, run_root, current())
+    target = run_root / "w01" / "report.json"
+    huge = target.read_bytes().replace(b'"duration_s": 0.01', b'"duration_s": ' + str(HUGE).encode("ascii"))
+    monkeypatch.setattr(local, "_read_evidence", SwapAfterRead(target, huge))
+    assert local.compare_serial(report, run_root, current()) == before
+    again = local.compare_serial(report, run_root, current())  # now it is what is read, and its digest gives it away
+    assert again["decision"] == "NOT_EQUIVALENT"
+    assert any("digest does not match" in problem for problem in again["sections"]["sharded_run"])
+
+
 def rewrite(path: Path, change: Callable[[bytes], bytes]) -> None:
     path.write_bytes(change(path.read_bytes()))
 
@@ -736,9 +1235,6 @@ def set_result(run: SyntheticRun, nodeid: str, entry: dict) -> None:
     for trace in run.traces.values():
         if nodeid in trace["results"]:
             trace["results"][nodeid] = entry
-
-
-PASSED_NODE = "tests/crypto_core/test_a.py::test_one"
 
 
 @pytest.mark.parametrize(
@@ -877,6 +1373,67 @@ def test_reasons_are_equal_only_up_to_genuine_references_to_each_runs_own_basete
         assert [(d["nodeid"], d["field"]) for d in equivalence["differences"]] == [(nodeid, field)]
 
 
+def reasoned(when: str, wasxfail: bool, reason: str) -> dict:
+    """The result of a test that skips or xfails with ``reason`` in the phase ``when``."""
+    record = [when, "skipped", wasxfail, reason]
+    phases = {
+        "setup": [record, TEARDOWN_PASSED],
+        "call": [SETUP_PASSED, record, TEARDOWN_PASSED],
+        "teardown": [SETUP_PASSED, CALL_PASSED, record],
+    }[when]
+    outcome = "passed" if when == "teardown" else "xfailed" if wasxfail else "skipped"
+    return {"outcome": outcome, "phases": phases, "duration_s": 0.01}
+
+
+def doubled(path: str) -> str:
+    return path.replace("\\", "\\\\")
+
+
+BACKSLASH_SEPARATES = os.name == "nt"
+# (what a message writes for its own basetemp root and for what follows it, whether both runs then name the same child).
+# The serial and the worker roots have different parents, so a path that climbs names another target in each run.  Where
+# a backslash is an ordinary character of a name, as on POSIX, ``a\\..\\..\\x`` is one strange child name.
+SPELLED_PATHS: dict[str, tuple[Callable[[str], str], str, bool]] = {
+    "plain-root-single-separators": (str, "\\a\\..\\..\\x.py", False),
+    "plain-root-forward-separators": (str, "/a/../../x.py", False),
+    "plain-root-doubled-separators": (str, "/a\\\\..\\\\..\\\\x.py", not BACKSLASH_SEPARATES),
+    "plain-root-mixed-separators": (str, "/a\\..\\\\../x.py", not BACKSLASH_SEPARATES),
+    "plain-root-climbing-in-either-spelling": (str, "/a/..\\\\../x.py", False),
+    "doubled-root-then-single-separators": (doubled, "\\\\a\\..\\..\\x.py", False),
+    "doubled-root-then-forward-and-single": (doubled, "/a\\..\\..\\x.py", not BACKSLASH_SEPARATES),
+    "doubled-root-then-doubled-separators": (doubled, "\\\\a\\\\..\\\\..\\\\x.py", False),
+    "doubled-root-then-forward-separators": (doubled, "/a/../../x.py", False),
+    "plain-root-child": (str, "/a/x..y/.cache/x.py", True),
+    "plain-root-child-of-mixed-separators": (str, "/a\\b\\\\x..y/.cache", True),
+    "doubled-root-child": (doubled, "/a/x..y/.cache/x.py", True),
+    "doubled-root-child-of-mixed-separators": (doubled, "/a\\b\\\\x..y/.cache", True),
+    "a-sibling-of-the-root": (str, "-2/a/x.py", False),
+    "a-sibling-of-the-doubled-root": (doubled, "-2/a/x.py", False),
+}
+
+
+@pytest.mark.parametrize("wasxfail", [False, True], ids=["skip", "xfail"])
+@pytest.mark.parametrize("when", ["setup", "call", "teardown"])
+def test_a_reason_may_vary_only_below_its_own_root_however_the_separators_are_written(
+    tmp_path: Path, when: str, wasxfail: bool
+):
+    serial_own = str(tmp_path / "serial_basetemp")
+    for name, (spell, rest, equal) in SPELLED_PATHS.items():
+        (tmp_path / name).mkdir()
+        run = SyntheticRun(tmp_path / name)
+        worker_own = own_basetemp(run, PASSED_NODE)
+        assert Path(worker_own).parent != Path(serial_own).parent
+        set_result(run, PASSED_NODE, reasoned(when, wasxfail, f"no link at {spell(worker_own)}{rest}"))
+        report, trace = run.serial_trace(tmp_path / name)
+        trace["results"][PASSED_NODE] = reasoned(when, wasxfail, f"no link at {spell(serial_own)}{rest}")
+        trace["invocation"][-1] = f"--basetemp={serial_own}"
+        report.write_bytes(dump(trace))
+        equivalence = local.compare_serial(report, run.write(), current())
+        assert equivalence["sections"]["sharded_run"] == equivalence["sections"]["serial"] == [], name
+        found = [(d["nodeid"], d["field"]) for d in equivalence["differences"]]
+        assert found == ([] if equal else [(PASSED_NODE, f"{when} reason")]), name
+
+
 def test_a_reason_quoting_another_runs_basetemp_still_differs(tmp_path: Path):
     run = SyntheticRun(tmp_path)
     serial_own = str(tmp_path / "serial_basetemp")
@@ -949,12 +1506,24 @@ def test_basetemp_forms_cover_the_given_resolved_and_repr_spellings(tmp_path: Pa
         ("C:\\tmp\\bt\\. .\\x", ("C:\\tmp\\bt\\. .\\x",)),
         ("C:\\tmp\\bt\\...\\x", ("C:\\tmp\\bt\\...\\x",)),
         ("C:\\tmp\\bt\\x\\.. and more", ("C:\\tmp\\bt\\x\\.. and more",)),
+        # ... whichever way its separators are written, also when a doubled root goes on with single ones
+        ("'C:\\\\tmp\\\\bt\\\\a\\..\\..\\x'", ("'C:\\\\tmp\\\\bt\\\\a\\..\\..\\x'",)),
+        ("'C:\\\\tmp\\\\bt/a\\..\\..\\x'", ("'C:\\\\tmp\\\\bt/a\\..\\..\\x'",)),
+        ("'C:\\\\tmp\\\\bt\\\\a\\../..\\\\x'", ("'C:\\\\tmp\\\\bt\\\\a\\../..\\\\x'",)),
+        ("'C:\\\\tmp\\\\bt'\\..\\x", ("'C:\\\\tmp\\\\bt'\\..\\x",)),
+        ("C:\\tmp\\bt\\\\a\\\\..\\\\..\\\\x", ("C:\\tmp\\bt\\\\a\\\\..\\\\..\\\\x",)),
+        ("C:\\tmp\\bt/a\\\\../..\\x", ("C:\\tmp\\bt/a\\\\../..\\x",)),
+        # a single backslash right after a doubled root starts an escape: here a name that begins ``bt<tab>``
+        ("'C:\\\\tmp\\\\bt\\tx'", ("'C:\\\\tmp\\\\bt\\tx'",)),
         # ... while a path that cannot reach past a character no path holds, or only names children, still is one
         ("'C:\\tmp\\bt\\x' or '..\\y'", ("'", OWN, "\\x' or '..\\y'")),
         ("C:\\tmp\\bt\\x: see ..\\y", (OWN, "\\x: see ..\\y")),
         ('"C:\\tmp\\bt\\x" and "..\\y"', ('"', OWN, '\\x" and "..\\y"')),
         ("C:\\tmp\\bt\\.cache\\x..y", (OWN, "\\.cache\\x..y")),
         ("'C:\\\\tmp\\\\bt\\\\.\\\\x'", ("'", OWN_REPR, "\\\\.\\\\x'")),
+        ("'C:\\\\tmp\\\\bt\\\\a\\b/c..d\\\\.e'", ("'", OWN_REPR, "\\\\a\\b/c..d\\\\.e'")),
+        ("C:\\tmp\\bt/a\\b\\\\c..d", (OWN, "/a\\b\\\\c..d")),
+        ("(C:\\tmp\\bt\\x)", ("(", OWN, "\\x)")),
     ],
 )
 def test_on_windows_only_genuine_references_to_the_own_root_become_tokens(reason: str, pieces: tuple):
@@ -979,10 +1548,27 @@ def test_on_windows_only_genuine_references_to_the_own_root_become_tokens(reason
         ("/runs/bt/x: see /..foo", ("/runs/bt/x: see /..foo",)),
         ("under /runs/bt/.cache/x..y", ("under ", OWN, "/.cache/x..y")),
         ("'/runs/bt/x' -> 'a..b'", ("'", OWN, "/x' -> 'a..b'")),
+        # a backslash is a character of a name here, never a separator
+        ("/runs/bt/a\\..\\..\\x", (OWN, "/a\\..\\..\\x")),
+        ("/runs/bt/a\\../x", (OWN, "/a\\../x")),
+        ("/runs/bt/a\\/../x", ("/runs/bt/a\\/../x",)),
+        # the root may follow an opening mark, but not a name it could continue
+        ("dir=/runs/bt/x", ("dir=", OWN, "/x")),
+        ("[/runs/bt/x, 2]", ("[", OWN, "/x, 2]")),
+        ("/data+/runs/bt/x", ("/data+/runs/bt/x",)),
+        ("/data=/runs/bt/x", ("/data=/runs/bt/x",)),
+        ("data+/runs/bt/x", ("data+/runs/bt/x",)),
     ],
 )
 def test_on_posix_only_genuine_references_to_the_own_root_become_tokens(reason: str, pieces: tuple):
     assert local.neutral(reason, [("/runs/bt", "plain")], windows=False) == pieces
+
+
+def test_a_network_root_is_no_reference_inside_a_longer_path():
+    forms = [("\\\\srv\\share\\bt", "plain")]
+    assert local.neutral("at \\\\srv\\share\\bt\\x", forms, windows=True) == ("at ", OWN, "\\x")
+    for longer in ("C:\\x+\\\\srv\\share\\bt\\x", "C:\\x=\\\\srv\\share\\bt\\x"):
+        assert local.neutral(longer, forms, windows=True) == (longer,)
 
 
 def test_an_omission_the_sharded_run_cannot_see_is_caught_against_the_serial_trace(tmp_path: Path):
@@ -1097,7 +1683,10 @@ def git(root: Path, *args: str) -> str:
     return completed.stdout.strip()
 
 
-def make_project(root: Path) -> Path:
+@pytest.fixture(scope="module", autouse=True)
+def committed_project(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """The project every test copies: git writes and commits it once, not once for each test."""
+    root = tmp_path_factory.mktemp("committed") / "project"
     for relative, text in PROJECT_FILES.items():
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -1109,6 +1698,16 @@ def make_project(root: Path) -> Path:
     git(root, "config", "core.autocrlf", "false")
     git(root, "add", "-A")
     git(root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "-m", "x")
+    COMMITTED.append(root)
+    yield
+    COMMITTED.clear()
+
+
+COMMITTED: list[Path] = []
+
+
+def make_project(root: Path) -> Path:
+    shutil.copytree(COMMITTED[0], root, dirs_exist_ok=True)
     return root.resolve()
 
 
@@ -1186,7 +1785,7 @@ def progress(output: str) -> str:
 
 
 @pytest.mark.parametrize("fail", [False, True], ids=["passing", "failing"])
-def test_the_serial_observer_changes_no_outcome_and_traces_every_test(tmp_path: Path, fail: bool):
+def test_the_serial_observer_changes_no_outcome_and_traces_every_test(tmp_path: Path, local_environment, fail: bool):
     root = make_project(tmp_path / "project")
     out = tmp_path / "out"
     out.mkdir()
@@ -1392,6 +1991,81 @@ def test_the_command_line_verifies_a_run_and_writes_its_verdict(tmp_path: Path, 
         local.main(["verify", "--run-root", str(run_root), "--out", str(verdict_file)])  # never overwritten
 
 
+def edited(path: Path, change: Callable[[dict], object]) -> None:
+    value = read_json(path)
+    change(value)
+    path.write_bytes(dump(value))
+
+
+def test_the_command_line_rejects_each_contradiction_in_the_evidence_of_a_real_run(
+    tmp_path: Path, local_environment, capsys
+):
+    """One changed fact at a time in the evidence real processes left, every digest consistent with it."""
+    root = make_project(tmp_path / "project")
+    out = tmp_path / "out"
+    out.mkdir()
+    report, run_root = serial_and_sharded(root, out)
+    receipt, trace = run_root / local.RECEIPT_FILE, run_root / "w01" / local.REPORT_FILE
+    saved = {path: path.read_bytes() for path in (receipt, trace, report)}
+    process = read_json(receipt)["processes"][1]
+    worker = read_json(trace)
+    assert process["pid"] in (worker["pid"], worker["parent_pid"])
+    assert process["started_at"] <= worker["started_at"] <= worker["finished_at"] <= process["ended_at"]
+    if os.name == "nt" and sys.prefix != sys.base_prefix:
+        assert process["pid"] == worker["parent_pid"], "a venv launcher starts the interpreter as its child"
+    assert set(read_json(receipt)["resources"]) == set(resources(2))
+
+    def in_receipt(change: Callable[[dict], object]) -> Callable[[], None]:
+        return lambda: edited(receipt, change)
+
+    def in_trace(change: Callable[[dict], object]) -> Callable[[], None]:
+        def apply() -> None:
+            edited(trace, change)
+            edited(receipt, lambda value: value["processes"][1].update({"report_sha256": sha256(trace)}))
+
+        return apply
+
+    def lasting(value: object) -> Callable[[dict], object]:
+        return lambda holder: holder["results"][holder["selected"][0]].update({"duration_s": value})
+
+    # (change, what both commands must name, whether the sharded run itself is rejected)
+    cases = {
+        "one-processor": (in_receipt(lambda r: r["resources"].update({"cpu_count": 1})), "logical processors", True),
+        "timeout": (in_receipt(lambda r: r.update({"timeout_seconds": -1})), "timeout_seconds is -1", True),
+        "late-trace": (
+            in_receipt(lambda r: r["processes"][1].update({"ended_at": worker["started_at"] - 0.001})),
+            "outside the life of its recorded process",
+            True,
+        ),
+        "process-id-zero": (in_trace(lambda t: t.update({"pid": 0})), "trace.pid is 0", True),
+        "worker-error": (in_trace(lambda t: t.update({"inputs_error": "git failed"})), "a shard binds no inputs", True),
+        "worker-duration": (in_trace(lasting(HUGE)), "duration_s is 1000000", True),
+        "serial-duration": (lambda: edited(report, lasting(HUGE)), "duration_s is 1000000", False),
+    }
+    if ON_A_JOB:
+        cases["active-process"] = (
+            in_receipt(lambda r: r["resources"].update({"active_processes": 1})),
+            "still held 1 active processes",
+            True,
+        )
+    verify = ["verify", "--run-root", str(run_root)]
+    compare_both = ["compare", "--serial-trace", str(report), "--run-root", str(run_root)]
+    for name, (change, named, rejects_the_run) in cases.items():
+        change()
+        capsys.readouterr()
+        assert local.main(verify) == (1 if rejects_the_run else 0), name
+        printed = capsys.readouterr().out
+        assert printed.splitlines()[-1] == f"LOCAL_SHARDED_VERIFY={'FAIL' if rejects_the_run else 'PASS'}", name
+        assert (named in printed) is rejects_the_run, (name, printed)
+        assert local.main(compare_both) == 1, name
+        printed = capsys.readouterr().out
+        assert printed.splitlines()[-1] == "LOCAL_SERIAL_SHARDED_EQUIVALENCE=NOT_EQUIVALENT", name
+        assert named in printed, (name, printed)
+        for path, data in saved.items():
+            path.write_bytes(data)
+    assert local.main(verify) == 0 and local.main(compare_both) == 0
+
+
 @pytest.mark.parametrize(
     "case",
     [
@@ -1404,6 +2078,7 @@ def test_the_command_line_verifies_a_run_and_writes_its_verdict(tmp_path: Path, 
         "missing-parent",
         "low-disk",
         "low-memory",
+        "unreadable-memory",
     ],
 )
 def test_the_orchestrator_refuses_to_start_an_unsafe_run(tmp_path: Path, local_environment, monkeypatch, case: str):
@@ -1425,6 +2100,8 @@ def test_the_orchestrator_refuses_to_start_an_unsafe_run(tmp_path: Path, local_e
     elif case == "low-memory":
         monkeypatch.setattr(local, "_memory_status", lambda: (1, 2))
         monkeypatch.setattr(local, "BASE_FREE_MEMORY_BYTES", 2)
+    elif case == "unreadable-memory":
+        monkeypatch.setattr(local, "_memory_status", lambda: None)
     lines: list[str] = []
 
     class Sink:
@@ -1497,23 +2174,32 @@ IGNORED_INPUTS = {
     "plugin-entry-points": [("logs/plugin-1.0.dist-info/entry_points.txt", b"[pytest11]\nx = x\n")],
     "egg-metadata": [("logs/plugin.egg-info/PKG-INFO", b"Name: plugin\n")],
     "upper-case-module": [(f"{plan.SUITE_DIR}/runtime/TEST_SHOUT.PY", b"def test_shout():\n    pass\n")],
+    # Under the suite no name is a run output: any pattern, hook or conftest may make pytest collect it.
+    "text-no-default-pattern-collects": [(f"{plan.SUITE_DIR}/runtime/notes.txt", b">>> 1\n1\n")],
+    "suffix-only-a-configured-pattern-collects": [(f"{plan.SUITE_DIR}/runtime/guide.rst", b">>> 1\n1\n")],
+    "name-without-a-suffix": [(f"{plan.SUITE_DIR}/runtime/CASES", b"1\n")],
+    "hidden-directory-under-the-suite": [(f"{plan.SUITE_DIR}/runtime/.venv/guide.rst", b">>> 1\n1\n")],
+    "data-beside-a-bytecode-cache": [(f"{plan.SUITE_DIR}/runtime/__pycache__/guide.rst", b">>> 1\n1\n")],
     "module-inside-a-nested-virtual-environment": [
         ("logs/env/pyvenv.cfg", b"home = x\n"),
         ("logs/env/helpers/module.py", b"VALUE = 1\n"),
     ],
 }
-# Ignored files that are none: run outputs, text that is no doctest pytest collects, the checkout's own .venv.
+# Ignored files that are none: run outputs outside the suite, bytecode caches, the checkout's own .venv.
 NO_INPUTS = [
     ("logs/telemetry.jsonl", b"{}\n"),
     ("logs/test_report.txt", b">>> 1\n1\n"),
-    (f"{plan.SUITE_DIR}/runtime/notes.txt", b">>> 1\n1\n"),
+    ("logs/guide.rst", b">>> 1\n1\n"),
     (f"{plan.SUITE_DIR}/runtime/__pycache__/test_x.cpython-312.pyc", b"\0"),
+    (f"{plan.SUITE_DIR}/runtime/__pycache__/test_x.cpython-312-pytest-9.1.1.pyc.4711", b"\0"),
     (".venv/Lib/module.py", b"VALUE = 1\n"),
 ]
 
 
 @pytest.mark.parametrize("files", IGNORED_INPUTS.values(), ids=list(IGNORED_INPUTS))
-def test_every_ignored_import_collection_and_configuration_input_is_bound(tmp_path: Path, files: list):
+def test_every_ignored_import_collection_and_configuration_input_is_bound(
+    tmp_path: Path, local_environment, files: list
+):
     root = make_project(tmp_path / "project")
     ignore_runtime_like_the_repository(root)
     ignore_text_like_the_repository(root)
@@ -1585,6 +2271,254 @@ def test_an_ignored_doctest_pytest_collects_is_bound_through_capture_verify_and_
     equivalence = local.compare_serial(report, out / "changed")
     assert equivalence["decision"] == "NOT_EQUIVALENT"
     assert any("the sharded run tested" in problem for problem in equivalence["sections"]["serial"])
+
+
+# Collects every ``*.case`` file, as a suite with cases of its own might: no option and no name list shows it.
+CASE_CONFTEST = """\
+import pytest
+
+
+class Case(pytest.Item):
+    def runtest(self):
+        assert self.path.read_text(encoding="utf-8") == "good"
+
+    def reportinfo(self):
+        return self.path, 0, self.name
+
+
+class Cases(pytest.File):
+    def collect(self):
+        yield Case.from_parent(self, name="case")
+
+
+def pytest_collect_file(file_path, parent):
+    return Cases.from_parent(parent, path=file_path) if file_path.suffix == ".case" else None
+"""
+
+
+def configured_project(root: Path) -> dict[str, bytes]:
+    """Give a project three ways to collect ignored files: a configured pattern, one from an ignored argument file and
+    a conftest collector.  Returns the ignored files, ``{git path: bytes}``."""
+    suite = root / plan.SUITE_DIR
+    (root / "pytest.ini").write_bytes(
+        PROJECT_FILES["pytest.ini"].replace("-q", "-q --doctest-glob=*.rst @suite.args").encode("utf-8")
+    )
+    (root / ".gitignore").write_bytes((root / ".gitignore").read_bytes() + b"*.rst\n*.session\n*.case\n*.args\nlogs/\n")
+    (suite / "conftest.py").write_bytes(CASE_CONFTEST.encode("utf-8"))
+    git(root, "add", "-A")
+    git(root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "-m", "patterns")
+    ignored = {
+        "suite.args": b"--doctest-glob=*.session\n",
+        f"{plan.SUITE_DIR}/guide.rst": b">>> 1 + 1\n2\n",
+        f"{plan.SUITE_DIR}/deep/talk.session": b">>> 2 + 2\n4\n",
+        f"{plan.SUITE_DIR}/deep/one.case": b"good",
+    }
+    (suite / "deep").mkdir()
+    for relative, data in ignored.items():
+        (root / relative).write_bytes(data)
+        assert git(root, "check-ignore", relative) == relative
+    return ignored
+
+
+def test_ignored_files_a_configured_selection_collects_are_bound_through_capture_verify_and_compare(
+    tmp_path: Path, local_environment
+):
+    root = make_project(tmp_path / "project")
+    ignored = configured_project(root)
+    suite = plan.SUITE_DIR
+    nodes = {
+        f"{suite}/guide.rst::guide.rst",
+        f"{suite}/deep/talk.session::talk.session",
+        f"{suite}/deep/one.case::case",
+    }
+    everything = sorted(collected(root))  # the project parametrizes one file in hash order
+    assert nodes <= set(everything), "pytest collects the ignored files"
+    out = tmp_path / "out"
+    out.mkdir()
+    report, run_root = serial_and_sharded(root, out)
+    assert nodes <= set(read_json(report)["results"])
+    assert read_json(report)["inputs_start"]["ignored_inputs"] == len(ignored)
+    assert read_json(run_root / local.RECEIPT_FILE)["inputs_before"]["ignored_inputs"] == len(ignored)
+
+    def put(relative: str, data: bytes) -> Callable[[], object]:
+        return lambda: (root / relative).write_bytes(data)
+
+    # (change, undo, whether pytest still lists exactly the same node ids)
+    changes = {
+        "pattern-bytes-now-failing": (put(f"{suite}/guide.rst", b">>> 1 + 1\n3\n"), None, True),
+        "argument-file-pattern-bytes-now-failing": (put(f"{suite}/deep/talk.session", b">>> 2 + 2\n5\n"), None, True),
+        "conftest-collected-bytes-now-failing": (put(f"{suite}/deep/one.case", b"evil"), None, True),
+        "one-more-file-of-a-pattern": (
+            put(f"{suite}/more.session", b">>> 3\n3\n"),
+            (root / suite / "more.session").unlink,
+            False,
+        ),
+        "a-pattern-file-removed": ((root / suite / "guide.rst").unlink, None, False),
+        "a-pattern-dropped-from-the-argument-file": (put("suite.args", b"-p no:cacheprovider\n"), None, False),
+    }
+    for name, (change, undo, same_nodes) in changes.items():
+        change()
+        assert git(root, "status", "--porcelain") == "", name
+        assert (sorted(collected(root)) == everything) is same_nodes, name
+        verdict = local.verify_run(run_root)
+        assert verdict["decision"] == "FAIL", name
+        assert any("stale" in problem for problem in verdict["sections"]["bytes"]), (name, verdict["violations"])
+        equivalence = local.compare_serial(report, run_root)
+        assert equivalence["decision"] == "NOT_EQUIVALENT", name
+        assert any("stale" in problem for problem in equivalence["sections"]["sharded_run"]), name
+        if undo is not None:
+            undo()
+        for relative, data in ignored.items():
+            (root / relative).write_bytes(data)
+    # a run output beside them, and every input as it was: the same evidence still holds
+    (root / "logs").mkdir()
+    (root / "logs" / "guide.rst").write_bytes(b">>> 1\n2\n")
+    assert local.verify_run(run_root)["decision"] == "PASS"
+    assert local.compare_serial(report, run_root)["decision"] == "EQUIVALENT"
+
+
+def test_an_ignored_collected_file_that_changes_during_a_run_unbinds_that_run(
+    tmp_path: Path, local_environment, monkeypatch
+):
+    root = make_project(tmp_path / "project")
+    guide = root / plan.SUITE_DIR / "guide.rst"
+    ignored = configured_project(root)
+    add_test_file(
+        root,
+        "test_z_rewrites.py",
+        f"from pathlib import Path\n\n\ndef test_rewrites():\n    Path({str(guide)!r}).write_bytes(b'>>> 5\\n5\\n')\n",
+    )
+    out = tmp_path / "out"
+    out.mkdir()
+    report, code = serial_run(root, out, child_environment())
+    trace = read_json(report)
+    assert code == 0 and trace["inputs_error"] is None
+    assert trace["inputs_start"]["tree"] == trace["inputs_end"]["tree"]
+    assert trace["inputs_start"]["sha256"] != trace["inputs_end"]["sha256"]
+    guide.write_bytes(ignored[f"{plan.SUITE_DIR}/guide.rst"])
+    sink = Lines()
+    assert local.run_sharded(root, 2, out / "sharded", "run_1", 10, sink) == 0, "".join(sink.lines)
+    verdict = local.verify_run(out / "sharded")
+    assert verdict["decision"] == "FAIL"
+    assert any("changed during the run" in problem for problem in verdict["sections"]["bytes"])
+
+
+def link_directory(link: Path, target: Path) -> None:
+    """A directory link anybody may create: a junction on Windows, a symbolic link elsewhere."""
+    if os.name == "nt":
+        import _winapi  # noqa: PLC0415 - Windows-only
+
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+@pytest.mark.parametrize("ignored", [True, False], ids=["ignored-link", "untracked-link"])
+def test_what_pytest_and_python_reach_through_a_directory_link_is_bound(
+    tmp_path: Path, local_environment, ignored: bool
+):
+    root = make_project(tmp_path / "project")
+    if ignored:
+        (root / ".gitignore").write_bytes((root / ".gitignore").read_bytes() + b"linked\n")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "test_far.py").write_bytes(b"def test_far():\n    pass\n")
+    (outside / "notes.rst").write_bytes(b">>> 1\n1\n")
+    (root / "src").mkdir()
+    link_directory(root / plan.SUITE_DIR / "linked", outside)
+    link_directory(root / "src" / "linked", outside)
+    assert f"{plan.SUITE_DIR}/linked/test_far.py::test_far" in collected(root)
+
+    def bound() -> dict:
+        found = local.tested_inputs(root, tmp_path)
+        return {**local.input_identity(found)}
+
+    clean = bound()
+    assert bound() == clean
+    changed = []
+    for name in ("test_far.py", "notes.rst"):
+        original = (outside / name).read_bytes()
+        (outside / name).write_bytes(original + b"\n")
+        changed.append(bound())
+        (outside / name).write_bytes(original)
+        assert bound() == clean, name
+    (outside / "test_farther.py").write_bytes(b"")
+    changed.append(bound())
+    (outside / "test_farther.py").unlink()
+    assert all(found["sha256"] != clean["sha256"] for found in changed)
+
+
+def test_a_link_that_leads_back_or_nowhere_ends_the_walk_and_stays_bound(tmp_path: Path, local_environment):
+    root = make_project(tmp_path / "project")
+    (root / ".gitignore").write_bytes((root / ".gitignore").read_bytes() + b"loop\ngone\n")
+    suite, gone = root / plan.SUITE_DIR, tmp_path / "gone"
+    gone.mkdir()
+    clean = local.tested_inputs(root, tmp_path)
+    link_directory(suite / "loop", suite)
+    looped = local.tested_inputs(root, tmp_path)
+    assert looped["ignored_inputs"] == clean["ignored_inputs"] + 1 and looped["sha256"] != clean["sha256"]
+    link_directory(suite / "gone", gone)
+    assert local.input_identity(local.tested_inputs(root, tmp_path)) == local.input_identity(
+        looped
+    )  # nothing in it yet
+    gone.rmdir()
+    dangling = local.tested_inputs(root, tmp_path)
+    assert dangling["ignored_inputs"] == looped["ignored_inputs"] + 1 and dangling["sha256"] != looped["sha256"]
+
+
+def test_what_the_configuration_names_outside_the_checkout_is_bound(tmp_path: Path, local_environment, monkeypatch):
+    root = make_project(tmp_path / "project")
+    shared, path_entry = tmp_path / "shared", tmp_path / "path_entry"
+    for directory in (shared, path_entry):
+        directory.mkdir()
+        (directory / "helper.py").write_bytes(b"VALUE = 1\n")
+        (directory / "data.txt").write_bytes(b"1\n")
+    archive = tmp_path / "archive.zip"
+    archive.write_bytes(b"PK")
+    first, second = tmp_path / "first.args", tmp_path / "second.args"
+    first.write_bytes(f"@{second}\n".encode())
+    second.write_bytes(b"-W\nerror\n")
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(path_entry), str(root / "src")]))
+    clean = local.tested_inputs(root, tmp_path)
+    assert clean["ignored_inputs"] == 1  # what PYTHONPATH adds; the data beside it is no import
+    (root / "pytest.ini").write_bytes(
+        f"[pytest]\npythonpath = src . ../shared ../archive.zip\ntestpaths = tests\naddopts = -q '@{first}'\n".encode()
+    )
+    named = local.tested_inputs(root, tmp_path)
+    assert named["ignored_inputs"] == 1 + 4
+    for path in (shared / "helper.py", path_entry / "helper.py", archive, first, second):
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        assert local.tested_inputs(root, tmp_path)["sha256"] != named["sha256"], path
+        path.write_bytes(original)
+    (shared / "data.txt").write_bytes(b"2\n")
+    assert local.input_identity(local.tested_inputs(root, tmp_path)) == local.input_identity(named)
+    (root / "pytest.ini").unlink()  # without a configuration of its own, the checkout is open to one above it
+    alone = local.tested_inputs(root, tmp_path)
+    (tmp_path / "pytest.ini").write_bytes(b"[pytest]\n")
+    assert local.tested_inputs(root, tmp_path)["ignored_inputs"] == alone["ignored_inputs"] + 1
+    (tmp_path / "pytest.ini").unlink()
+
+
+def test_an_argument_file_that_is_gone_is_bound_as_missing(tmp_path: Path, local_environment):
+    root = make_project(tmp_path / "project")
+    arguments = tmp_path / "suite.args"
+    arguments.write_bytes(b"-W\nerror\n")
+    (root / "pytest.ini").write_bytes(f"[pytest]\naddopts = -q '@{arguments}'\n".encode())
+    named = local.tested_inputs(root, tmp_path)
+    arguments.unlink()  # pytest would refuse to start; the binding says so as a change
+    missing = local.tested_inputs(root, tmp_path)
+    assert missing["ignored_inputs"] == named["ignored_inputs"] and missing["sha256"] != named["sha256"]
+
+
+@pytest.mark.parametrize(
+    "text", ["[pytest]\naddopts = -q 'open\n", "[pytest\naddopts = -q\n"], ids=["quote", "section"]
+)
+def test_a_configuration_pytest_cannot_read_gives_no_binding(tmp_path: Path, local_environment, text: str):
+    root = make_project(tmp_path / "project")
+    (root / "pytest.ini").write_bytes(text.encode("utf-8"))
+    found, error = local._safe_inputs(root, tmp_path)
+    assert found is None and "configuration cannot be resolved" in error
 
 
 # Real teardown reports: every one exits 0, and the outcome stays that of setup and call.
@@ -1740,7 +2674,7 @@ def test_a_teardown_error_or_a_failing_call_under_a_teardown_skip_is_never_accep
     assert local.verify_run(out / "sharded")["decision"] == "FAIL"
 
 
-def test_tested_inputs_bind_raw_bytes_and_ignored_inputs_but_not_run_outputs(tmp_path: Path):
+def test_tested_inputs_bind_raw_bytes_and_ignored_inputs_but_not_run_outputs(tmp_path: Path, local_environment):
     root = make_project(tmp_path / "project")
     ignore_runtime_like_the_repository(root)
     clean = local.tested_inputs(root, tmp_path)
@@ -1842,7 +2776,7 @@ def test_shard_counts_are_whole_numbers_from_two_to_eight_on_the_command_line(tm
         assert refused.value.code == 2
         assert not (tmp_path / "r").exists()
     for value in (True, 2.0, 2.5):
-        assert local.preflight(root, value, tmp_path / "r", os.environ)  # type: ignore[arg-type]
+        assert local.preflight(root, value, tmp_path / "r", os.environ)[0]  # type: ignore[arg-type]
 
 
 def test_printed_evidence_is_one_line_whatever_it_quotes(tmp_path: Path):
