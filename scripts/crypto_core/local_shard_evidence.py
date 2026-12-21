@@ -9,7 +9,7 @@
   status.  At session end it writes a trace of the collection, the execution order, every phase report, each skip
   and xfail reason and the exit status, bound to the tested inputs at session start and end (``tested_inputs``: the
   git tree of the working state, untracked files included, and what a run reads although git does not show it), the
-  interpreter, its installed distributions, the environment and the invocation.
+  interpreter, its installed distributions, the environment, the invocation and the basetemp root as it resolved then.
 * Sharded (``-Shards N``): ``run`` starts, in isolated per-run and per-worker directories, one plugin-free
   ``--collect-only`` of the whole suite and N workers that each run the serial invocation plus ``--local-shard=K/N``
   (the whole-file share of ``ci_shard_plan.assign_files``).  It owns every process before that process runs,
@@ -22,11 +22,14 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import contextlib
 import errno
 import hashlib
 import importlib.metadata
+import importlib.util
 import json
+import marshal
 import math
 import os
 import platform
@@ -41,7 +44,9 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import uuid
+import warnings
 from collections import Counter
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass
@@ -52,8 +57,9 @@ import pytest
 
 from scripts.crypto_core import ci_shard_plan as plan
 
-TRACE_SCHEMA = "crypto_core.local.pytest_trace.v3"
-RECEIPT_SCHEMA = "crypto_core.local.sharded_run.v2"
+# A trace before v4 names no resolved basetemp root, and a binding before v4 and v3 says nothing about bytecode caches.
+TRACE_SCHEMA = "crypto_core.local.pytest_trace.v4"
+RECEIPT_SCHEMA = "crypto_core.local.sharded_run.v3"
 VERDICT_SCHEMA = "crypto_core.local.sharded_verdict.v1"
 EQUIVALENCE_SCHEMA = "crypto_core.local.serial_sharded_equivalence.v1"
 PLUGIN_MODULE = "scripts.crypto_core.local_shard_evidence"
@@ -101,15 +107,16 @@ LOCAL_ENVIRONMENT = {
 
 # What a run reads although git does not show it (``_hidden_inputs``), matched without regard to case, as Windows
 # imports and collects it:
-# * under the suite directory, every file but Python's bytecode caches: what pytest collects there is open to its
-#   configuration (``--doctest-glob``, ``norecursedirs``, any conftest collector), so no list of names is complete;
-# * elsewhere in the checkout, what Python could import: modules, a sourceless ``.pyc`` outside ``__pycache__``
-#   included, and package metadata (any file in a ``*.dist-info`` or ``*.egg-info`` directory), where
-#   ``importlib.metadata`` and pytest's plugin autoloading look; and what decides how pytest collects: every
-#   configuration file name it looks for and the markers of a virtual environment (``pyvenv.cfg``,
-#   ``conda-meta/history``);
+# * under the suite directory, every file: what pytest collects there is open to its configuration
+#   (``--doctest-glob``, ``norecursedirs``, any conftest collector), so no list of names is complete;
+# * elsewhere in the checkout, what Python could import: modules, a ``.pyc`` without a source included, and package
+#   metadata (any file in a ``*.dist-info`` or ``*.egg-info`` directory), where ``importlib.metadata`` and pytest's
+#   plugin autoloading look; and what decides how pytest collects: every configuration file name it looks for and the
+#   markers of a virtual environment (``pyvenv.cfg``, ``conda-meta/history``);
 # * wherever they lie, the files pytest's configuration names (``_configured_inputs``).
-# Other ignored files are data the suite writes, such as logs and telemetry, and stay outside the binding.
+# Other ignored files are data the suite writes, such as logs and telemetry, and stay outside the binding.  So do the
+# bytecode caches of sources, which every run rewrites: they are no input while they hold what their source says, and
+# ``tested_inputs`` gives no binding when one that would be loaded does not (``_foreign_bytecode``).
 IMPORTABLE_SUFFIXES = (".py", ".pyw", ".pyc", ".pyo", ".pyd", ".so", ".pth")
 CONFIGURATION_NAMES = (
     "pytest.toml",
@@ -122,9 +129,13 @@ CONFIGURATION_NAMES = (
     "pyvenv.cfg",
 )
 _METADATA_DIRECTORIES = (".dist-info", ".egg-info")
-# Never searched outside the suite directory: git's own directory, the bytecode caches every run rewrites and the
-# checkout's virtual environment, whose packages are bound as installed distributions.
-UNWALKED_DIRECTORIES = (".git", "__pycache__", ".venv")
+# Never searched outside the suite directory: git's own directory and the checkout's virtual environment, whose
+# packages are bound as installed distributions.
+UNWALKED_DIRECTORIES = (".git", ".venv")
+# The cache of a source, ``<module>.<tag>.pyc``, also while it is written, with a number after it.  A ``.pyc`` without
+# a tag is no cache but a module without a source, in ``__pycache__`` too.
+_BYTECODE_CACHE = re.compile(r"(?:.*/)?__pycache__/[^/]+\.[^/]+\.py[co](?:\.\d+)?", re.DOTALL)
+SOURCE_SUFFIXES = (".py", ".pyw")
 # Make git look at every file itself: no filesystem monitor, untracked cache or stat shortcut may stand in for it.
 _GIT_CONFIG = ("-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", "-c", "core.ignoreStat=false")
 
@@ -282,8 +293,7 @@ def _in_suite(relative: str) -> bool:
 
 
 def _is_bytecode_cache(relative: str) -> bool:
-    parts = relative.split("/")
-    return parts[-2:-1] == ["__pycache__"] and ".pyc" in parts[-1]
+    return _BYTECODE_CACHE.fullmatch(relative) is not None
 
 
 def _is_input_name(relative: str) -> bool:
@@ -368,7 +378,9 @@ def _configured_inputs(root: Path) -> Iterator[str]:
             yield entry  # an archive Python imports from
         elif os.path.isdir(entry) and (inside is None or any(part in UNWALKED_DIRECTORIES for part in inside)):
             for path in _files_below(entry, UNWALKED_DIRECTORIES):
-                if _is_input_name(os.path.relpath(path, entry).replace(os.sep, "/")):
+                if _is_input_name(os.path.relpath(path, entry).replace(os.sep, "/")) and not _is_bytecode_cache(
+                    path.replace(os.sep, "/")
+                ):
                     yield path
 
 
@@ -386,7 +398,6 @@ def _hidden_inputs(root: Path, env: Mapping[str, str], listed: Collection[str]) 
         return path[len(base) :].replace(os.sep, "/") if path.startswith(base) else path
 
     found = {name(path): path for path in _files_below(os.path.join(root, *plan.SUITE_DIR.split("/")), ())}
-    found = {relative: path for relative, path in found.items() if not _is_bytecode_cache(relative)}
     ignored = _git_paths(root, ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], env)
     for entry in (*listed, *ignored):
         relative = entry.rstrip("/")
@@ -399,6 +410,7 @@ def _hidden_inputs(root: Path, env: Mapping[str, str], listed: Collection[str]) 
                     found[name(below)] = below
         elif _is_input_name(relative):
             found[relative] = path
+    found = {relative: path for relative, path in found.items() if not _is_bytecode_cache(relative)}
     for path in _configured_inputs(root):
         found[name(path)] = path
     return {relative: path for relative, path in found.items() if relative not in listed}
@@ -428,6 +440,97 @@ def _content_digest(path: str) -> str:
     return link + hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def _cached_program(cache: str, status: os.stat_result, rewritten: bool) -> bytes | None:
+    """The marshalled program of a bytecode cache that a loader may run instead of compiling its source, else None.
+
+    Loaders look at the header alone: this interpreter's magic number, then the modification time and size of the
+    source.  Python's own caches may carry a hash of the source instead (PEP 552); the cache itself or an interpreter
+    option can leave it unchecked, so each of those counts.  A cache no loader accepts is compiled anew.
+    """
+    try:
+        data = Path(cache).read_bytes()
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    flags = int.from_bytes(data[4:8], "little")
+    if len(data) < 16 or data[:4] != importlib.util.MAGIC_NUMBER or flags > (0 if rewritten else 3):
+        return None
+    dated = b"".join((field & 0xFFFFFFFF).to_bytes(4, "little") for field in (int(status.st_mtime), status.st_size))
+    return data[16:] if flags & 1 or data[8:16] == dated else None
+
+
+# Whether a cached program is its source's, by the digests of both and the way it was compiled: a pure function of the
+# bytes, kept because a run asks it twice for the same thousands of files.
+_COMPARED_PROGRAMS: dict[tuple[bytes, bytes, int | None], bool] = {}
+
+
+def _is_program_of(program: bytes, path: str, source: bytes, level: int | None) -> bool:
+    """Whether ``program``, read from a cache its loader accepts, is what ``source`` compiles to now.
+
+    ``level`` is the optimization of Python's own cache; None stands for pytest's, compiled with rewritten assertions.
+    (With pytest's experimental ``enable_assertion_pass_hook`` its caches hold more than that and are refused.)
+    """
+    try:
+        code = marshal.loads(program)  # noqa: S302 - a local file the run itself loads this way
+    except (EOFError, TypeError, ValueError):
+        return level is None  # pytest compiles the source then, while Python fails the import
+    if not isinstance(code, types.CodeType):
+        return level is None
+    key = (hashlib.sha256(source).digest(), hashlib.sha256(program).digest(), level)
+    try:
+        # Python renames a loaded program to its source; pytest runs it under the name it was compiled with.
+        if level is None and code.co_filename != path and _canonical(code.co_filename) != _canonical(path):
+            return False
+        if key not in _COMPARED_PROGRAMS:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")  # compiling may warn; that is for the run to report, not for a check
+                if level is None:
+                    from _pytest.assertion.rewrite import rewrite_asserts  # noqa: PLC0415 - as in _foreign_bytecode
+
+                    tree = ast.parse(source, filename=code.co_filename)
+                    rewrite_asserts(tree, source, code.co_filename)
+                    expected = compile(tree, code.co_filename, "exec", dont_inherit=True)
+                else:
+                    expected = compile(source, code.co_filename, "exec", dont_inherit=True, optimize=level)
+            # Version 2 of the format has no back references, which differ between equal programs.
+            _COMPARED_PROGRAMS[key] = marshal.dumps(code, 2) == marshal.dumps(expected, 2)
+    except (SyntaxError, ValueError):
+        return False  # a source that does not compile, or a program nothing can be proven of
+    return _COMPARED_PROGRAMS[key]
+
+
+def _foreign_bytecode(path: str) -> str | None:
+    """The bytecode cache a run would load instead of the source ``path`` although it holds another program, if any.
+
+    Asked of the very files Python (each optimization) and pytest's assertion rewriter look for beside that source, so
+    it holds for every process of a run, whatever starts it.  A missing, outdated or equal cache makes no difference
+    to what runs: ordinary cache writes never change a binding.
+    """
+    if not os.path.isfile(path):
+        return None  # nothing loads the cache of a source that is gone
+    try:
+        from _pytest.assertion.rewrite import PYC_TAIL  # noqa: PLC0415 - private: absent, there is no binding
+
+        status = os.stat(path)
+        directory, name = os.path.split(path)
+        caches: list[tuple[str, int | None]] = [
+            (importlib.util.cache_from_source(path, optimization=level or ""), level) for level in (0, 1, 2)
+        ]
+        caches.append((os.path.join(directory, "__pycache__", name[:-3] + PYC_TAIL), None))
+    except (ImportError, NotImplementedError) as error:
+        raise RuntimeError(f"the bytecode caches of a run cannot be named: {error}") from error
+    source: bytes | None = None
+    for cache, level in caches:
+        if not os.path.lexists(cache):
+            continue
+        program = _cached_program(cache, status, rewritten=level is None)
+        if program is None:
+            continue
+        source = Path(path).read_bytes() if source is None else source
+        if not _is_program_of(program, path, source, level):
+            return cache
+    return None
+
+
 def tested_inputs(root: Path, scratch: Path) -> dict[str, object]:
     """What a run of ``root`` tests, kept apart from the git identity of the same state.
 
@@ -435,10 +538,14 @@ def tested_inputs(root: Path, scratch: Path) -> dict[str, object]:
     tracked file, every untracked file git would stage and every input git does not show (``_hidden_inputs``, counted
     in ``ignored_inputs``), path by path, so it binds what pytest actually configures itself with, collects and
     imports, even where git normalises or hides content.  The git state is refused when an index flag can hide a change
-    (assume-unchanged, skip-worktree), an entry is unmerged or ``root`` is not the top of its working tree.
+    (assume-unchanged, skip-worktree), an entry is unmerged or ``root`` is not the top of its working tree.  So is a
+    bytecode cache that a run would load although it is not what its source says (``_foreign_bytecode``), and a cache
+    directory outside the checkout (``PYTHONPYCACHEPREFIX``): the bytes named here would not be the ones that run.
     ``started_at``/``finished_at`` bracket the reading.
     """
     started_at = time.time()
+    if sys.pycache_prefix is not None:
+        raise RuntimeError(f"unsupported bytecode cache directory {sys.pycache_prefix!r} (PYTHONPYCACHEPREFIX)")
     env = _git_environment()
     top = _run_git(root, ["rev-parse", "--show-toplevel"], env)
     if os.path.normcase(os.path.realpath(top)) != os.path.normcase(os.path.realpath(root)):
@@ -464,6 +571,13 @@ def tested_inputs(root: Path, scratch: Path) -> dict[str, object]:
         *(("hidden", relative, path) for relative, path in hidden.items()),
     ]
     manifest = sorted(f"{kind}\0{relative}\0{_content_digest(path)}\0" for kind, relative, path in named)
+    sources = (path for _, _, path in named if path.lower().endswith(SOURCE_SUFFIXES))
+    foreign = [cache for cache in map(_foreign_bytecode, sources) if cache is not None]
+    if foreign:
+        raise RuntimeError(
+            f"{len(foreign)} bytecode caches would be loaded although they do not hold what their source says, e.g. "
+            f"{foreign[0]!r}"
+        )
     return {
         "tree": tree,
         "sha256": hashlib.sha256("".join(manifest).encode("utf-8", "surrogateescape")).hexdigest(),
@@ -487,6 +601,17 @@ INPUT_IDENTITY = ("tree", "sha256", "files", "ignored_inputs")
 def input_identity(inputs: Mapping[str, object]) -> dict[str, object]:
     """The part of a ``tested_inputs`` binding that names the bytes (not when they were read)."""
     return {name: inputs[name] for name in INPUT_IDENTITY}
+
+
+def _basetemp_argument(invocation: Sequence[str]) -> str | None:
+    given = [argument[len("--basetemp=") :] for argument in invocation if argument.startswith("--basetemp=")]
+    return given[-1] if given else None
+
+
+def _resolved_basetemp(invocation: Sequence[str]) -> str | None:
+    """Where this run's own ``--basetemp`` root lies now, as pytest resolves it for ``tmp_path``."""
+    given = _basetemp_argument(invocation)
+    return os.path.realpath(given) if given else None
 
 
 def _peak_memory_bytes() -> int | None:
@@ -640,6 +765,7 @@ class LocalTrace:
         self.inputs_start: dict[str, object] | None = None
         self.inputs_end: dict[str, object] | None = None
         self.inputs_error: str | None = None
+        self.basetemp_start: str | None = None
 
     @classmethod
     def from_config(cls, config: pytest.Config) -> LocalTrace:
@@ -680,6 +806,7 @@ class LocalTrace:
             root=Path(config.invocation_params.dir).resolve(),
         )
         trace.invocation = list(config.invocation_params.args)
+        trace.basetemp_start = _resolved_basetemp(trace.invocation)
         if trace.mode == "serial":
             trace.inputs_start, trace.inputs_error = _safe_inputs(trace.root, report_path.parent)
         return trace
@@ -744,6 +871,12 @@ class LocalTrace:
             "report": str(self.report),
             "root": str(self.root),
             "invocation": self.invocation,
+            # Its own root as this run reaches it: only the run can tell, a later reader finds the links of its own time.
+            "basetemp": {
+                "given": _basetemp_argument(self.invocation),
+                "resolved_at_start": self.basetemp_start,
+                "resolved_at_end": _resolved_basetemp(self.invocation),
+            },
             "interpreter": interpreter_identity(),
             "distributions": distributions_identity(),
             "environment": environment_snapshot(),
@@ -1634,6 +1767,7 @@ TRACE_FIELDS: dict[str, _Domain] = {
     "report": _TEXT,
     "root": _TEXT,
     "invocation": _TEXTS,
+    "basetemp": _OBJECT,
     "interpreter": _OBJECT,
     "distributions": _OBJECT,
     "environment": _OBJECT,
@@ -1698,6 +1832,11 @@ INPUTS_FIELDS: dict[str, _Domain] = {
     "ignored_inputs": _COUNT,
     "started_at": _TIME,
     "finished_at": _TIME,
+}
+BASETEMP_FIELDS: dict[str, _Domain] = {
+    "given": _TEXT.or_null(),
+    "resolved_at_start": _TEXT.or_null(),
+    "resolved_at_end": _TEXT.or_null(),
 }
 CONTAINMENT_FIELDS: dict[str, _Domain] = {
     "kind": _TEXT,
@@ -2036,6 +2175,27 @@ def _launch_problems(receipt: Mapping[str, object]) -> list[str]:
     return problems
 
 
+def _basetemp_problems(trace: Mapping[str, object]) -> list[str]:
+    """Whether a trace proves which directory was its run's own basetemp root, so a reason may name it.
+
+    The run resolved the root its invocation gives, at its start and at its end, to one and the same place.  pytest makes
+    that directory itself, so whatever links lead to it, it carries the name the invocation gives it.
+    """
+    own = trace["basetemp"]
+    shape = _shape_problems("basetemp", own, BASETEMP_FIELDS)
+    if shape:
+        return shape
+    given, start, end = own["given"], own["resolved_at_start"], own["resolved_at_end"]
+    if given is None or given != _basetemp_argument(trace["invocation"]) or not os.path.isabs(given):
+        return [f"its basetemp root {given!r} is not the absolute one of its invocation"]
+    if start is None or start != end:
+        return [f"its own basetemp root is not proven: it was {start!r} at the start and {end!r} at the end"]
+    name, made = (os.path.normcase(os.path.basename(path)) for path in (os.path.normpath(given), start))
+    if not os.path.isabs(start) or not made or made != name:
+        return [f"its own basetemp root is not proven: {given!r} led to {start!r}, a directory the run did not make"]
+    return []
+
+
 def _trace_process_problems(trace: Mapping[str, object], process: Mapping[str, object] | None) -> list[str]:
     """Whether the process the receipt records for a worker can have written its trace.
 
@@ -2302,6 +2462,7 @@ def _verify_run(run_root: Path, inputs_of: InputsOf) -> tuple[dict, _VerifiedRun
             ),
         )
         worker_problems += [f"{name}: {message}" for ok, message in checks if not ok]
+        worker_problems += [f"{name}: {problem}" for problem in _basetemp_problems(trace)]
         worker_problems += [f"{name}: {problem}" for problem in _trace_process_problems(trace, processes.get(name))]
         traces[index] = trace
     writers = Counter(trace["pid"] for trace in traces.values())
@@ -2484,6 +2645,7 @@ def _compare_serial(serial_trace: Path, run_root: Path, inputs_of: InputsOf) -> 
         ),
     )
     problems += [f"serial: {message}" for ok, message in checks if not ok]
+    problems += [f"serial: {problem}" for problem in _basetemp_problems(trace)]
     problems += _serial_binding_problems(trace, receipt)
     collection_problems, varied = collection_differences("serial collection", trace["collection"], verified.collection)
     problems += collection_problems
@@ -2496,9 +2658,9 @@ def _compare_serial(serial_trace: Path, run_root: Path, inputs_of: InputsOf) -> 
     sharded_basetemp: dict[str, list[tuple[str, str]]] = {}
     for worker in verified.traces.values():
         sharded.update(worker["results"])
-        forms = basetemp_forms(worker["invocation"])
+        forms = basetemp_forms(worker["basetemp"])
         sharded_basetemp.update(dict.fromkeys(worker["results"], forms))
-    serial_basetemp = basetemp_forms(trace["invocation"])
+    serial_basetemp = basetemp_forms(trace["basetemp"])
     differences = []
     neutralised = 0
     for nodeid in trace["collection"]:
@@ -2540,14 +2702,15 @@ def _compare_serial(serial_trace: Path, run_root: Path, inputs_of: InputsOf) -> 
     return _equivalence(sections, summary, differences)
 
 
-def basetemp_forms(invocation: Sequence[str]) -> list[tuple[str, str]]:
+def basetemp_forms(own: Mapping[str, object]) -> list[tuple[str, str]]:
     """How a run's own ``--basetemp`` root can be spelled inside a message, longest first.
 
-    ``(text, "plain")`` for the path as given and resolved; ``(text, "repr")`` for each of those that has backslashes,
-    as ``repr`` writes it (backslashes doubled), the spelling an ``OSError`` message uses.
+    ``(text, "plain")`` for the path as given and as the run itself resolved it (its trace's ``basetemp``, held to
+    ``_basetemp_problems``); ``(text, "repr")`` for each of those that has backslashes, as ``repr`` writes it
+    (backslashes doubled), the spelling an ``OSError`` message uses.  Nothing is resolved here: the file system of the
+    comparison is not that of the run.
     """
-    given = [argument[len("--basetemp=") :] for argument in invocation if argument.startswith("--basetemp=")]
-    plain = {form for path in given if path for form in (path, os.path.realpath(path))}
+    plain = {own[name] for name in ("given", "resolved_at_start") if own[name]}
     forms = {(form, "plain") for form in plain} | {
         (form.replace("\\", "\\\\"), "repr") for form in plain if "\\" in form
     }
