@@ -57,14 +57,16 @@ jobs:
   # The canonical suite in whole-file shards. Every shard collects all of tests/crypto_core and runs only its
   # share of scripts/crypto_core/ci_shard_plan.py; its evidence is uploaded under a name bound to this run and
   # this run attempt. The job name is the producer identity the required `tests` gate attests through the API.
+  # Nine shards: with the measured weights the heaviest single test file is a shard of its own, so more shards
+  # would not shorten the slowest one.
   test-shard:
-    name: pytest shard ${{ matrix.shard }} of 3
+    name: pytest shard ${{ matrix.shard }} of 9
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     env:
       PYTHONPATH: ${{ github.workspace }}/src
       PYTHONWARNINGS: error
@@ -99,12 +101,12 @@ jobs:
       - name: Run pytest shard with coverage
         run: |
           set -euo pipefail
-          python -m pytest -p scripts.crypto_core.ci_shard_evidence --ci-shard=${{ matrix.shard }}/3 --ci-evidence-dir=ci-shard-evidence -q -W error --cov=src/crypto_core --cov-report= tests/crypto_core
+          python -m pytest -p scripts.crypto_core.ci_shard_evidence --ci-shard=${{ matrix.shard }}/9 --ci-evidence-dir=ci-shard-evidence -q -W error --cov=src/crypto_core --cov-report= tests/crypto_core
 
       - name: Upload shard evidence of this run attempt
         uses: actions/upload-artifact@v4
         with:
-          name: crypto-core-pytest-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}-shard-${{ matrix.shard }}-of-3
+          name: crypto-core-pytest-run-${{ github.run_id }}-attempt-${{ github.run_attempt }}-shard-${{ matrix.shard }}-of-9
           path: ci-shard-evidence/
           if-no-files-found: error
           retention-days: 30
@@ -165,7 +167,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python -m scripts.crypto_core.ci_attested_gate --evidence-dir "${{ runner.temp }}/ci-shard-evidence" --shards 3 --fail-under 70
+          python -m scripts.crypto_core.ci_attested_gate --evidence-dir "${{ runner.temp }}/ci-shard-evidence" --shards 9 --fail-under 70
 
   slow-tests:
     name: slow-tests

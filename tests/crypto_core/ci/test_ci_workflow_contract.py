@@ -18,7 +18,7 @@ from scripts.crypto_core import ci_shard_plan as plan
 
 WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "ci.yml"
 MATRIX_SHARD = "${{ matrix.shard }}"
-SHARD_COUNT = 3
+SHARD_COUNT = 9  # the matrix size, job names, invocation, artifact names and the gate's --shards all agree on it
 JOB_ENV = {"PYTHONPATH": "${{ github.workspace }}/src", "PYTHONWARNINGS": "error", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
 INSTALL = (
     "set -euo pipefail\n"

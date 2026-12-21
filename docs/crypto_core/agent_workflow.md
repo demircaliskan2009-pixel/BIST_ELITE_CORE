@@ -256,6 +256,58 @@ The full-suite log is UTF-16 and may not carry the `N passed` line; the authorit
 pytest); targeted runs via `scripts/crypto_core/run_logged_command.ps1`; commands one at a time; scoped
 `git add` only.
 
+**Opt-in local sharded run (diagnostic, never the proof).** The wrapper without arguments stays the default and the
+only local full-suite proof: this section, section 24.5 and every closeout read its `PYTEST_EXIT`. That serial run
+also writes a passive per-test trace (`PYTEST_TRACE`, `scripts/crypto_core/local_shard_evidence.py`) that changes no
+selection, outcome, warning or exit status. `-Shards N` (explicit only, N written as one of the whole numbers 2..8;
+any other value, a fractional one included, is refused before anything is looked up or started) is still one
+validation command: one orchestrator runs a plugin-free collection of the whole suite and N workers, each running the
+serial invocation on the whole test files `scripts/crypto_core/ci_shard_plan.py` assigns it, with its own log, cache,
+basetemp and temp directory under `SHARDED_RUN_ROOT`. It checks processors, memory and disk before it starts, owns
+every process before that process runs (started suspended and assigned to a job object on Windows; on Linux started in
+its own session, under an orchestrator that is the child subreaper of all it starts and the parent of no other living
+process, so a descendant in a session of its own stays contained; any other host is refused) and kills one it cannot
+own, joins them all, stops at 120 minutes, and on interruption, SIGTERM, a failed launch or the timeout terminates only
+what it started, the descendants of processes that already exited included, checking after its last termination
+that nothing it owned is still alive. It prints every exit separately — `COLLECT_PROCESS_EXIT`,
+`SHARD_kk_PROCESS_EXIT`, `SHARD_kk_RUNNER_EXIT`, `ORCHESTRATOR_EXIT`, `VERIFIER_EXIT`, `SHARDED_DECISION`,
+`WRAPPER_EXIT` — and never a `PYTEST_EXIT`; worker output it forwards is prefixed with the worker's name and escaped,
+so no worker text can stand as a status line.
+
+- Success is `SHARDED_DECISION=PASS` only: orchestrator, verifier and wrapper exit 0, and the verifier, reading only
+  the run's own evidence, finds: a complete receipt bound, before the first process and after the last, to tested
+  inputs unchanged by the run and still current (the git tree of the working state with untracked files, kept
+  separately from the raw bytes of every tracked and untracked file and of every ignored file Python could import,
+  pytest could collect or pytest reads to decide what it collects; an index flag that can hide a change, such as
+  assume-unchanged or skip-worktree, or an unmerged entry is refused); every process contained, with its process id
+  and start and end inside that binding, exited 0 with its canonical invocation, logs and traces matching their
+  recorded digests, and no process it owned still alive at the end; every worker of this run, interpreter, installed
+  distributions and environment; each worker's collection equal to the independent one (same files in the same order,
+  same tests per file; inner-file order differences such as hash-ordered parametrization are reported, never sorted
+  away); each worker running its nonempty plan share exactly once, in its own collection order, with exactly the
+  setup/call/teardown records pytest's run protocol produces, each with the reason its skip, xfail or xpass carries,
+  and only passed, skipped, xfailed or xpassed outcomes (a skip or xfail pytest reports from a teardown is kept and
+  leaves the outcome of setup and call); and the shares covering the collection exactly once. Missing, malformed,
+  stale, conflicting, incomplete or failed evidence is `FAIL`. Nothing is rerun, retried, waived or combined across
+  runs.
+- A sharded result stays diagnostic until an accepted rule admits a qualified profile; until then it replaces no
+  serial `PYTEST_EXIT=0`, and no local report is ever hosted CI evidence. Qualifying a profile (host, interpreter and
+  distributions, N, `FILE_WEIGHT_MS` and the planner) needs a serial run and a sharded run of the same working tree for
+  which `python -m scripts.crypto_core.local_shard_evidence compare --serial-trace <PYTEST_TRACE> --run-root
+  <SHARDED_RUN_ROOT>` reports `LOCAL_SERIAL_SHARDED_EQUIVALENCE=EQUIVALENT`: the same tests with the same outcome,
+  phase records and skip or xfail reason in each phase, node by node, from serial records held to the same rules (a
+  reason may differ only where it genuinely names the run's own isolated basetemp or a path under it; a sibling path,
+  another run's path, a path that may climb out of the basetemp or literal placeholder text still differs).
+- Requalify after any change to that profile; to a conftest, test-module imports between files, fixtures memoised
+  across files or other process-wide state tests share; or after any disagreement between sharded and serial results.
+- Residual risk: a worker sees only the files of its own share, in order, so a test whose outcome depends on state
+  left by an earlier file of another share can differ from the serial run; a comparison detects that only for the
+  bytes it compared. Each worker rebuilds the cross-file memoised fixtures its first dependent file needs, which costs
+  time, not outcomes.
+- Recovery and rollback: on `FAIL`, read the verifier sections and the worker logs under `SHARDED_RUN_ROOT` and run
+  the serial wrapper; `python -m scripts.crypto_core.local_shard_evidence verify --run-root <SHARDED_RUN_ROOT>` can be
+  repeated while the tested inputs are unchanged. Omitting `-Shards` is the rollback.
+
 ## 13. Stop Conditions (hard — stop with proof, no mutation)
 
 Wrong repo · non-crypto_core scope · unexpected PR/head (HEAD ≠ expected SHA) · more than one open PR when
