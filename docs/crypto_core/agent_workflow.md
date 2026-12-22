@@ -310,8 +310,8 @@ so no worker text can stand as a status line.
   Whether one applies is decided from content before each launch (24.5 `POST_MERGE_LOCAL_SUITE_DECISION`).
 - Residual risk: a worker sees only the files of its own share, in order, so a test whose outcome depends on state
   left by an earlier file of another share can differ from the serial run; a comparison detects that only for the
-  bytes and the grouping it compared, so a closeout relies on it only while both continue (24.5). Each worker rebuilds
-  the cross-file memoised fixtures its first dependent file needs, which costs time, not outcomes.
+  tested inputs and the grouping it compared, so a closeout relies on it only while both continue (24.5). Each worker
+  rebuilds the cross-file memoised fixtures its first dependent file needs, which costs time, not outcomes.
 - Recovery and rollback: on `FAIL`, read the verifier sections and the worker logs under `SHARDED_RUN_ROOT` and run
   the serial wrapper — in a closeout only as 24.5 `POST_MERGE_LOCAL_SUITE_DECISION` admits, after the failure's
   cause is disposed; `python -m scripts.crypto_core.local_shard_evidence verify --run-root <SHARDED_RUN_ROOT>` can be
@@ -1561,7 +1561,7 @@ fresh-launch condition:
   logs, its trace or its receipt and verdict, and its separate exits; the sharded run `SHARDED_DECISION=PASS`; and the
   section-12 `compare` of the two `EQUIVALENT`, every difference and observation recorded; both runs show the same
   profile and collection. The qualification also records the baselines that continuity reads: the qualifying tree, the
-  sharded run's worker traces (where each qualifying file ran and after which files) and the hidden-input list below.
+  sharded run's worker traces (where each qualifying file ran and after which files) and the hidden-input records below.
   It is `APPLICABLE` only through an explicit attributable human grant for that qualification (no standing grant covers
   it) and the controller's qualification decision, taken after an execution that produced none of the pair has
   verified the original evidence in place, and recorded with the profile and pair identities in the accepted handoffs
@@ -1571,7 +1571,7 @@ fresh-launch condition:
   this same grant and verification after it, and a verified admissible pair is never repeated for formality. A
   qualification consumes no closeout result but a recorded one that ends it: a requalification trigger, a
   disagreement or a failure whose cause lies in the profile (below).
-- Continuity before launch — the controller proves that the bytes this run will test continue those of the qualifying
+- Continuity before launch — the controller proves that the inputs this run will test continue those of the qualifying
   pair, reusing what earlier closeouts under the same qualification recorded, and records the result:
   - Tracked bytes: it classifies from content, and from what that content reaches, every change between the
     qualifying tree and the merged tree. A section-12 requalification trigger in any change ends the qualification; a
@@ -1580,11 +1580,32 @@ fresh-launch condition:
     every tracked working file must be as those settings and its attributes write it (`git ls-files --eol`).
   - Git-hidden inputs, which `local_shard_evidence.py` binds although git shows none of them (an ignored file under the
     suite directory other than a bytecode cache, an ignored importable, package-metadata or pytest-configuration file
-    elsewhere outside `.git` and `.venv`, a file pytest's configuration names): it lists them path by path with each
-    raw-byte digest, by existing commands, and compares the list with the qualification's; each path added, changed,
-    replaced or removed is a change, classified as above. A pair that kept no list has an empty one only by its own
-    records of `ignored_inputs=0` at both ends of both runs; otherwise hidden continuity stays unproven. An aggregate
-    digest or count never identifies a path, and no earlier digest has to persist across a merge.
+    elsewhere outside `.git` and `.venv`, a file pytest's configuration names): it takes one record per path by
+    existing commands, since the module's output carries no per-path record and its manifest none for a directory
+    link it follows. A record holds the path as the module names it; the module's value for it, which tells a link
+    from a regular file (the raw-byte digest of a regular file, `missing` for an absent path or otherwise its kind,
+    and for a symbolic link or junction the digest of its stored target text followed by one of these for what that
+    reaches); and its resolved location with every symbolic link and junction met in resolving its whole path (its
+    ancestors, the entry itself and each stored target followed in turn), each with its stored target text. Records
+    are compared path by path in both directions, so an omitted path offset by an extra one is two differences, never
+    an equal count. A difference only in the bytes of a regular file a path reaches, or a path present on one side
+    only that reaches a regular file, is a change classified as above when every link and junction its resolution
+    meets is met on the other side with the same stored target. Any other difference — a regular file replaced by a
+    link or the reverse, a stored target, a link or junction met, a resolved location, a reached state — and any field
+    that cannot be established (an unreadable entry or target, a loop, a reparse point of another kind) leave
+    continuity unproven: a link retargeted to equal bytes withholds N7 although its name, the count and the bytes
+    agree, while an unchanged link stays eligible. The qualification's records are taken after its pair's `compare`
+    with no other operation on the checkout in between and, with the tracked and untracked paths valued the same way,
+    reproduce under the module's manifest rule the `sha256`, `files` and `ignored_inputs` its pair bound, so they hold
+    exactly the module's domain: an omitted path offset by an extra one keeps both counts but not the digest. They are
+    never retaken, amended or rebuilt from a later checkout. A pair that kept no records has an empty set only by its
+    own bindings of `ignored_inputs=0` at both ends of both runs; otherwise hidden continuity stays unproven. Before
+    launch, a difference from the qualification's records that is not classified above is a changed baseline and,
+    like a field not established, withholds N7: `QUALIFIED_N7` does not apply. Taken again at the check after the run
+    (success below), any difference from the records with which continuity was proven is drift after review: the
+    launch has no complete proof. A green run cures neither, since equal bindings at its start, end and currentness
+    check prove only its own stability. An aggregate digest or count never identifies a path; it binds records only
+    to the run that recorded it, and no digest has to persist across a merge.
   - Grouping: from the qualifying worker traces and the changed test files it predicts whether any qualifying file
     would run after other qualifying files of its worker than in the qualifying run; a predicted change withholds N7.
     A content classification never proves that unchanged files that move stay independent of one another, and only
@@ -1601,10 +1622,11 @@ fresh-launch condition:
   run's own collection and worker traces every file that the qualifying collection also holds runs after exactly the
   still-collected qualifying files it followed in the qualifying run, in the same order, whatever moved the cuts (a
   new, removed or reweighted file, a changed test count), so none crossed a cut in either direction or changed order,
-  and a new or removed file is only a change that continuity classified; and the reviewed bytes bound to the run: the
-  line-ending check and the hidden-input list, taken again after the verifier's currentness check with no other
-  operation on the checkout in between, equal to those reviewed before launch, the list's count equal to the
-  receipt's `ignored_inputs`. The tool's verdict is necessary, never sufficient, and confers no eligibility. No
+  and a new or removed file is only a change that continuity classified; and the reviewed inputs bound to the run: the
+  line-ending check and the hidden-input records, taken again after the verifier's currentness check with no other
+  operation on the checkout in between, equal in every field to those with which continuity was proven before launch,
+  the records reproducing the receipt's `sha256`, `files` and `ignored_inputs` as the qualification's reproduce its
+  pair's. The tool's verdict is necessary, never sufficient, and confers no eligibility. No
   `compare` runs against another tree: an inner-file order difference the verifier reports is an observation,
   recorded and never sorted away, and the allowance for a reason naming a run's own basetemp exists only inside a
   qualifying `compare`.
@@ -2531,7 +2553,7 @@ onward only as recorded evidence for a new instance.
 | 14 | `VALIDATION_LADDER_DECISION` (24.5) | Exact changed paths of the final tree | Ladder case; tree-bound evidence |
 | 15 | `PUBLICATION_DECISION` (24.5) | Rows 3, 4, 13, 14 | Push, draft PR or none |
 | 16 | Independent audit and its repair outcome (24.4, 24.8) | Rows 5, 10, 12; exact-head CI | Verdict and inventory for row 7's next instance |
-| 17 | Merge and closeout (24.5, section 12), its local full-suite step by `POST_MERGE_LOCAL_SUITE_DECISION` with its `N7_PROFILE_QUALIFICATION` (24.5) | Rows 1–3, 16; terminal exact-head CI; the human's exact-head authorization; for that step the merged tree and, recorded before the instance, a qualification's result (itself decided on rows 2–3, its pair's evidence and earlier recorded results that end it), this closeout's launch history and earlier closeouts' continuity records | Merged main; post-merge proof; for that step one case and, after a launch, its recorded result for the next instance |
+| 17 | Merge and closeout (24.5, section 12), its local full-suite step by `POST_MERGE_LOCAL_SUITE_DECISION` with its `N7_PROFILE_QUALIFICATION` (24.5) | Rows 1–3, 16; terminal exact-head CI; the human's exact-head authorization; for that step the merged tree with its checkout's line-ending and hidden-input records and, recorded before the instance, a qualification's result (itself decided on rows 2–3, its pair's evidence and earlier recorded results that end it), this closeout's launch history and earlier closeouts' continuity records | Merged main; post-merge proof; for that step one case and, after a launch, its recorded result for the next instance |
 | 18 | `ADOPTION_SEQUENCE`, `SETUP_CLOSURE_DECISION`, `PRODUCT_DEFAULT` (24.14) | Rows 1–3, 17 | Adoption and setup status |
 | 19 | `SECONDARY_AUDITOR_SCOPE_ACTIVATION` with `QUIESCENT_ACTIVATION_BOUNDARY` (24.14) | Rows 1–3, 18; a qualification at the 24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` literal and its adjudication | A scope decision, its publication and fresh verification, which row 1 reads for later stages |
 
