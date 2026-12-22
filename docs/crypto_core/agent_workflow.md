@@ -251,13 +251,16 @@ git diff --check
 git status --short --branch
 gh pr list --repo demircaliskan2009-pixel/BIST_ELITE_CORE --state open --json number,title,headRefName,baseRefName,url   # expect []
 ```
-The full-suite log is UTF-16 and may not carry the `N passed` line; the authoritative success signal is
+The full-suite line runs as written unless section 24.5 `POST_MERGE_LOCAL_SUITE_DECISION` selects `QUALIFIED_N7`,
+which replaces that line alone by the same wrapper with literal `-Shards 7` and its 24.5 success proof. The serial
+full-suite log is UTF-16 and may not carry the `N passed` line; its authoritative success signal is
 **`PYTEST_EXIT=0`**. Full crypto_core tests run **only** via `run_full_tests_logged.ps1` (never bare full
 pytest); targeted runs via `scripts/crypto_core/run_logged_command.ps1`; commands one at a time; scoped
 `git add` only.
 
-**Opt-in local sharded run (diagnostic, never the proof).** The wrapper without arguments stays the default and the
-only local full-suite proof: this section, section 24.5 and every closeout read its `PYTEST_EXIT`. That serial run
+**Opt-in local sharded run (diagnostic unless section 24.5 admits it).** The wrapper without arguments stays the
+default and the local full-suite proof — this section, section 24.5 and every closeout read its `PYTEST_EXIT` — except
+for the one post-merge step that 24.5 `POST_MERGE_LOCAL_SUITE_DECISION` gives a qualified profile. That serial run
 also writes a passive per-test trace (`PYTEST_TRACE`, `scripts/crypto_core/local_shard_evidence.py`) that changes no
 selection, outcome, warning or exit status. `-Shards N` (explicit only, N written as one of the whole numbers 2..8;
 any other value, a fractional one included, is refused before anything is looked up or started) is still one
@@ -290,9 +293,11 @@ so no worker text can stand as a status line.
   leaves the outcome of setup and call); and the shares covering the collection exactly once. Missing, malformed,
   stale, conflicting, incomplete or failed evidence is `FAIL`. Nothing is rerun, retried, waived or combined across
   runs.
-- A sharded result stays diagnostic until an accepted rule admits a qualified profile; until then it replaces no
-  serial `PYTEST_EXIT=0`, and no local report is ever hosted CI evidence. Qualifying a profile (host, interpreter and
-  distributions, N, `FILE_WEIGHT_MS` and the planner) needs a serial run and a sharded run of the same working tree for
+- A sharded result is diagnostic except as 24.5 `POST_MERGE_LOCAL_SUITE_DECISION` admits it: it replaces no
+  pre-publication `PYTEST_EXIT=0`, is never counted as a `PYTEST_EXIT`, and no local report is ever hosted CI evidence;
+  any other shard count or unqualified profile stays diagnostic, and the wrapper's help and the evidence module's text
+  describe the tool's default and grant no authority. Qualifying a profile (as 24.5 `N7_PROFILE_QUALIFICATION` defines
+  it, `FILE_WEIGHT_MS` and the planner included) needs a serial run and a sharded run of the same working tree for
   which `python -m scripts.crypto_core.local_shard_evidence compare --serial-trace <PYTEST_TRACE> --run-root
   <SHARDED_RUN_ROOT>` reports `LOCAL_SERIAL_SHARDED_EQUIVALENCE=EQUIVALENT`: the same tests with the same outcome,
   phase records and skip or xfail reason in each phase, node by node, from serial records held to the same rules (a
@@ -300,13 +305,15 @@ so no worker text can stand as a status line.
   another run's path, a path that may climb out of the basetemp or literal placeholder text still differs).
 - Requalify after any change to that profile; to a conftest, test-module imports between files, fixtures memoised
   across files or other process-wide state tests share; or after any disagreement between sharded and serial results.
+  Whether one applies is decided before each launch (24.5 `POST_MERGE_LOCAL_SUITE_DECISION`).
 - Residual risk: a worker sees only the files of its own share, in order, so a test whose outcome depends on state
   left by an earlier file of another share can differ from the serial run; a comparison detects that only for the
   bytes it compared. Each worker rebuilds the cross-file memoised fixtures its first dependent file needs, which costs
   time, not outcomes.
 - Recovery and rollback: on `FAIL`, read the verifier sections and the worker logs under `SHARDED_RUN_ROOT` and run
-  the serial wrapper; `python -m scripts.crypto_core.local_shard_evidence verify --run-root <SHARDED_RUN_ROOT>` can be
-  repeated while the tested inputs are unchanged. Omitting `-Shards` is the rollback.
+  the serial wrapper (in a closeout, under its own run authority, 24.5);
+  `python -m scripts.crypto_core.local_shard_evidence verify --run-root <SHARDED_RUN_ROOT>` can be repeated while the
+  tested inputs are unchanged. Omitting `-Shards` is the rollback.
 
 ## 13. Stop Conditions (hard — stop with proof, no mutation)
 
@@ -789,6 +796,9 @@ validation ladder and publication (sections 4–6, 24.5), role assignment state 
 (24.7), lifecycle accounting and the repair path
 (24.8), research sufficiency and the persistent-intelligence profile (24.9), the runtime assurance table (24.12) and
 adoption, setup closure and per-scope secondary-auditor activation (24.14), subject to its own 24.14 transition.
+The prospective `CRYPTO_CORE_WINDOWS_N7_POST_MERGE_V1` amendment covers the local full-suite step of post-merge
+closeout and the qualification of a Windows N7 profile for it (24.5 `POST_MERGE_LOCAL_SUITE_DECISION`, its row of 24.13
+`DECISION_COMPOSITION` and section 12), subject to its own 24.14 transition (`N7_POST_MERGE_TRANSITION`).
 This section governs how crypto_core development work is routed, sized, audited, repaired, stopped and resumed.
 Sections 1-19 bind where they agree with it; on any conflict this section wins, and between safety rules the
 stricter rule wins. Sections 20-23 and the transition records after the 24.14 `ACTIVE_POLICY_LOAD_BOUNDARY` are
@@ -1433,7 +1443,7 @@ A merge requires, each freshly proven on the exact head: the independent audit c
 auditor route (24.3), which for protected work is a `PROTECTED_AUDIT_ROUTES` route, or for non-protected work only a
 recorded `NON_PROTECTED_AUDIT_FALLBACK` audit — after the whole-contract re-audit of each repair that ran; no current valid
 material P1/P2; exact-head CI terminal green, including the required tests and CodeQL; controller live-state
-proof; and the human's explicit authorization naming the PR, the exact head and the merge command. Then standard merge, post-merge verification (section 12) and the next action. These closeout
+proof; and the human's explicit authorization naming the PR, the exact head and the merge command. Then standard merge, post-merge verification (section 12; its local full-suite step under `POST_MERGE_LOCAL_SUITE_DECISION` below) and the next action. These closeout
 steps are controller governance and consume no specialist prompt (24.8).
 
 `HANDOFF_OWNERSHIP` — responsibilities do not overlap:
@@ -1490,6 +1500,58 @@ reasons are never invented, and a missing value stays `UNKNOWN`. Collected, loca
 executions are distinct: a scheduled configuration, an expected skip or a collection count is no scheduled or hosted
 run. The wrapper requirements and success signals of sections 5–6 stand. A writer may diagnose a named failure from
 the controller's evidence. The auditor independently re-proves its head, scope and checks once (24.4).
+
+`POST_MERGE_LOCAL_SUITE_DECISION` — the one decision of how the local full-suite step of a post-merge closeout
+(section 12) runs on the merged main; section 12 carries its procedure. It changes nothing else: every
+pre-publication ladder keeps the serial `PYTEST_EXIT=0` of `VALIDATION_LADDER_DECISION`, every other section-12 step
+and remote gate stands, no sharded run, shard or sharded exit is ever counted as a `PYTEST_EXIT` or as hosted CI
+evidence, and any other shard count or unqualified profile stays diagnostic. The controller decides before launch, on
+the accepted handoffs and fresh evidence, and records the case and its basis in the closeout packet. The first row
+that applies decides:
+
+| Case | Inputs | Output |
+|---|---|---|
+| `LOCAL_SUITE_HOLD` | A local suite run of this closeout `PENDING` or `UNKNOWN` (`OPERATION_DISPOSITION`), or its launch or ownership unresolved | No further run and no closeout result until it is settled |
+| `QUALIFIED_N7` | All of: this rule binds the closeout (24.14 `N7_POST_MERGE_TRANSITION`); an `APPLICABLE` `N7_PROFILE_QUALIFICATION` of exactly the profile that will run; continuity proven from its qualifying tree to the merged tree (below); no earlier local suite run of this closeout; the closeout packet selects this case; the same run authority (`GRANT_APPLICABILITY`) that a serial run of this closeout would need | One official wrapper run with literal `-Shards 7` on the merged main, in the qualified checkout, launch method and environment |
+| `SERIAL_DEFAULT` | Anything else, an unknown or unproven input included | The serial wrapper of section 12, requiring `PYTEST_EXIT=0`, under its run authority; without that authority, HOLD |
+
+- `N7_PROFILE_QUALIFICATION` — qualifiability, kept apart from use: it admits a profile and runs nothing. A profile is
+  one exact Windows host and checkout, interpreter, installed distribution set, effective environment and launch
+  method, `N=7`, the planner with its `FILE_WEIGHT_MS` and `DEFAULT_MS_PER_TEST`, the pytest configuration, the
+  wrapper and the evidence module. Its qualifying pair is one serial wrapper run and one official `-Shards 7` run of
+  the same tree and tested bytes in that checkout, each kept with its original full private logs, its trace or its
+  receipt and verdict, and its separate exits; the sharded run `SHARDED_DECISION=PASS`; and the section-12 `compare`
+  of the two `EQUIVALENT`, every difference and observation recorded; both runs show the same profile and collection.
+  It is `APPLICABLE` only through an explicit attributable owner grant for that qualification (no standing grant
+  covers it) and the controller's qualification decision, taken after an execution that produced none of the pair has
+  verified the original evidence in place, and recorded with the profile and pair identities in the accepted handoffs
+  — never in a registry or file in Git. No pair, tool verdict, green check or successful run qualifies itself. It ends
+  when its evidence proves stale, revoked, superseded or contradicted, when a dispute arises that its retained
+  evidence cannot settle, or at a requalification trigger. A verified admissible pair, one produced before this rule's
+  adoption included, is never repeated for formality.
+- Continuity — before each launch the controller classifies, from content, every change between the qualifying tree
+  and the merged tree, reusing the continuity that earlier closeouts under the same qualification recorded, and records
+  the result. A section-12 requalification trigger in any change ends the qualification. A change it cannot classify,
+  or an inference from a file name or extension, a green check or silence, leaves continuity unproven. Other new
+  product and test bytes are expected: each closeout proves its own run on its own merged bytes, needs neither an
+  unchanged repository nor a serial reference run, and no earlier tree's result validates it.
+- Success — the run is the closeout's local full-suite proof only when each holds on its own evidence, cited as
+  `VALIDATION_EVIDENCE_INTEGRITY` requires and every exit kept separately: the wrapper's native process exit 0 and
+  `WRAPPER_EXIT=0`; `ORCHESTRATOR_EXIT=0`, `VERIFIER_EXIT=0` and `SHARDED_DECISION=PASS`; `COLLECT_PROCESS_EXIT=0` and
+  every `SHARD_kk_PROCESS_EXIT=0` and `SHARD_kk_RUNNER_EXIT=0`; the verdict bound to tested inputs whose tree is the
+  merged main's tree, still current, with complete exact-once coverage, containment and settlement and no owned
+  process left; its full private logs, receipt, traces and verdict retained, attributable to the closeout's launch and
+  independently checkable; and the receipt and launch record showing the qualified profile. The tool's verdict is
+  necessary, never sufficient, and confers no eligibility. No `compare` runs against another tree: an inner-file order
+  difference the verifier reports is an observation, recorded and never sorted away, and the allowance for a reason
+  naming a run's own basetemp exists only inside a qualifying `compare`.
+- Failure — a run without that complete proof (a failed test, a nonzero or missing exit, a stale, partial or foreign
+  binding, incomplete coverage, a containment breach, another profile, missing evidence or a contradiction) gives the
+  closeout no success: its operations are settled, all evidence and every original exit retained, the cause
+  diagnosed, and a failed test, material contradiction or unresolved breach stays reported whatever a later run shows.
+  Recovery is the serial wrapper under its own applicable run authority, never an implicit retry, a duplicate run or a
+  judgement on elapsed time; its `PYTEST_EXIT=0` completes the step only once a recorded diagnosis settles the failed
+  run's cause. A sharded failure that the serial run does not reproduce is a disagreement, a requalification trigger.
 
 **`APPROVAL_SOURCE_PACKET`.** When a task depends on an external human decision, the controller puts the
 complete exact decision text or an authenticated, revision-bound source accessible to the recipient in
@@ -2407,7 +2469,7 @@ onward only as recorded evidence for a new instance.
 | 14 | `VALIDATION_LADDER_DECISION` (24.5) | Exact changed paths of the final tree | Ladder case; tree-bound evidence |
 | 15 | `PUBLICATION_DECISION` (24.5) | Rows 3, 4, 13, 14 | Push, draft PR or none |
 | 16 | Independent audit and its repair outcome (24.4, 24.8) | Rows 5, 10, 12; exact-head CI | Verdict and inventory for row 7's next instance |
-| 17 | Merge and closeout (24.5, section 12) | Rows 3, 16; terminal exact-head CI; the human's exact-head authorization | Merged main; post-merge proof |
+| 17 | Merge and closeout (24.5, section 12), its local full-suite step by `POST_MERGE_LOCAL_SUITE_DECISION` (24.5) | Rows 1–3, 16; terminal exact-head CI; the human's exact-head authorization; for that step the merged tree and the accepted handoffs' qualification and continuity records | Merged main; post-merge proof |
 | 18 | `ADOPTION_SEQUENCE`, `SETUP_CLOSURE_DECISION`, `PRODUCT_DEFAULT` (24.14) | Rows 1–3, 17 | Adoption and setup status |
 | 19 | `SECONDARY_AUDITOR_SCOPE_ACTIVATION` with `QUIESCENT_ACTIVATION_BOUNDARY` (24.14) | Rows 1–3, 18; a qualification at the 24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` literal and its adjudication | A scope decision, its publication and fresh verification, which row 1 reads for later stages |
 
@@ -2634,6 +2696,18 @@ verification, evidence discipline, routing, recovery, lifecycle and product safe
 state on its own line — the `ACTIVE_SOL_AUDITOR` route state and each `SECONDARY_AUDITOR` scope — so a publication
 replaces only the line of the state it changes. The Dot instructions follow the same content rules without an invented
 size limit.
+
+`N7_POST_MERGE_TRANSITION` — `CRYPTO_CORE_WINDOWS_N7_POST_MERGE_V1` (24.5 `POST_MERGE_LOCAL_SUITE_DECISION` and its
+section-12 procedure) reopens the setup for `MEASURED_REPEATED_WORK_REDUCTION`: the serial local full suite that every
+post-merge closeout repeats, measured on attributable private evidence that the accepted handoff chain carries. It
+never governs its own introduction. Its candidate is accepted under its base — independent acceptance on an eligible
+route, every base gate, terminal exact-head CI and CodeQL, the human's separate exact-head standard-merge
+authorization and the standard merge — and that merge's post-merge closeout runs the full serial section 12. Its
+adoption is complete when the controller's accepted handoff records the merged revision and that completed serial
+closeout; from then on it binds, prospectively only, the closeout of each later merge. Adoption qualifies no profile:
+until an `N7_PROFILE_QUALIFICATION` under its own authority, every closeout is `SERIAL_DEFAULT`. It changes no
+earlier adoption, route, role, external authority, grant, scope or qualification decision and no product file, and it
+opens no further setup work: the default next action stays product work (`PRODUCT_DEFAULT`).
 
 **`ACTIVE_POLICY_LOAD_BOUNDARY` — the routine load (24.7) ends here.** The transition records below are HISTORICAL and
 retained byte for byte for authority and provenance. They route nothing; an active rule above that cites one of their
