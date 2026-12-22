@@ -1561,10 +1561,11 @@ fresh-launch condition:
   logs, its trace or its receipt and verdict, and its separate exits; the sharded run `SHARDED_DECISION=PASS`; and the
   section-12 `compare` of the two `EQUIVALENT`, every difference and observation recorded; both runs show the same
   profile and collection. The qualification also records the baselines that continuity reads: the qualifying tree, the
-  sharded run's worker traces (where each qualifying file ran and after which files) and the hidden-input records below.
-  It is `APPLICABLE` only through an explicit attributable human grant for that qualification (no standing grant covers
-  it) and the controller's qualification decision, taken after an execution that produced none of the pair has
-  verified the original evidence in place, and recorded with the profile and pair identities in the accepted handoffs
+  sharded run's worker traces (where each qualifying file ran and after which files) and the pair's hidden-input
+  baseline below; a pair whose baseline is not established qualifies nothing. It is `APPLICABLE` only through an
+  explicit attributable human grant for that qualification (no standing grant covers it) and the controller's
+  qualification decision, taken after an execution that produced none of the pair has verified the original evidence,
+  its record sets included, in place, and recorded with the profile and pair identities in the accepted handoffs
   — never in a registry or file in Git. No pair, tool verdict, green check or successful run qualifies itself. It ends
   when its evidence proves stale, revoked, superseded or contradicted, when a dispute arises that its retained evidence
   cannot settle, or at a requalification trigger. A pair produced before this rule's adoption qualifies only through
@@ -1594,18 +1595,52 @@ fresh-launch condition:
     link or the reverse, a stored target, a link or junction met, a resolved location, a reached state — and any field
     that cannot be established (an unreadable entry or target, a loop, a reparse point of another kind) leave
     continuity unproven: a link retargeted to equal bytes withholds N7 although its name, the count and the bytes
-    agree, while an unchanged link stays eligible. The qualification's records are taken after its pair's `compare`
-    with no other operation on the checkout in between and, with the tracked and untracked paths valued the same way,
-    reproduce under the module's manifest rule the `sha256`, `files` and `ignored_inputs` its pair bound, so they hold
-    exactly the module's domain: an omitted path offset by an extra one keeps both counts but not the digest. They are
-    never retaken, amended or rebuilt from a later checkout. A pair that kept no records has an empty set only by its
-    own bindings of `ignored_inputs=0` at both ends of both runs; otherwise hidden continuity stays unproven. Before
-    launch, a difference from the qualification's records that is not classified above is a changed baseline and,
-    like a field not established, withholds N7: `QUALIFIED_N7` does not apply. Taken again at the check after the run
-    (success below), any difference from the records with which continuity was proven is drift after review: the
-    launch has no complete proof. A green run cures neither, since equal bindings at its start, end and currentness
-    check prove only its own stability. An aggregate digest or count never identifies a path; it binds records only
-    to the run that recorded it, and no digest has to persist across a merge.
+    agree, while an unchanged link stays eligible. A closeout compares with the pair's baseline (below) the records
+    it takes immediately before its launch with no other operation on the checkout in between; records of an earlier
+    entry of the decision, or taken before another operation, are taken again. Before launch, a difference from the
+    baseline that is not classified above is a changed baseline and, like a field not established, withholds N7:
+    `QUALIFIED_N7` does not apply. Taken again at the check after the run (success below), any difference from the
+    records with which continuity was proven is drift after review: the launch has no complete proof. A green run
+    cures neither, since equal bindings at its start, end and currentness check prove only its own stability. An
+    aggregate digest or count never identifies a path, and it covers no link or junction that its manifest does not
+    list, such as an ancestor the walk passed through: equal digests never show an unchanged chain. It binds records
+    only to the run that recorded it, and no digest has to persist across a merge.
+  - The pair's hidden-input baseline is fixed in the pair's own time. For a nonempty hidden domain the pair keeps,
+    whichever of its runs comes first, a record set of its checkout taken immediately before each run's launch and
+    one taken immediately after that run's wrapper exits, with no other operation on the checkout between a set and
+    its launch or exit, and a fifth set, taken after the `compare` with none in between, that corroborates them. Each
+    set keeps its original output and names its checkout, the execution that took it, its observation point and its
+    own start and finish times. A run's id exists only from its launch, so the set before a run joins that run by
+    chronology: the set finished before the run's own recorded start, the wrapper command was the next operation on
+    the checkout, and the execution that took the set enters beside it the id the wrapper then printed; a set that
+    another operation separates from the launch, or that more than one launch could follow, joins none. The baseline
+    is established only when every set is present and attributable, the order of sets and runs is proven, each set
+    serves its own observation point alone (none stands for another point, run or pair), all five agree in every
+    field of every record, and, with the tracked and untracked paths valued the same way, each run's two sets
+    reproduce under the module's manifest rule the `sha256`, `files` and `ignored_inputs` of that run's own start and
+    end bindings (the serial trace's, the receipt's) and the fifth the identity its `compare` found current. That
+    reproduction proves that the records hold exactly the module's domain (an omitted path offset by an extra one
+    keeps both counts but not the digest), never that a chain stayed the same: only agreement between the sets shows
+    that. Anything else leaves the baseline not established: a set missing or unattributable, an unknown order, a set
+    taken for another point, run or pair, sets that differ from each other or from a run's bindings, or another
+    observation known before the qualification decision that differs from them. A change after the second run is
+    such a difference, whether it is first seen while the pair waits for its `compare` or its independent
+    verification or at the `compare`: a lasting change never qualifies the state it reaches from the one both runs
+    tested, and no content classification of a later merge cures a difference within the pair. Every set, a
+    differing one included, stays with the pair and is never retaken, amended or completed from a later checkout; a
+    later view may confirm an established baseline but never supplies a missing set or field. A set sees the checkout
+    only when taken: a change that comes and goes between two sets escapes them, as it escapes the module's own
+    bindings, and nothing here watches the checkout in between. A pair produced before this rule's adoption needs the
+    same sets retained from its own time, never rebuilt from the current checkout, one run or a later `compare`. A
+    pair needs no sets, its baseline then empty, only when its own four bindings (the serial trace's start and end,
+    the receipt's before and after) are all present and each shows `ignored_inputs=0`; a missing, unreadable or
+    erroring binding is not zero, and such a pair too qualifies only through its own grant and verification. Three
+    results stay apart and none stands for another: a baseline not established leaves no `APPLICABLE` qualification,
+    so every closeout takes its serial path until a new pair qualifies under its own grant; a changed baseline
+    withholds N7 from the decision entry that finds it and by itself ends no qualification; drift after review takes
+    the credit from one launch, a failure disposed as above. No later instance turns one into another: a delayed
+    qualification decision never establishes a baseline from a later view, and an entry before a launch decides on
+    records it takes itself.
   - Grouping: from the qualifying worker traces and the changed test files it predicts whether any qualifying file
     would run after other qualifying files of its worker than in the qualifying run; a predicted change withholds N7.
     A content classification never proves that unchanged files that move stay independent of one another, and only
@@ -1625,8 +1660,8 @@ fresh-launch condition:
   and a new or removed file is only a change that continuity classified; and the reviewed inputs bound to the run: the
   line-ending check and the hidden-input records, taken again after the verifier's currentness check with no other
   operation on the checkout in between, equal in every field to those with which continuity was proven before launch,
-  the records reproducing the receipt's `sha256`, `files` and `ignored_inputs` as the qualification's reproduce its
-  pair's. The tool's verdict is necessary, never sufficient, and confers no eligibility. No
+  the records reproducing the receipt's `sha256`, `files` and `ignored_inputs` as the pair's sets reproduce their
+  runs' bindings. The tool's verdict is necessary, never sufficient, and confers no eligibility. No
   `compare` runs against another tree: an inner-file order difference the verifier reports is an observation,
   recorded and never sorted away, and the allowance for a reason naming a run's own basetemp exists only inside a
   qualifying `compare`.
