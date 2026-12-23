@@ -836,3 +836,24 @@ unchanged, and the KS-1, KS-2, SS-1 and SS-2 position actions and FB-STOP-TIGHTE
 participation, depth and CTR sources, INTRADAY splitting above 1% of ADV, venue-native cancellation, the successor's
 causal order and verifier, C1–C9 and every production approval remain open. No entry is admitted by this record.
 REAL_PAPER_EXECUTION and Stage-4 remain blocked.
+
+## 26. S1 unified protective doctrine amendment A1 (MB-1, MB-2) — doctrine adoption candidate (recorded 2026-12-23)
+
+Amendment A1 of the [S1 unified protective doctrine adoption record](s1_unified_protective_doctrine_adoption_v2.md)
+adopts the human decision `S1_UNIFIED_PROTECTIVE_MB1_MB2_METHODOLOGY_DECISION_V1` as methodology, in place in that
+record:
+
+- MB-1: a proven `KS4_FLATTEN` or `SS4_FLATTEN` attempt asks for the whole remaining position. Neither the strict
+  request bound of 2% of depth within 5 bps nor its CTR reading cuts that request. The authenticated book, the spread
+  limit and the fill model's depth cap still bound what fills, and a partial fill leaves the obligation open. STOP,
+  MAX_HOLD, KS-2, SS-2, KS-3 and SS-3 keep every limit they had.
+- MB-2: the INTRADAY splitting test of PRDV4 §1.27 compares the immutable parent quantity of each reference, Q0 or
+  Q_full, with that reference's frozen HD-04 ADV, strictly above ADV / 100 and once per reference. P-B applies only
+  above ADV / 20, so every P-B case also meets the splitting gate. While no compliant splitting construction exists, no
+  nonurgent child is derived for such a parent, and the P-B figures, HD-04 HP-16 among them, are conditional arithmetic.
+
+The record's section 0.4 governs when A1 takes effect. Nothing is built: the accepted engine, stop policy and ledger are
+unchanged. Section 25 stays true of its date; A1 restates its open item on INTRADAY splitting, which stays open. HC-05d,
+DEC-1, the participation, depth and CTR sources, a compliant splitting construction, venue-native cancellation, the
+successor's causal order and verifier, C1–C9 and every production approval remain open. No entry is admitted by this
+record. REAL_PAPER_EXECUTION and Stage-4 remain blocked.
