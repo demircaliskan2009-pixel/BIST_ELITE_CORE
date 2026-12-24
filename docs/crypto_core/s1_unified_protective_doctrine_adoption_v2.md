@@ -79,7 +79,8 @@ questions that section 7 had left open and that a construction cannot answer for
   these two classes and for no other (EX-6, EX-9).
 - **MB-2.** Which quantities the INTRADAY splitting test of PRDV4 §1.27 compares. EX-10 named the duty "above 1% of ADV"
   without saying of which quantity or which ADV. A1 fixes both to the immutable parent quantity and the frozen ADV of
-  each reference, keeps every splitting block and states what follows for the participation caps (EX-10).
+  each reference, keeps every splitting block, for nonurgent children and the proven integrity class alike, and states
+  what follows for the participation caps (EX-10).
 
 **When A1 takes effect.** A1 and section 26 of the phase map take effect together, once the four conditions of section
 0.1 hold for the exact head of the A1 change: the `ACTIVE_SOL_AUDITOR` accepts it in an independent protected audit;
@@ -96,9 +97,10 @@ That merge, so verified, is "the A1 adoption merge". Until then this document bi
 | EX-6, integrity row and paragraph; EX-9 | A proven integrity-class attempt asks for the whole Rem(t). The strict request bound and its CTR reading never gate that request; the fill model's depth cap bounds what it fills | MB-1 |
 | EX-8; PI-8 | The reach of the strict bound and of the exemptions follows EX-9; no other class leaves the bound | MB-1 |
 | EX-10; PI-2, splitting row; PI-3; PI-5 | The splitting gate on the parent quantity and frozen ADV of each reference, strict and fixed for the life of the reference; wherever P-B applies the gate applies too | MB-2 |
+| EX-6, integrity row and admission paragraph; EX-9, integrity bullet; FC-8; PI-3; PI-8; row of section 2 | The splitting gate binds the execution admission of a proven integrity-class attempt as it binds a nonurgent child; it never cuts the request, which stays the whole Rem(t) | MB-2 |
 | VV-1, VV-3, VV-6 | Version, rebuild and acceptance of the amended rules | MB-1, MB-2 |
-| 11.1; OD-4, OD-5; NA-4 | Effect on accepted text; open dependencies | MB-1, MB-2 |
-| 13.3, last two paragraphs; 13.7 with WC-36 to WC-47; WC-10, WC-20, WC-24 | Worked consequences | MB-1, MB-2 |
+| 11.1; OD-3, OD-4, OD-5; NA-4 | Effect on accepted text; open dependencies | MB-1, MB-2 |
+| 13.3, integrity sentence and last two paragraphs; 13.7 with WC-36 to WC-55; WC-10, WC-17, WC-20, WC-24 | Worked consequences | MB-1, MB-2 |
 | Rows of 14.2 and 14.3 marked (A1); 14.4; 15.4 | Trace, dispositions and provenance | — |
 
 **What it supersedes,** inside this document only:
@@ -108,7 +110,10 @@ That merge, so verified, is "the A1 adoption merge". Until then this document bi
    before construction as far as it concerns the integrity class, whose depth question A1 settles. Authority, an
    authentic book, the spread limit and the fill model's depth cap still bind the integrity class.
 2. The integrity row of EX-6, as far as its words "limited by the independently authenticated book, the fill model and
-   every constraint that IR-5 does not exempt" could be read as limiting the request rather than the fill.
+   every constraint that IR-5 does not exempt" could be read as limiting the request rather than the fill. Apart from
+   what item 1 supersedes, every constraint that IR-5 does not exempt still binds the integrity class, the splitting
+   gate of EX-10 among them, as a bound on the realized fill or on the execution admission and never as a cut of the
+   request.
 3. EX-10's threshold "above 1% of ADV" without operands, and WC-24's "an order between 1% and 5% of ADV".
 4. The last paragraph of 13.3, as far as it implies that a reduction above ADV / 20 gets a child after t_anchor.
 
@@ -116,14 +121,15 @@ Every other rule, case and row keeps its meaning, and section 14.4 disposes all 
 stays readable in the base blob and was true of its time.
 
 **What A1 leaves alone.** It decides nothing for v1 STOP and MAX_HOLD or for `KS2_REDUCE`, `SS2_REDUCE`, `KS3_CLOSE` and
-`SS3_CLOSE`; it widens no exemption beyond EX-9; it defines no splitting schedule, child count, delay or reason code; it
-qualifies no source and adds no number that PRDV4 does not state. By its own words the decision creates no construction
-or GitHub authority.
+`SS3_CLOSE`; it widens no exemption beyond EX-9 and grants none from splitting; it defines no splitting schedule, child
+count, delay or reason code; it qualifies no source and adds no number that PRDV4 does not state. By its own words the
+decision creates no construction or GitHub authority.
 
-**What stays open.** OD-1 to OD-12 of section 12.1, with OD-4 and OD-5 as A1 restates them. No proven integrity-class
-attempt exists without DEC-1 authority (OD-2) and a construction (OD-8). No nonurgent child exists while OD-2 or OD-3
-is open, nor, for a parent quantity above its frozen ADV / 100, while OD-5 is open. Every positive figure that only a
-blocked path could reach is conditional arithmetic.
+**What stays open.** OD-1 to OD-12 of section 12.1, with OD-3, OD-4 and OD-5 as A1 restates them. No proven
+integrity-class attempt exists without DEC-1 authority (OD-2) and a construction (OD-8). No nonurgent child exists while
+OD-2 or OD-3 is open. Where a reference's splitting gate is unproven (OD-3), or applies with OD-5 open, no nonurgent
+child is derived and no proven integrity-class attempt is admitted to the fill model from that reference's start.
+Every positive figure that only a blocked path could reach is conditional arithmetic.
 
 ## 1. Requirement evidence
 
@@ -205,7 +211,7 @@ What this evidence does not prove:
 | Decision part | Rules |
 |---|---|
 | MB-1 | EX-6, EX-8, EX-9, PI-8 |
-| MB-2 | EX-10, PI-2, PI-3, PI-5 |
+| MB-2 | EX-10, PI-2, PI-3, PI-5, and the passages of EX-6, EX-9, FC-8 and PI-8 that apply the splitting gate to the proven integrity class |
 
 ## 2. Terms
 
@@ -231,6 +237,7 @@ The decision records and the accepted doctrine use "t0" for two different instan
 | Full closure already required | A triggered v1 obligation is outstanding, a full-closure obligation is open, or both. Each asks for the whole remaining position. A v1 obligation is still not a full-closure obligation and never joins the schedule | Record R; companion 6.1, 6.4 |
 | P-A, P-B | The HD-04 caps on ADV over time and on real-time market volume | HD-04 A4 |
 | Requested and realized quantity (A1) | What an attempt asks the fill model for, and what the fill model reports as filled. Only a realized fill changes C(t) and Rem(t) | — |
+| Execution admission (A1) | The admission of an attempt's request to the fill model. It needs every gate that binds the attempt, the splitting gate included. Demand and request are not admission, and admission is not a fill: a refused admission leaves the demand and the obligation as they were and yields no fill, fee, cancellation or change of position | — |
 | Strict request bound (A1) | The EX-8 limit on a requested quantity: strictly below 2% of independently proven depth within 5 bps of mid, scaled by α_CTR | PRDV4 §1.12 M2, §7.2; companion section 5 |
 | Fill-model depth cap (A1) | The accepted fill model's limit on a realized fill: at most its fixed fraction of the visible side depth of the book it fills on | `visible_depth_linear_v1` in the accepted engine |
 | Reference (A1) | The shared reference (t_anchor, Q0, ADV) or the full-closure reference (t_full, Q_full, ADV_full) of PI-2 | HD-04 A2, A4 |
@@ -424,7 +431,8 @@ postpones a mandatory full-closure deadline.
 obligation that follows a reduction leaves that reduction on record with its anchor, target and any deadline, binds no
 full-closure reference (only a full-closure obligation binds FC-3) and is never subject to v2 caps. While it is
 outstanding its attempts occupy the one in-flight place and no v2 child is derived; its fills count in C(t), not in
-F(t). A proven `KS4_FLATTEN` or `SS4_FLATTEN` demands Rem(t) and keeps IR-1 to IR-6 with their exemptions.
+F(t). A proven `KS4_FLATTEN` or `SS4_FLATTEN` demands Rem(t) and keeps IR-1 to IR-6 with their exemptions. (A1) Its
+attempts still need execution admission, the splitting gate of EX-10 included.
 
 ## 6. Participation and impact
 
@@ -453,7 +461,7 @@ opened, the full-closure reference applies as well:
 **PI-3 — Applicability.** The 1/20 test is strict, so equality leaves P-B out. It uses the parent quantity of its
 reference and never a child, a partial target or what is left. KS-2 or SS-2 alone never brings in P-A. (A1) The 1/100
 splitting test of EX-10 uses the same operands under the same rules; it is a separate test and answers nothing for P-B,
-nor P-B for it.
+nor P-B for it. It also binds the proven integrity class, which P-B never binds (IR-5).
 
 **PI-4 — One consumption.** F(t) adds up every uniquely attributed, verified v2 child fill since t_anchor, whatever
 obligation it served, integrity-class children included. v1 fills count in C(t) but not in F(t).
@@ -480,7 +488,8 @@ missing, derivation stays blocked, and no expiry is inferred.
 of v1 exits and of the proven integrity class (IR-5) stay exactly as they are. They reach neither an unproven integrity
 trigger nor an ordinary nonurgent exit. (A1) The one addition is EX-9: the request of a proven integrity-class attempt
 is not cut by the strict request bound or its CTR reading. It reaches the class IR-5 reaches and nothing further, and
-the fill-model depth cap still binds the fill.
+the fill-model depth cap still binds the fill. Neither IR-5 nor EX-9 exempts any class from the splitting gate of
+EX-10.
 
 ## 7. Protective exit
 
@@ -517,7 +526,7 @@ pending leaves its obligation in place.
 |---|---|
 | STOP, MAX_HOLD | The whole remaining position, with the accepted v1 semantics and precedence; no historical attempt, fill or digest is reread |
 | Nonurgent v2 child | The smallest of DEMAND(t), Rem(t), every applicable R_j(t) and every applicable authenticated order-size or depth bound |
-| Proven integrity class (A1) | The whole Rem(t), on the grid of EX-7, at every attempt EX-16 admits. Neither the strict request bound nor its CTR reading cuts it (EX-9). What fills is bounded by the authenticated book (IR-4), the spread limit, the fill model's depth cap and every other constraint EX-9 keeps |
+| Proven integrity class (A1) | The whole Rem(t), on the grid of EX-7, at every attempt EX-16 admits. Neither the strict request bound nor its CTR reading cuts it (EX-9). Whether it executes at all is its execution admission, which needs the splitting gate of EX-10 with every other gate. What fills is bounded by the authenticated book (IR-4), the spread limit, the fill model's depth cap and every other constraint EX-9 keeps |
 
 (A1) **Requested and realized quantity of the integrity class.** When the authenticated side depth is thin against
 Rem(t), the fill model fills at most its depth cap of that side and records the rest of the request as cancelled (EX-14,
@@ -525,6 +534,13 @@ EX-15). The outcome is then PARTIALLY_FILLED; the request was not wrong. Only th
 (PI-4). The obligation stays open with the new Rem(t), and the next attempt EX-16 admits asks again for the whole of it.
 No request is cut down to what a book can take or asks for more than Rem(t), no fill is recorded beyond what the model
 reports, and only a verified zero discharges the obligation (OB-3).
+
+(A1) **Admission of the integrity class.** A request is not its admission. Where the splitting gate of EX-10 applies to
+a reference of the schedule and no compliant splitting construction is proven, or where whether it applies is
+unproven, no attempt of the obligation is admitted to the fill model from that reference's start. The demand and the
+request stay the whole Rem(t); nothing is filled, charged, cancelled in the model or discharged; Rem(t) and the
+obligation stay as they were; and a deadline that passes is recorded as missed, as OB-2 says. Neither the size of the
+request nor the fill model's depth cap on a fill that would follow answers the gate.
 
 **EX-7 — Grid.** A request is truncated toward zero on the accepted quantity grid and never rounded up. A strict bound
 must still hold strictly after truncation. If the result is not positive or cannot be represented, there is no child. A
@@ -552,9 +568,10 @@ limit:
   requested, so the request is the whole Rem(t) of EX-6, and the size limit of §1.12 Mechanism 2 and §7.2 does not cut
   it. PRDV4's text is unchanged. Nothing else is lifted: DEC-1 authority (EX-18), the IR-2, IR-3 and IR-4 evidence
   (EX-19), the independently authenticated book, the spread limit and positive visible depth of the fill model, limit
-  (c), the grid, close-only direction (EX-3), one attempt in flight (EX-16), the timing of EX-11 and the fill arithmetic
-  of EX-13 all bind as before. A threatened or unproven book still gives no fill, and an unproven position still gives
-  `POSITION_UNPROVEN`.
+  (c), the grid, close-only direction (EX-3), one attempt in flight (EX-16), the splitting gate of EX-10 on execution
+  admission, the timing of EX-11 and the fill arithmetic of EX-13 all bind as before. Limit (c) bounds a fill that
+  admission has allowed; it neither tests nor answers the splitting gate. A threatened or unproven book still gives no
+  fill, and an unproven position still gives `POSITION_UNPROVEN`.
 - **What proves the exemption.** The exemption belongs to the proven obligation, not to its name: it holds only while
   IR-2 proves the KS-4 or SS-4 trigger. A trigger that is reported, suspected or unproven brings no exemption and leaves
   the attempt where its proven class puts it. The exemption reaches neither a nonurgent child nor a v1 STOP or MAX_HOLD
@@ -569,35 +586,49 @@ limit:
 parent-child mechanics. §1.14 and §7.8 set participation duties above 5% of ADV, which HD-04 answers. These are two
 tests on the same operands:
 
-| Test | Applies if | At equality | Answered by |
-|---|---|---|---|
-| Splitting gate | parent quantity > frozen ADV / 100 | Does not apply | No method: no split grid, child count, child size, jitter, inter-child delay, iceberg or schedule is authorized |
-| P-B | parent quantity > frozen ADV / 20 | Does not apply | HD-04 A4 and PI-2 |
+| Test | Applies if | At equality | Binds | Answered by |
+|---|---|---|---|---|
+| Splitting gate | parent quantity > frozen ADV / 100 | Does not apply | The derivation of a nonurgent v2 child and the execution admission of a proven integrity-class attempt | No method: no split grid, child count, child size, jitter, inter-child delay, iceberg or schedule is authorized |
+| P-B | parent quantity > frozen ADV / 20 | Does not apply | Nonurgent v2 children only; IR-5 exempts the integrity class | HD-04 A4 and PI-2 |
 
 - **Operands.** Each reference of PI-2 is tested once, on its own pair: Q0 with the ADV frozen at t_anchor, and Q_full
   with ADV_full frozen at t_full, both in the one native quantity unit of HD-04, in which ADV is expressed, and compared
   as exact rationals with no rounding. No other quantity enters the test: not a child, a request, a fill, a partial
-  target, DEMAND(t), C(t), Rem(t), the remainder of a child, or a quantity re-read at a later instant.
+  target, DEMAND(t), C(t), Rem(t), the remainder of a child, or a quantity re-read at a later instant. The references
+  are those that PI-2 and FC-3 open, on a schedule that a proven integrity-class obligation opened or joined as on any
+  other. For the gate a reference's ADV is read by the method of HD-04 A2 and frozen when the reference opens; reading
+  it brings no participation cap to a class that IR-5 exempts.
 - **Fixed for the reference.** The answer is decided when the reference opens and lasts as long as the reference. No
   later child, fill, shrinking remainder, met target, retry or new derivation tests it again, and no reference is opened
   or re-anchored to obtain a different answer.
 - **Unproven.** If the parent quantity, its unit or the frozen ADV of a reference is unproven, whether the gate applies
-  is unproven, and no nonurgent child is derived from that reference's start.
+  is unproven: from that reference's start no nonurgent child is derived and no proven integrity-class attempt is
+  admitted to the fill model. An ADV reading that is missing, not strictly positive, not qualified under HD-04 A2 or not
+  frozen at the reference's own start is unproven, and no later reading repairs it.
 - **Blocked.** Where the gate applies and no complete compliant splitting construction is proven (the split, the child
   count and sizes, the inter-child mechanics of §1.25 and the authority for them), no nonurgent child is derived on the
-  schedule from that reference's start. A gate that applies to the shared reference blocks the whole schedule from
-  t_anchor, because PI-2 adds the full-closure reference to the shared one and never replaces it; a full-closure
-  reference whose gate does not apply lifts nothing. The gate changes neither F(t) nor any cap, and consumption stays
-  one and shared (PI-4, PI-5). The construction preflight reports the missing method or authority to the controller.
-- **Reach.** The gate conditions the derivation of nonurgent v2 children. It does not divide the request of a proven
-  integrity-class attempt, which is the whole Rem(t) of EX-6 and EX-9, as companion 6.4, IR-5 and HC-11 record PN-15
-  already state it; v1 keeps its accepted semantics. As to splitting, A1 widens no exemption and narrows none.
+  schedule from that reference's start, and no attempt of a proven integrity-class obligation on it is admitted to the
+  fill model. A gate that applies to the shared reference blocks the whole schedule from t_anchor, because PI-2 adds
+  the full-closure reference to the shared one and never replaces it; a full-closure reference whose gate does not
+  apply lifts nothing. The gate changes neither F(t) nor any cap, and consumption stays one and shared (PI-4, PI-5).
+  The construction preflight reports the missing method or authority to the controller.
+- **Integrity class.** The gate binds execution, not demand. A proven integrity-class obligation keeps the request of
+  EX-6 and EX-9: the whole Rem(t), never cut by the strict request bound or its CTR reading, and never cut to a child
+  size or to what a book can take in order to pass the gate. The gate decides whether that request is admitted to the
+  fill model. IR-5 exempts the class from pacing, participation and the impact pause and names no exemption from
+  splitting; none follows from the urgency of §1.19 KS-4 and §1.29 SS-4, from the participation exemption, from the
+  size of the request or of Rem(t), or from the fill model's depth cap on what a fill would realize. Companion 7.2, row
+  §1.29 SS-4, is non-normative and grants none. How a compliant construction would execute the whole demand in
+  compliant children is part of OD-5 and is not chosen here. v1 STOP and MAX_HOLD keep their accepted semantics as
+  separately authorized, and A1 decides nothing about splitting for them.
 - **Consequence.** Because a qualified ADV is strictly positive (HD-04 A2), ADV / 100 < ADV / 20, so every parent
   quantity that brings in P-B also brings in the gate. Until a compliant construction is proven, P-B therefore never
   binds a child that may be derived: an allowance under P-B is necessary, never sufficient, and a figure computed from
   it is conditional arithmetic, not a positive execution. A parent quantity in (ADV / 100, ADV / 20] meets the gate
-  without P-B and is blocked all the same. At or below ADV / 100 neither test applies, and the other rules decide.
-- **Record.** A deadline missed while the gate blocks is recorded as OB-2 says, and the obligation stays open. Which
+  without P-B and is blocked all the same, for a nonurgent child and an integrity-class attempt alike. At or below
+  ADV / 100 neither test applies, and the other rules decide.
+- **Record.** A deadline missed while the gate blocks, a full-closure deadline and the immediate deadline of the
+  integrity class included, is recorded as OB-2 says, each against its own target, and the obligation stays open. Which
   existing reason of companion 6.3 the record names is a construction obligation: the reason must be true of the case
   and proven, the accepted `unfulfilled_reason_order` (`governed_paper_protective_ledger.py:550`) decides between
   several, and no reason is added. If none is proven true, the construction stops and reports it.
@@ -755,8 +786,9 @@ which component produces and which consumes it, and make both independently reco
 **VV-1 — Successor contract.** New behaviour is built only under a separately authorized contract with explicit new
 versions. This document picks no version number. The numeric values adopted here must then sit in one digest-bound
 policy artifact (companion 12.3); none is created here. (A1) Among them are the two ratios 1/100 and 1/20 with their
-strict comparison, the operands of EX-10 per reference, and the class scope of EX-9: which classes limits (a) and (b)
-reach. These belong to the same artifact and digest. A1 changes no accepted policy, schedule or rule-set version and
+strict comparison, the operands of EX-10 per reference, the class scope of EX-9, which classes limits (a) and (b)
+reach, and the reach of the EX-10 gate: nonurgent derivation and integrity-class admission. These belong to the same
+artifact and digest. A1 changes no accepted policy, schedule or rule-set version and
 none of their digests, so a build that applies A1 needs new versions and digests of its own (VV-2).
 
 **VV-2 — History keeps its bytes.** Every accepted policy, schedule, rule set, outcome, evidence and seal identity stays
@@ -774,7 +806,8 @@ byte-identical, and nothing sealed is reread under a new meaning.
 - (A1) for the splitting gate: each reference's parent quantity, its unit, its frozen ADV with the reading's identity,
   and the exact result of the 1/100 and 1/20 tests;
 - (A1) for an integrity-class attempt: the IR-2 proof that brings the exemption, the requested quantity against Rem(t),
-  and the realized fill against the fill model's depth cap, kept as separate values.
+  the splitting-gate result of each reference its admission depends on, the admission or its refusal, and the realized
+  fill against the fill model's depth cap, kept as separate values.
 
 **VV-4 — What proves nothing.** An executor output that agrees with itself, or a digest that recomputes, is not enough.
 
@@ -784,10 +817,10 @@ append-only, and continuity holds across days and restarts.
 **VV-6 — Acceptance.** The construction must meet all 103 requirements of section 14, including a complete synthetic
 path from engine to verifier: for the stop (T-26), for a reduction followed by full closure (R-31), and for every
 supported positive and negative exit path (E-38). (A1) Those requirements are read as amended in section 14.4. A
-supported positive path is one that every mandatory gate allows. A nonurgent path whose parent quantity exceeds
-ADV / 100, which includes every path where P-B applies, becomes a positive path only once a compliant splitting
-construction exists; until then its acceptance evidence is the refusal together with the conditional arithmetic. The
-paths of WC-36 to WC-47 belong to the acceptance set.
+supported positive path is one that every mandatory gate allows. A nonurgent or proven integrity-class path whose
+parent quantity exceeds ADV / 100, which includes every path where P-B applies, becomes a positive path only once a
+compliant splitting construction exists; until then its acceptance evidence is the refusal together with the
+conditional arithmetic. The paths of WC-36 to WC-55 belong to the acceptance set.
 
 ## 11. Effect on accepted text
 
@@ -829,16 +862,16 @@ true of its own time, and from the A1 adoption merge it is read as stated:
 | Passage | What it states at the base | From the A1 adoption merge |
 |---|---|---|
 | Companion 538–540 and 554–560 (section 5) | The depth cap is strictly below 2% of visible depth within 5 bps, scaled by α_CTR, with FAIL, PASS and BLOCKED | Unchanged for every class but one: the evaluation never gates the request of a proven integrity-class attempt (EX-9). Where it applies it applies as written, and it still qualifies no source |
-| Companion 599 (section 6.2), 673–675 (section 6.4), 703 (IR-5) | The caps include the fill model's depth cap; the integrity class asks for Rem(t), bounded by the authenticated book and the fill model | Unchanged. EX-6 and EX-9 read "bounded by the fill model" as a bound on the realized fill, not on the request |
-| Companion 116 and 118 (section 0.5) | The CTR depth cap is BLOCKED; no integrity-class v2 child exists | Both stay true. The CTR status no longer reaches the integrity request, which stays absent for want of DEC-1 authority and an engine |
-| Companion 770 and 777 (section 7.2) | A non-normative reading of the depth cap and of the integrity exemption | Still non-normative and pending; EX-9 decides the depth question for the integrity class |
+| Companion 599 (section 6.2), 673–675 (section 6.4), 703 (IR-5) | The caps include the fill model's depth cap; the integrity class asks for Rem(t), bounded by the authenticated book and the fill model | Unchanged. EX-6 and EX-9 read "bounded by the fill model" as a bound on the realized fill, not on the request. IR-5 names pacing, participation and the impact pause; splitting is none of them, so the EX-10 gate binds the execution admission of an integrity-class attempt |
+| Companion 116 and 118 (section 0.5) | The CTR depth cap is BLOCKED; no integrity-class v2 child exists | Both stay true. The CTR status no longer reaches the integrity request, which stays absent for want of DEC-1 authority and an engine, and, while a reference's splitting gate is unproven or applies, for want of its evidence (OD-3) or a compliant splitting construction (OD-5) |
+| Companion 770 and 777 (section 7.2) | A non-normative reading of the depth cap and of the integrity exemption | Still non-normative and pending; EX-9 decides the depth question for the integrity class. The "Exempt (urgency)" reading of row 777 grants no exemption from the EX-10 gate |
 | HD-04 record 178–184 (A4) | P-B on the immutable unsplit parent ANCHOR_Q0 against ADV / 20, strict, never on a child or remainder | Unchanged. EX-10 adds the 1/100 splitting gate on the same operands |
 | HD-04 record 455 and 458 (section 2.2) | P-B applies above ADV / 20; both caps bind; unproven applicability refuses | Unchanged. Where P-B binds, the splitting gate must also pass (EX-10, PI-5) |
 | HD-04 record 467 (section 2.2) | The existing depth limits apply as accepted | Unchanged: A1 changes no depth limit of the nonurgent path (EX-9) |
 | HD-04 record 781–792 (section 5) | The decided methods establish no executable nonurgent path | Still true; the splitting gate is one more reason wherever it applies |
 | HD-04 record 808–814 and 827–833 (section 6) | Worked cases against ADV = 4,800, most with ANCHOR_Q0 = 10, some with 239, 240 or 241 | 239, 240 and 241 each exceed ADV / 100 = 48, so the parts of HP-10 to HP-13 and HP-16 that use them are conditional arithmetic: correct as computed, and no child is derived from them while the splitting gate blocks. The parts with ANCHOR_Q0 = 10, which does not exceed 48, are not affected |
-| HC-11 record 374 and 579 (PN-15) | Each cap binds on its own; the integrity class asks for Rem(t), bounded by the book, the fill model and DEC-1 | Unchanged. The splitting gate is one more condition of that kind on the nonurgent path |
-| `governed_paper_protective_ledger.py:549` | The accepted integrity child is close-only for the whole remaining position, bounded by IR-5, DEC-1, an independent book and the fill model | Unchanged, and consistent with EX-6 and EX-9 |
+| HC-11 record 374 and 579 (PN-15) | Each cap binds on its own; the integrity class asks for Rem(t), bounded by the book, the fill model and DEC-1 | Unchanged. PN-15's exemption covers pacing, the participation cap and the impact block, not splitting. The splitting gate is one more condition of that kind, on the nonurgent path and on the execution admission of an integrity-class attempt |
+| `governed_paper_protective_ledger.py:549` | The accepted integrity child is close-only for the whole remaining position, bounded by IR-5, DEC-1, an independent book and the fill model | Unchanged: it describes the accepted build, which keeps its bytes (VV-2), and agrees with EX-6 and EX-9. A successor that builds the class adds the EX-10 gate to its execution admission |
 | `historical_execution_economics.py:50` and 211–217 | The fill model's depth cap; the schedule v5 depth cap reaches no close-only fill | Unchanged. These are limits (c) and (d) of EX-9 |
 | Phase map 836 (section 25) | Section 25 records the adoption of this document | True of its date. Section 26 records A1 |
 | PRDV4 §1.12 Mechanism 2 (763–767), §1.19 KS-4 (1120), §1.25 (1573–1580), §1.27 (1708–1712), §1.29 SS-4 (1857), §7.2 (2114–2119), §7.8 (2153–2159) | Depth sizing, the integrity flatten, splitting, the splitting threshold, the execution schedule | Text unchanged and still governing, read as EX-9 and EX-10 say |
@@ -853,9 +886,9 @@ true of its own time, and from the A1 adoption merge it is read as stated:
 |---|---|---|
 | OD-1 | HC-05d: the operator channel for raising KS-4 | IR-2 proof only through the independent verifier |
 | OD-2 | Production DEC-1 authority and its window | No governed protective attempt (`AUTHORITY_UNPROVEN`) |
-| OD-3 | Qualified ADV and market-volume sources (X-D1-D, X-M1-A), S1 instrument identity, unit and conversion evidence, a liquidity-state producer | Participation is `CAP_UNPROVEN`, so there is no nonurgent child; liquidity reads as unknown, r = 1/100 |
-| OD-4 (A1) | Independently proven depth within 5 bps and a qualified CTR source (X-M1-C); the applicability question of EX-9 for every class but the proven integrity class, which EX-9 settles | Derivations that need the strict bound are refused. The request of a proven integrity-class attempt does not need it; that attempt stays absent for want of DEC-1 authority (OD-2) and a construction (OD-8) |
-| OD-5 (A1) | A compliant INTRADAY splitting construction for a reference whose parent quantity exceeds its frozen ADV / 100 (EX-10), with the inter-child mechanics of §1.25 and the authority for them | No nonurgent child is derived on that schedule from the reference's start (EX-10). This includes every schedule where P-B applies, so P-B figures stay conditional arithmetic |
+| OD-3 (A1) | Qualified ADV and market-volume sources (X-D1-D, X-M1-A), S1 instrument identity, unit and conversion evidence, a liquidity-state producer | Participation is `CAP_UNPROVEN`, so there is no nonurgent child; liquidity reads as unknown, r = 1/100. Every splitting gate is unproven, so no proven integrity-class attempt is admitted to the fill model either (EX-10) |
+| OD-4 (A1) | Independently proven depth within 5 bps and a qualified CTR source (X-M1-C); the applicability question of EX-9 for every class but the proven integrity class, which EX-9 settles | Derivations that need the strict bound are refused. The request of a proven integrity-class attempt does not need it; that attempt stays absent for want of DEC-1 authority (OD-2) and a construction (OD-8), and its admission needs the splitting gate (OD-3, OD-5) |
+| OD-5 (A1) | A compliant INTRADAY splitting construction for a reference whose parent quantity exceeds its frozen ADV / 100 (EX-10), with the inter-child mechanics of §1.25 and the authority for them, for nonurgent children and for the whole demand of the proven integrity class | No nonurgent child is derived, and no proven integrity-class attempt is admitted to the fill model, on that schedule from the reference's start (EX-10); the integrity demand stays the whole Rem(t) and the obligation open. This includes every schedule where P-B applies, so P-B figures stay conditional arithmetic |
 | OD-6 | Venue-native order types, cancellation, timeouts and late fills | Nothing is claimed; a venue contract must settle them |
 | OD-7 | The successor's causal coordinate, producer and consumer order, and independent verifier | No evidence of the new behaviour is admissible (CO-6) |
 | OD-8 | Construction of the stop, reduction schedule and exit in successor versions | None of sections 3 to 10 runs |
@@ -960,7 +993,9 @@ What then follows from the rules:
 
 - The deadline is recorded as missed, with the binding cap as the proven reason. The obligation stays open and closing
   continues under the same caps. Nothing resets F(t) or relaxes a cap or a deadline.
-- v1 STOP and MAX_HOLD and the proven integrity class are not subject to these caps and still act.
+- v1 STOP and MAX_HOLD and the proven integrity class are not subject to these caps. v1 still acts. (A1) A proven
+  integrity-class attempt still needs its execution admission, the splitting gate of EX-10 included; in the example no
+  parent quantity exceeds 48, so the gate does not stop it.
 - Under this P-A cap alone and at a constant r, v2 children can have closed at most max(F(t_full), A_full(t)) units by
   t, where A_full(t) is that cap. That is never less than the same cap would allow a closure that began at t_full with
   no reduction before it. In the example the position is down to 5 at minute 50, where a first-time KS-3 closure of 10
@@ -975,7 +1010,8 @@ the start-up effect is conditional arithmetic.
 
 (A1) Every figure of this subsection assumes that the splitting gate passes. In the example Q0 = 10 and Q_full = 5 do
 not exceed ADV / 100 = 48, so it stands as written. Where a parent quantity exceeds its frozen ADV / 100, no nonurgent
-child is derived while the gate blocks, and the figures are conditional arithmetic.
+child is derived and no integrity-class attempt is admitted while the gate blocks, and the figures are conditional
+arithmetic.
 
 ### 13.4 Grid
 
@@ -1005,7 +1041,7 @@ child is derived while the gate blocks, and the figures are conditional arithmet
 | WC-14 | No authenticated decision mid for a filled child | Blocked without an end | E-28 |
 | WC-15 | The last SS-2 fill lands 1 ns after D_ss2 | Satisfied, and the recorded miss stays | R-19, R-20, E-32 |
 | WC-16 | v1 STOP triggers while a reduction is open | The reduction stays on record with its anchor and target, and no full-closure reference is bound. The v1 attempt takes the whole position; its fill counts in C(t), not in F(t) | R-21, E-22 |
-| WC-17 | A proven KS-4 child fills 3 | C(t) and F(t) both rise by 3 | R-13, R-22, E-25 |
+| WC-17 (A1) | A proven KS-4 child that every gate admits, the splitting gate of EX-10 included, fills 3 | C(t) and F(t) both rise by 3 | R-13, R-22, E-25 |
 | WC-18 | A request of 4 fills 3 | The remaining 1 is cancelled in the model, the obligation stays open, and no 30-second wait applies | E-15, E-19 |
 | WC-19 | No admissible book | Next attempt at the first admissible instant at least 30 s later, not at 30 s − 1 ns | E-18 |
 | WC-20 (A1) | Depth at execution falls so that the sent request no longer meets the strict bound, where the bound applies at execution | Typed refusal; the request is not resized. A proven integrity-class request is not refused this way; the fill model's depth cap bounds its fill (WC-44) | E-07, E-10 |
@@ -1039,15 +1075,15 @@ The records do not settle these, and this document does not choose:
 
 With the HD-04 illustration ADV = 4,800, ADV / 100 = 48 and ADV / 20 = 240. One grid unit is 10^-18 (scale 18).
 
-| Parent quantity Q | Splitting gate | P-B | Nonurgent child |
-|---|---|---|---|
-| 0 < Q ≤ 48 | Does not apply | Does not apply | Decided by the other rules |
-| 48 < Q ≤ 240 | Applies | Does not apply | None until a compliant splitting construction is proven |
-| Q > 240 | Applies | Applies | None until then; P-B figures are conditional arithmetic |
+| Parent quantity Q | Splitting gate | P-B | Nonurgent child | Proven integrity-class attempt |
+|---|---|---|---|---|
+| 0 < Q ≤ 48 | Does not apply | Does not apply | Decided by the other rules | Requests the whole Rem(t); its admission is decided by the other rules |
+| 48 < Q ≤ 240 | Applies | Does not apply | None until a compliant splitting construction is proven | Not admitted to the fill model until then; the whole Rem(t) stays demanded |
+| Q > 240 | Applies | Applies | None until then; P-B figures are conditional arithmetic | Not admitted until then; P-B never binds it (IR-5) |
 
 The middle row is not empty and the last row never meets a passing gate. For a qualified ADV > 0, Q > ADV / 20 gives
 Q > ADV / 20 > ADV / 100. A reading that is zero, negative or unproven is not a qualified ADV (HD-04 A2): neither test
-is then proven, and no nonurgent child is derived.
+is then proven, no nonurgent child is derived and no integrity-class attempt is admitted.
 
 | Id | Case | Result | Requirements |
 |---|---|---|---|
@@ -1059,10 +1095,18 @@ is then proven, and no nonurgent child is derived.
 | WC-41 | SS-2 opens with Q0 = 40 (gate out). KS-3 joins after C_full = 2, so Q_full = 38, and ADV_full = 3,600 is frozen at t_full | 38 > 36: the gate of the full-closure reference applies, so from t_full no nonurgent child is derived. Children before t_full were decided by the other rules, and their fills keep counting in F(t) | R-12, R-13, E-34 |
 | WC-42 | Q0 = 100 with ADV = 4,800 (gate in). KS-3 joins with Q_full = 100 and ADV_full = 12,000 | 100 ≤ 120: the full-closure gate does not apply, but the shared reference's gate still blocks the schedule | R-12, E-34 |
 | WC-43 | The frozen ADV, or the unit of Q0, is unproven at t_anchor | Whether the gate applies is unproven: no nonurgent child (`CAP_UNPROVEN` for the P-B test as well) | R-15, E-34 |
-| WC-44 | Proven KS-4 with Rem(t) = 10; independently proven depth within 5 bps is 100, so 2% is 2; no CTR source is qualified; the fill model's depth cap admits 4 on the authenticated execution book | The request is 10, refused neither by the strict bound nor for want of CTR. The fill is 4 (PARTIALLY_FILLED), 6 are cancelled in the model, Rem(t) = 6, the obligation stays open, and the next attempt EX-16 admits asks for 6 | E-01, E-10, E-11, E-12, E-15 |
+| WC-44 | Proven KS-4 on a schedule it opened with Q0 = Rem(t) = 10 and frozen ADV = 4,800, so the splitting gate does not apply, and DEC-1 authority holds; independently proven depth within 5 bps is 100, so 2% is 2; no CTR source is qualified; the fill model's depth cap admits 4 on the authenticated execution book | The request is 10, refused neither by the strict bound nor for want of CTR, and it is admitted. The fill is 4 (PARTIALLY_FILLED), 6 are cancelled in the model, Rem(t) = 6, the obligation stays open, and the next attempt EX-16 admits asks for 6 | E-01, E-10, E-11, E-12, E-15 |
 | WC-45 | The book of WC-44, for a `KS3_CLOSE` child instead | No A1 exemption. Where the strict bound applies, a request of 2 fails at equality, and one below 2 is BLOCKED for want of a qualified CTR reading (companion section 5); until the EX-9 question is settled for this class the derivation is refused in any case (OD-4) | E-10, E-11, R-17 |
 | WC-46 | Proven KS-4, but the only book comes from the threatened component | `INTEGRITY_UNPROVEN`: no fill, and never a stale book. Lifting the request bound relaxes no book requirement | E-08, E-24 |
 | WC-47 | A v1 STOP or MAX_HOLD attempt on the book of WC-44 | A1 changes nothing for it: accepted v1 semantics and precedence apply, and the EX-9 question for v1 stays with the construction | E-22 |
+| WC-48 | Proven INTRADAY KS-4 opens the schedule of a LONG position with Q0 = Rem(t) = 100 and frozen ADV = 4,800; DEC-1 authority holds, and the fill model's depth cap would admit 40 on an independently authenticated book | 100 > 48: the gate applies; 100 ≤ 240: P-B does not, and it never binds this class. No compliant splitting construction is proven, so the SELL request of 100 is not admitted to the fill model: no fill, fee or cancellation in the model, Rem(t) = 100, the demand stays 100 and the obligation open, and its immediate deadline is recorded as missed with 100 remaining. The cap of 40 would bound only an admitted fill and cures nothing | E-01, E-12, E-34, R-22 |
+| WC-49 | WC-48 for a proven SS-4 on a SHORT position, and both cases with Q0 = Rem(t) = 10 instead | With 100, the same refusal for the BUY request. With 10 ≤ 48 the gate does not apply: the request is the whole 10 on the closing side, admitted subject to every other gate, and its fill is bounded as in WC-44 | E-01, E-34, R-22 |
+| WC-50 | Proven KS-4 or SS-4 with Q0 = 48, and with Q0 = 48 + 10^-18 | At 48 the gate does not apply, and the whole Rem(t) is admitted subject to every other gate. One grid unit above, it applies and nothing is admitted | E-34, R-22 |
+| WC-51 | Proven KS-4 with Q0 = 240, and with Q0 = 240 + 10^-18 | Both exceed 48, so neither is admitted. P-B does not apply at 240 and applies above it to a nonurgent child; for the integrity class it answers nothing either way (IR-5) | E-25, E-34, R-22 |
+| WC-52 | SS-2 opens a schedule with Q0 = 40 (gate out), and KS-4 is proven after C_full = 2, so Q_full = 38: (i) with ADV_full = 3,600; (ii) with ADV_full = 4,800. (iii) Q0 = 100 with ADV = 4,800 (gate in), and KS-4 joins with Q_full = 100 and ADV_full = 12,000 | (i) 38 > 36: from t_full no integrity-class attempt is admitted, and the earlier reduction fills keep counting. (ii) 38 ≤ 48 and 40 ≤ 48: the attempt for the whole Rem(t) = 38 is admitted subject to every other gate. (iii) 100 ≤ 120, but the shared reference's gate still blocks: nothing is admitted | R-12, E-34, R-22 |
+| WC-53 | Proven KS-4 opens a schedule, but at t_anchor the ADV reading lacks a day, is zero or is not qualified, or the unit of Q0 is unproven | Whether the gate applies is unproven: nothing is admitted, the whole Rem(t) stays demanded and the obligation open. No later reading repairs it | R-15, E-34 |
+| WC-54 | Proven KS-4 with Q0 = 100 and ADV = 4,800; later Rem(t) = 30 after verified fills of a v1 attempt, the fill model's depth cap would admit 20, and a request cut to 10 would lie below 48 | The gate was decided on Q0 at t_anchor and still applies. The request stays the whole 30 and is not cut to pass it; neither Rem(t), the cap nor a smaller request tests it; nothing is admitted | E-34, R-22 |
+| WC-55 | On the position of WC-48 a KS-4 is reported by the executor, or is otherwise not proven under IR-2 | No integrity-class obligation: no EX-9 request rule and no IR-5 exemption. An attempt is where its proven class puts it, and the gate of its reference binds it there too | E-24 |
 
 ## 14. Trace
 
@@ -1150,17 +1194,17 @@ is then proven, and no nonurgent child is derived.
 | R-09 | FC-3, FC-7 | Joining full closure resets nothing | OD-8 | TEST | NONE |
 | R-10 | FC-4, FC-7, OB-2; WC-34 | Full-closure deadlines keep binding and keep their own test | OD-8 | TEST | NONE |
 | R-11 | FC-2, FC-5; 13.2; WC-08 | With no earlier reduction the result is HC-11c exactly | OD-8 | TEST | NONE |
-| R-12 (A1) | PI-4, PI-5, EX-10; WC-41, WC-42 | Two references never make two budgets | OD-3 | TEST | NONE |
+| R-12 (A1) | PI-4, PI-5, EX-10; WC-41, WC-42, WC-52 | Two references never make two budgets | OD-3 | TEST | NONE |
 | R-13 (A1) | PI-4, PI-5; 13.3; WC-17, WC-41 | Earlier consumption keeps counting | OD-3 | TEST | NONE |
 | R-14 (A1) | PI-3, EX-10; WC-10, WC-36 to WC-40 | Strict 1/20 test on the parent; splitting does not avoid it | OD-3, OD-5 | TEST | NONE |
-| R-15 (A1) | PI-1, PI-5, EX-10; WC-11, WC-43 | Any missing participation evidence refuses the child | OD-3 | TEST | NONE |
+| R-15 (A1) | PI-1, PI-5, EX-10; WC-11, WC-43, WC-53 | Any missing participation evidence refuses the child | OD-3 | TEST | NONE |
 | R-16 | PI-6, PI-7; WC-12, WC-13 | Halved rate; exact pause bounds | OD-3 | TEST | NONE |
 | R-17 | EX-7, EX-8, EX-16, EX-18 | Accepted authority, depth, retry and single attempt | OD-2, OD-4 | TEST | NONE |
 | R-18 | OB-1, OB-2, OB-3; WC-31, WC-35 | Exact satisfaction without discharge | OD-8 | TEST | NONE |
 | R-19 | OB-2; WC-15, WC-31, WC-32, WC-33, WC-34 | A missed SS-2 deadline, judged by its half target, stays on record | OD-8 | TEST | NONE |
 | R-20 | OB-2; WC-15, WC-32 | A late fill is never on time | OD-8 | TEST | NONE |
 | R-21 | FC-2, FC-8, CO-4; WC-16, WC-29, WC-30 | v1 goes first; a reduction proven under it is covered | OD-8 | TEST | BASE |
-| R-22 (A1) | FC-8, PI-8, EX-9, EX-19; WC-17, WC-44 | The proven integrity class goes first and keeps IR-5 | OD-1, OD-2 | TEST | BASE |
+| R-22 (A1) | FC-8, PI-8, EX-9, EX-10, EX-19; WC-17, WC-44, WC-48 to WC-52, WC-54 | The proven integrity class goes first and keeps IR-5 | OD-1, OD-2, OD-5 | TEST | BASE |
 | R-23 | OB-4, OB-5; WC-26 | Recovery erases nothing and restores nothing | OD-8 | TEST | NONE |
 | R-24 | ST-1, OB-6 | Partial fills leave opening and trailing inputs alone | OD-8 | TEST | NONE |
 | R-25 | RD-7; WC-25 | Missing or contradictory history fails closed | `POSITION_UNPROVEN` | TEST | NONE |
@@ -1191,14 +1235,14 @@ is then proven, and no nonurgent child is derived.
 | E.J | EX-15 | One book per attempt; the simulated remainder is cancelled at once | PRDV4 §7.7 is not implemented; OD-6 | RULE | NONE |
 | E.K | EX-16 | One attempt; 30 s after a missing book or proven outage, not a general gap | No scheduler, no universal spacing | RULE | NONE |
 | E.L | EX-17, CO-4 | Stronger arrivals wait for the real outcome of the attempt in flight | OD-10; unrepresentable cancellation fails closed | RULE | NONE |
-| E.M (A1) | PI-1, PI-2, PI-3, PI-4, PI-5, PI-6, PI-7, PI-8 | Adopted participation and impact rules, with record R's extension | OD-3; IR-5 is not widened, and the EX-9 request rule reaches only the class IR-5 reaches | RULE | NONE |
-| E.N (A1) | EX-10, PI-2, PI-3 | The 1% splitting rule is separate from the 5% rule: the 1/100 gate on the parent quantity and frozen ADV of each reference, implied wherever the 1/20 test applies | Blocked until constructible; OD-5 | RULE | NONE |
+| E.M (A1) | PI-1, PI-2, PI-3, PI-4, PI-5, PI-6, PI-7, PI-8 | Adopted participation and impact rules, with record R's extension | OD-3; IR-5 is not widened, the EX-9 request rule reaches only the class IR-5 reaches, and no class is exempt from the EX-10 gate | RULE | NONE |
+| E.N (A1) | EX-6, EX-10, PI-2, PI-3 | The 1% splitting rule is separate from the 5% rule: the 1/100 gate on the parent quantity and frozen ADV of each reference, implied wherever the 1/20 test applies, binding nonurgent derivation and integrity-class admission alike | Blocked until constructible; OD-3, OD-5 | RULE | NONE |
 | E.O | EX-18, EX-19 | DEC-1 for every attempt and fill; integrity evidence on top | OD-2; no production authority | RULE | NONE |
 | E.P | ST-14, ST-15, OB-3, OB-4, OB-5, OB-6 | Stop, reduction and exit fit together without weakening each other | OD-8 | RULE | NONE |
 | E.Q | VV-1, VV-2, VV-3, VV-4, VV-5 | New versions and an independent rebuild of the whole exit | OD-7, OD-8 | RULE | NONE |
 | E.R | VV-6; rows E-01 to E-40 | The 40 requirements bind the construction | OD-8 | RULE | N/A |
 | E.S | 0.1, 12.1, NA-1, NA-2, NA-3, NA-4, NA-5 | Only the offline exit reading is decided | OD-1, OD-2, OD-3, OD-5, OD-6; the freeze of #461 is history | LIMIT | N/A |
-| E-01 (A1) | EX-1, EX-6, EX-9; WC-44 | Each of the eight classes exits as its rule says | OD-8 | TEST | NONE |
+| E-01 (A1) | EX-1, EX-6, EX-9, EX-10; WC-44, WC-48, WC-49 | Each of the eight classes exits as its rule says | OD-8 | TEST | NONE |
 | E-02 | EX-3 | LONG sells and SHORT buys | OD-8 | TEST | BASE |
 | E-03 | EX-3, EX-4, RD-7 | Verified position; zero is never crossed | `POSITION_UNPROVEN` | TEST | NONE |
 | E-04 | EX-3, OB-4 | No increase and no reversal | OD-8 | TEST | NONE |
@@ -1209,7 +1253,7 @@ is then proven, and no nonurgent child is derived.
 | E-09 | EX-13 | The accepted spread limit holds at its bound | OD-8 | TEST | BASE |
 | E-10 (A1) | EX-7, EX-8, EX-9; 13.4; WC-20, WC-44, WC-45 | Wherever the size bound applies, the request stays strictly inside it; equality fails. It does not apply to the request of a proven integrity-class attempt | OD-4 | TEST | NONE |
 | E-11 (A1) | EX-8, EX-9; WC-44, WC-45 | CTR evidence where it applies; no substitute for depth. It does not apply to the request of a proven integrity-class attempt | OD-4 | TEST | NONE |
-| E-12 (A1) | EX-8, EX-9, EX-13; WC-44 | The fill model's depth cap is enforced on its own, on every class's fill | OD-8 | TEST | BASE |
+| E-12 (A1) | EX-8, EX-9, EX-13; WC-44, WC-48 | The fill model's depth cap is enforced on its own, on every class's fill | OD-8 | TEST | BASE |
 | E-13 | EX-13 | Slippage, price and fee are rebuilt exactly | OD-8 | TEST | BASE |
 | E-14 | EX-14, RD-6 | A full fill is attributed correctly | OD-8 | TEST | NONE |
 | E-15 (A1) | EX-6, EX-14, EX-15; WC-18, WC-44 | A partial fill and its cancelled remainder are recorded | OD-6 for any venue meaning | TEST | BASE |
@@ -1221,8 +1265,8 @@ is then proven, and no nonurgent child is derived.
 | E-21 | EX-17; WC-21 | A stronger trigger during an attempt is handled without loss | OD-7, OD-10 | TEST | NONE |
 | E-22 | EX-6, EX-16, FC-8; WC-16, WC-29 | v1 precedence and its historical retry are unchanged | OD-8 | TEST | BASE |
 | E-23 | EX-18; WC-22 | DEC-1 validity, expiry and revocation bind | OD-2 | TEST | BASE |
-| E-24 (A1) | PI-8, EX-9, EX-19; WC-23, WC-46 | IR-5 applies only with integrity proof | OD-1, OD-2 | TEST | BASE |
-| E-25 (A1) | PI-3, PI-4, PI-5, EX-10; WC-17, WC-37, WC-38 | Shared consumption and exact applicability | OD-3 | TEST | NONE |
+| E-24 (A1) | PI-8, EX-9, EX-19; WC-23, WC-46, WC-55 | IR-5 applies only with integrity proof | OD-1, OD-2 | TEST | BASE |
+| E-25 (A1) | PI-3, PI-4, PI-5, EX-10; WC-17, WC-37, WC-38, WC-51 | Shared consumption and exact applicability | OD-3 | TEST | NONE |
 | E-26 | PI-7; WC-12 | Below, at and above 1% impact | OD-3 | TEST | NONE |
 | E-27 | PI-7; WC-13 | The pause ends exactly at 300 s | OD-8 | TEST | NONE |
 | E-28 | PI-7; WC-14 | Missing impact evidence keeps blocking | No inferred expiry | TEST | NONE |
@@ -1231,11 +1275,11 @@ is then proven, and no nonurgent child is derived.
 | E-31 | ST-1, RD-2, FC-3, OB-6 | Stop and reduction anchors never move | OD-8 | TEST | NONE |
 | E-32 | OB-2; WC-15, WC-33 | A missed deadline is permanent | OD-8 | TEST | NONE |
 | E-33 | CO-1, CO-3, CO-4; WC-04, WC-30 | Causal precedence at one instant | OD-7 | TEST | NONE |
-| E-34 (A1) | EX-10, PI-2; WC-10, WC-24, WC-36 to WC-43 | Further splitting duties stay enforced: the strict 1/100 gate on the parent quantity and frozen ADV of each reference, fixed for the reference and never avoided | OD-5 | TEST | NONE |
+| E-34 (A1) | EX-6, EX-10, PI-2; WC-10, WC-24, WC-36 to WC-43, WC-48 to WC-54 | Further splitting duties stay enforced: the strict 1/100 gate on the parent quantity and frozen ADV of each reference, fixed for the reference and never avoided, on nonurgent derivation and integrity-class admission alike | OD-3, OD-5 | TEST | NONE |
 | E-35 | VV-3, VV-4; WC-27 | The independent verifier rejects altered evidence | OD-7 | TEST | NONE |
 | E-36 | VV-5 | Deterministic replay and stable prefixes over several days | OD-7, OD-8 | TEST | NONE |
 | E-37 | VV-2 | Accepted bytes unchanged | Any change to them is refused | TEST | BASE |
-| E-38 (A1) | VV-6; WC-36 to WC-47 | Complete supported synthetic paths, positive and negative | Only under an authorized construction; OD-8; positive only where every gate passes, OD-5 | TEST | NONE |
+| E-38 (A1) | VV-6; WC-36 to WC-55 | Complete supported synthetic paths, positive and negative | Only under an authorized construction; OD-8; positive only where every gate passes, OD-5 | TEST | NONE |
 | E-39 | EX-2, EX-15, EX-17 | No invented venue capability or acknowledgment | OD-6 | TEST | N/A |
 | E-40 | NA-2, NA-3, NA-6 | No production admission, authority or readiness | OD-2, OD-11, OD-12 | TEST | N/A |
 
@@ -1249,19 +1293,19 @@ also show. `UNCHANGED` is untouched by A1.
 |---|---|---|---|
 | E-10 | AMENDED_MB1 | Every request of a class that the strict bound reaches stays strictly inside it, and equality fails. The request of a proven integrity-class attempt is the whole Rem(t) and is not refused or cut by the bound | WC-44 against WC-45 and WC-20 |
 | E-11 | AMENDED_MB1 | CTR evidence wherever the CTR reading applies, never as a substitute for depth. A missing or failing reading never refuses a proven integrity-class request | WC-44 against WC-45 |
-| E-34 | AMENDED_MB2 | The splitting gate of EX-10: the parent quantity and frozen ADV of each reference, strict at ADV / 100, decided once per reference, never re-tested or avoided; an unproven operand, or an applicable gate with no compliant construction, derives no nonurgent child from the reference's start | WC-10, WC-24, WC-36 to WC-43 |
-| R-12 | CLARIFIED | The gate makes no budget. With two references each gate holds from its own start against the one F(t) | WC-41, WC-42 |
+| E-34 | AMENDED_MB2 | The splitting gate of EX-10: the parent quantity and frozen ADV of each reference, strict at ADV / 100, decided once per reference, never re-tested or avoided; an unproven operand, or an applicable gate with no compliant construction, derives no nonurgent child and admits no attempt of a proven integrity-class obligation to the fill model from the reference's start, while that obligation's demand stays the whole Rem(t) and it stays open | WC-10, WC-24, WC-36 to WC-43, WC-48 to WC-54 |
+| R-12 | CLARIFIED | The gate makes no budget. With two references each gate holds from its own start against the one F(t), for the integrity class as for nonurgent children | WC-41, WC-42, WC-52 |
 | R-13 | CLARIFIED | Fills made before a full-closure gate blocked keep counting | WC-41 |
 | R-14 | CLARIFIED | The 1/20 test as before, and beside it the 1/100 test on the same operands. A P-B answer for a parent above ADV / 100 is conditional arithmetic | WC-10, WC-36 to WC-40 |
-| R-15 | CLARIFIED | A missing ADV or unit also leaves the gate unproven, which refuses the child | WC-43 |
-| R-22 | CLARIFIED | The proven integrity class keeps IR-5 and, under IR-2 proof, the EX-9 request rule, and nothing more | WC-17, WC-44 |
+| R-15 | CLARIFIED | A missing ADV or unit also leaves the gate unproven, which refuses the nonurgent child and the admission of an integrity-class attempt | WC-43, WC-53 |
+| R-22 | CLARIFIED | The proven integrity class keeps IR-5 and, under IR-2 proof, the EX-9 request rule, and nothing more: the splitting gate of EX-10 binds its execution admission | WC-17, WC-44, WC-48 to WC-52, WC-54 |
 | R-31 | CLARIFIED | A positive synthetic path needs every gate to pass: parent quantities at or below their frozen ADV / 100, or a compliant splitting construction | VV-6 |
-| E-01 | CLARIFIED | The proven integrity class exits as the amended EX-6 and EX-9 say | WC-44 |
-| E-12 | CLARIFIED | The fill model's depth cap binds every class's fill, the integrity class's included | WC-44 |
+| E-01 | CLARIFIED | The proven integrity class exits as the amended EX-6, EX-9 and EX-10 say | WC-44, WC-48, WC-49 |
+| E-12 | CLARIFIED | The fill model's depth cap binds every class's fill, the integrity class's included, and never answers the splitting gate | WC-44, WC-48 |
 | E-15 | CLARIFIED | After an integrity-class partial fill the obligation stays open, and the next admitted attempt asks for the whole new Rem(t) | WC-44 |
-| E-24 | CLARIFIED | The EX-9 request rule, like IR-5, needs IR-2 proof and relaxes no book requirement | WC-23, WC-46 |
-| E-25 | CLARIFIED | Exact applicability includes the 1/100 gate | WC-37, WC-38 |
-| E-38 | CLARIFIED | The supported paths include WC-36 to WC-47; a path is positive only where every gate passes | VV-6 |
+| E-24 | CLARIFIED | The EX-9 request rule, like IR-5, needs IR-2 proof and relaxes no book requirement | WC-23, WC-46, WC-55 |
+| E-25 | CLARIFIED | Exact applicability includes the 1/100 gate | WC-37, WC-38, WC-51 |
+| E-38 | CLARIFIED | The supported paths include WC-36 to WC-55; a path is positive only where every gate passes | VV-6 |
 
 `UNCHANGED`, 88 requirements:
 
@@ -1321,13 +1365,16 @@ Base of this change: `main` f11c5ebb160fe9705cadcf3bb86a628213f9aa44 (tree efd6c
 
 ### 15.4 Amendment A1: authorship, base and checks
 
-- **Author.** The text of A1 and of phase map section 26 was written by one Claude Code writer session running
-  `claude-opus-5-5`, with no subagent. That model is the only material author of A1's text. The human decided the
-  methods (section 1.1).
-- **Sources.** The session worked from the decision of section 1.1, the controller's statement of what it requires and
-  accepted text at the base. These are requirement evidence; none of their prose was copied as doctrine. No earlier
-  candidate text of A1 exists: the one earlier dispatch stopped before writing anything. No auditor report, advisory
-  output or rejected candidate was used.
+- **Author.** The text of A1 and of phase map section 26 was written by Claude Code writer sessions running
+  `claude-opus-5-5`, with no subagent: the construction session, and one repair session after the first independent
+  audit. That model is the only material author of A1's text. The human decided the methods (section 1.1).
+- **Sources.** Both sessions worked from the decision of section 1.1, the controller's statement of what it requires and
+  accepted text at the base. These are requirement evidence; none of their prose was copied as doctrine. No other
+  candidate text of A1 exists: one earlier dispatch of the construction, and one of the repair, stopped before writing
+  anything. The repair took the audit's one finding as a requirement, together with the controller's reading that the
+  decision grants no exemption from splitting, and wrote its own correction: the splitting gate of EX-10 binds the
+  execution admission of a proven integrity-class attempt, never its request, with the effects listed in section 0.4.
+  No other auditor report, advisory output or rejected candidate was used.
 - **Self-review.** The author's own checks are not an independent audit.
 
 Base of A1: `main` ca8be9d5d31086cbbdd18d96468426556cbb725a (tree 6326345cadd809f227618b69ae90a6a87a829e02).
@@ -1350,9 +1397,10 @@ numbers into them read the same at both bases.
 |---|---|---|
 | V-A1-01 | Decision text | The digest of section 1.1 recomputes from its one line |
 | V-A1-02 | Dispositions | Section 14.4 places each of the 103 requirements exactly once |
-| V-A1-03 | Thresholds | The values of EX-10, 13.7 and WC-36 to WC-47 recompute by exact rational arithmetic, equality included |
+| V-A1-03 | Thresholds | The values of EX-10, 13.7 and WC-36 to WC-55 recompute by exact rational arithmetic, equality included |
 | V-A1-04 | Decision scenarios | Integrity and other classes, positive, equality and adjacent negative cases give the results of 13.7 |
 | V-A1-05 | No competing reading | No superseded sentence of section 0.4 is still stated as binding elsewhere in this document |
+| V-A1-10 | Splitting reach | No passage of this document or of phase map section 26 exempts any class from the EX-10 gate or lets an integrity-class attempt reach the fill model while a gate of its schedule applies without a compliant construction or is unproven |
 | V-A1-06 | Citations | Every line that section 11.1 cites exists at the base and says what is cited |
 | V-A1-07 | Changed paths and phase map | This document and the phase map only; the base bytes of the phase map are an exact prefix of the new file |
 | V-A1-08 | Format | `git diff --check` is clean, tables keep their columns and relative links resolve |

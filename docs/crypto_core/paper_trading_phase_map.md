@@ -844,13 +844,17 @@ adopts the human decision `S1_UNIFIED_PROTECTIVE_MB1_MB2_METHODOLOGY_DECISION_V1
 record:
 
 - MB-1: a proven `KS4_FLATTEN` or `SS4_FLATTEN` attempt asks for the whole remaining position. Neither the strict
-  request bound of 2% of depth within 5 bps nor its CTR reading cuts that request. The authenticated book, the spread
-  limit and the fill model's depth cap still bound what fills, and a partial fill leaves the obligation open. STOP,
-  MAX_HOLD, KS-2, SS-2, KS-3 and SS-3 keep every limit they had.
+  request bound of 2% of depth within 5 bps nor its CTR reading cuts that request. Whether it is admitted to the fill
+  model at all still depends on every other gate, the splitting gate of MB-2 included. The authenticated book, the
+  spread limit and the fill model's depth cap still bound what fills, and a partial fill leaves the obligation open.
+  STOP, MAX_HOLD, KS-2, SS-2, KS-3 and SS-3 keep every limit they had.
 - MB-2: the INTRADAY splitting test of PRDV4 §1.27 compares the immutable parent quantity of each reference, Q0 or
   Q_full, with that reference's frozen HD-04 ADV, strictly above ADV / 100 and once per reference. P-B applies only
-  above ADV / 20, so every P-B case also meets the splitting gate. While no compliant splitting construction exists, no
-  nonurgent child is derived for such a parent, and the P-B figures, HD-04 HP-16 among them, are conditional arithmetic.
+  above ADV / 20, so every P-B case also meets the splitting gate. While no compliant splitting construction exists, or
+  while the test is unproven, no nonurgent child is derived for such a parent and no proven `KS4_FLATTEN` or
+  `SS4_FLATTEN` attempt is admitted to the fill model: its whole remaining position stays demanded and the obligation
+  open. IR-5 exempts that class from pacing, participation and the impact pause, not from splitting. The P-B figures,
+  HD-04 HP-16 among them, are conditional arithmetic.
 
 The record's section 0.4 governs when A1 takes effect. Nothing is built: the accepted engine, stop policy and ledger are
 unchanged. Section 25 stays true of its date; A1 restates its open item on INTRADAY splitting, which stays open. HC-05d,
