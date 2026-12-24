@@ -47,7 +47,9 @@ Each role is routable only in the assignment state that section 24.7 `ROLE_ASSIG
 - **Claude Opus 5.5** (`claude-opus-5-5`) — `PRIMARY_WRITER`: deep semantic implementation and repair, including the
   `ROOT_CAUSE_ESCAPE` implementation, with the repo-native navigation, dependency tracing, engineering, test and
   validation work of that same task. Never an independent or protected auditor, controller, governance or merge
-  authority.
+  authority. It is the incumbent: its named successor Claude Opus 5.6 (`claude-opus-5-6`) runs only a bounded
+  qualification until section 24.14 `PRIMARY_WRITER_SUCCESSOR_ACTIVATION` is `EFFECTIVE`, and then takes this role,
+  Opus 5.5 becoming historical and never a fallback.
 - **GPT-6.2 Astra** (`gpt-6.2-astra`, Codex host) — `SECONDARY_WRITER`: one whole implementation or repair stage, only
   when the controller routes it under section 24.3 `SECONDARY_ROUTE_SELECTION` (a recorded route reason plus an
   applicable human grant) and every activation gate holds. It changes executor only at a stage boundary, takes the
@@ -62,7 +64,9 @@ Each role is routable only in the assignment state that section 24.7 `ROLE_ASSIG
   auditor of work by its own model id.
 - **Claude Sonnet 5.5** (`claude-sonnet-5-5`) — `SECONDARY_AUDITOR` candidate: DORMANT per scope until section 24.14
   `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes `ORDINARY` or `PROTECTED` effective; then an audit-only `PATH_A`
-  auditor within that scope, routed under `SECONDARY_ROUTE_SELECTION`. Never a writer.
+  auditor within that scope, routed under `SECONDARY_ROUTE_SELECTION`. Never a writer. Its named successor Claude
+  Sonnet 5.6 (`claude-sonnet-5-6`) qualifies and activates each scope separately on its own evidence; in a scope only
+  the id `EFFECTIVE` there is routable, and Sonnet 5.5 is historical in a scope once its successor is effective there.
 - **ChatGPT Work** — substantial multi-step execution when a cloud browser/computer, many files, apps or
   evidence collection materially help. Never governance authority.
 - **Dot** — `PERSISTENT_INTELLIGENCE`: optional advisory context, evidence preparation, routine research and bounded

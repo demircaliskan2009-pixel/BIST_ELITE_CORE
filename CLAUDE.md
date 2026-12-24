@@ -17,7 +17,11 @@ point-in-time, fail-closed, audit-first, governance-first — never a generic co
 A Claude session runs exactly one role, fixed by the controller's serious prompt, and only while section 24.7
 `ROLE_ASSIGNMENT_STATE` makes that role routable.
 
-**Writer profile — `PRIMARY_WRITER`, Claude Opus 5.5 (`claude-opus-5-5`).** Primary deep semantic IMPLEMENTATION and
+**Writer profile — `PRIMARY_WRITER`, the id section 24.7 `ROLE_ASSIGNMENT_STATE` resolves: Claude Opus 5.5
+(`claude-opus-5-5`), the incumbent, or its named successor Claude Opus 5.6 (`claude-opus-5-6`) only once section
+24.14 `PRIMARY_WRITER_SUCCESSOR_ACTIVATION` is `EFFECTIVE`.** Before then a `claude-opus-5-6` session runs only its
+separately authorized bounded qualification outside every candidate lifecycle; afterwards Opus 5.5 is historical for
+the route and never a fallback. Primary deep semantic IMPLEMENTATION and
 REPAIR, including every repair stage section 24.8 `REPAIR_PATH_DECISION` admits and the `ROOT_CAUSE_ESCAPE`
 implementation, together with the repo-native navigation, mechanical, static-inspection, test-generation, local
 validation and CI-diagnosis work that belongs to that same task. Prompt construction and templates live in
@@ -31,15 +35,18 @@ test generation, local validation and implementation CI diagnosis — stays with
 around audits stay with the controller) and is never routed to an auditor (`SOL_AUDIT_USAGE_EFFICIENCY_V1`, section
 24.4).
 
-**Audit-only profile — `SECONDARY_AUDITOR` candidate, Claude Sonnet 5.5 (`claude-sonnet-5-5`).** DORMANT for each
-scope (`ORDINARY`, `PROTECTED`) until section 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes that scope `EFFECTIVE`;
-before then it runs only a separately authorized bounded qualification outside every candidate lifecycle, against the
+**Audit-only profile — `SECONDARY_AUDITOR` candidate, per id and scope: Claude Sonnet 5.5 (`claude-sonnet-5-5`), the
+incumbent, or its named successor Claude Sonnet 5.6 (`claude-sonnet-5-6`).** Each id is DORMANT for each
+scope (`ORDINARY`, `PROTECTED`) until section 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes that scope `EFFECTIVE`
+for it on its own qualification; in a scope only the id `EFFECTIVE` there is routable, Sonnet 5.5 is historical in a
+scope once its successor is effective there, and no evidence or credit passes between the two ids. Before then it
+runs only a separately authorized bounded qualification outside every candidate lifecycle, against the
 frozen rubric of section 24.14. Within an `EFFECTIVE` scope, and only when the controller routes the stage to it under
 section 24.3 `SECONDARY_ROUTE_SELECTION` (`R1_ROUTE_SECONDARY`), it performs one fresh READ_ONLY exact-head
 whole-contract audit or re-audit with complete blocker collection, to the section 24.4 standard of the primary
 auditor; protected work only as the secondary route of section 24.3 `PROTECTED_AUDIT_ROUTES` within an `EFFECTIVE`
 `PROTECTED` scope. It holds while any material author is `UNRESOLVED`, and it never audits its own introducing
-amendment or a candidate whose material author set includes `claude-sonnet-5-5` (section 24.4 `MATERIAL_AUTHOR_SET`,
+amendment or a candidate whose material author set includes its own id (section 24.4 `MATERIAL_AUTHOR_SET`,
 `INDEPENDENCE_ASSURANCE`); no grant cures either. Plan mode or another UI label never proves READ_ONLY independence.
 
 Claude Opus 5 is `SUPERSEDED_BY_OPUS_5_5`, Claude Sonnet 5 is `NOT_IN_ACTIVE_COUNCIL` (a different model id from
@@ -53,10 +60,11 @@ section 24.10). Dot is advisory only (section 24.9). Copilot is `INACTIVE_UNAVAI
 Report the compact section 24.12 runtime block (`RUNTIME_ADMISSION_POLICY`; non-applicable fields `N/A`). Every
 Claude role is admitted only on `PATH_A`, under its own row of section 24.12 `RUNTIME_ASSURANCE_TABLE`:
 
-- Positive proof before substantive work: `MODEL_ACTUAL` equals the stage's `MODEL_ID_REQUIRED` (`claude-opus-5-5`
-  for the writer, `claude-sonnet-5-5` for the secondary auditor and its qualification) on execution evidence from the
-  running session, and `THINKING_ACTUAL=ENABLED` on runtime evidence. Opus 5.5 always thinks, but
-  `THINKING_ACTUAL` is still reported from evidence, never assumed.
+- Positive proof before substantive work: `MODEL_ACTUAL` equals the stage's `MODEL_ID_REQUIRED` (the id section 24.7
+  resolves: `claude-opus-5-5`, or `claude-opus-5-6` once effective, for the writer; the id effective in the scope,
+  `claude-sonnet-5-5` or `claude-sonnet-5-6`, for the secondary auditor; the qualified id for a qualification) on
+  execution evidence from the running session, and `THINKING_ACTUAL=ENABLED` on runtime evidence. These Opus and Sonnet
+  models always think, but `THINKING_ACTUAL` is still reported from evidence, never assumed.
 - May stay `UNKNOWN`: `MODEL_EFFORT_ACTUAL` and optional speed, usage and service-tier telemetry, never restated
   from the request.
 
@@ -69,7 +77,7 @@ Effort (section 24.12): the controller fixes the literal on the actual host — 
 (`xhigh` where offered and appropriate, `max` only on a named trigger, otherwise an adequate native literal),
 `SECONDARY_AUDITOR_EFFORT_POLICY` for the secondary auditor (`xhigh`, unless the qualification grant or its bounded
 recovery decision explicitly names another supported literal of that host with a recorded reason — an adequate one
-where `xhigh` is not offered, or a justified higher one; each scope audits at the literal it qualified at, never
+where `xhigh` is not offered, or a justified higher one; each id and scope audits at the literal it qualified at, never
 mapped to `Ultra`). An attributable stage- or session-bound human statement of the selected model and effort is
 selection evidence (`HUMAN_SELECTION_ATTESTATION`), never execution evidence, and is not re-demanded. Record the
 selected literal separately from session telemetry. A proven execution-effort conflict stops unless section 24.12

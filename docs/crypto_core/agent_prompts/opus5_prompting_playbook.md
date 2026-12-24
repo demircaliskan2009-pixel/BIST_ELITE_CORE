@@ -1,4 +1,4 @@
-# Claude Opus 5.5 Prompting Playbook (crypto_core, v5 — `PRIMARY_WRITER` edition)
+# Claude Opus 5.5 / 5.6 Prompting Playbook (crypto_core, v5 — `PRIMARY_WRITER` edition)
 
 How to prompt the `PRIMARY_WRITER` under `MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by the
 amendments its header lists. The file name is kept for path stability. Authority:
@@ -7,13 +7,16 @@ shape 24.6, lifecycle and budget 24.8, runtime proof 24.12. This playbook carrie
 (§24.13 `CANONICAL_DECISION_OWNERSHIP`) and never overrides section 24; on any conflict, section 24 and the stricter
 safety rule win.
 
-**Claude Opus 5.5** (`claude-opus-5-5`) is the `PRIMARY_WRITER`: primary deep semantic IMPLEMENTATION and REPAIR,
-carrying the repo-native navigation, mechanical, static-inspection, test-generation, local validation and
-CI-diagnosis work of that same task. Claude Opus 5 is `SUPERSEDED_BY_OPUS_5_5`, Claude Sonnet 5 is
+The `PRIMARY_WRITER` is the id §24.7 `ROLE_ASSIGNMENT_STATE` resolves: **Claude Opus 5.5** (`claude-opus-5-5`), the
+incumbent, or its named successor **Claude Opus 5.6** (`claude-opus-5-6`) once §24.14
+`PRIMARY_WRITER_SUCCESSOR_ACTIVATION` is `EFFECTIVE` — before then a `claude-opus-5-6` session runs only its bounded
+qualification, and afterwards Opus 5.5 is historical for the route and never a fallback. Its role is primary deep
+semantic IMPLEMENTATION and REPAIR, carrying the repo-native navigation, mechanical, static-inspection, test-generation,
+local validation and CI-diagnosis work of that same task. Claude Opus 5 is `SUPERSEDED_BY_OPUS_5_5`, Claude Sonnet 5 is
 `NOT_IN_ACTIVE_COUNCIL`, Claude Opus 4.8 is `SUPERSEDED_BY_OPUS_5`, and Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`;
 none is a lane, fallback or dependency. Nothing here proves repository state, grants merge authority, or satisfies an
-independent or protected audit — and this role never becomes the controller, a governance authority, or an
-independent or protected auditor.
+independent or protected audit — and this role never becomes the controller, a governance authority, or an independent
+or protected auditor.
 
 ---
 
@@ -21,18 +24,21 @@ independent or protected auditor.
 
 - **Runtime proof before mutation (§24.12 `RUNTIME_ASSURANCE_TABLE`, writer row, `PATH_A` only).** Report the compact
   §24.12 runtime block from session evidence (runtime metadata, `/model`, `/status`, or an equivalent diagnostic). A
-  selector, settings file, default, cache, request text or the bare alias `opus` is not execution proof. Positive
-  proof: `MODEL_ACTUAL=claude-opus-5-5` and `THINKING_ACTUAL=ENABLED`. May stay `UNKNOWN`: `MODEL_EFFORT_ACTUAL` and
+  selector, settings file, default, cache, request text or the bare alias `opus` (which can resolve to either id) is
+  not execution proof. Positive proof: `MODEL_ACTUAL` equal to the prompt's `MODEL_ID_REQUIRED` — the resolved
+  `PRIMARY_WRITER` id, named with its state and record origin — and `THINKING_ACTUAL=ENABLED`. May stay `UNKNOWN`:
+  `MODEL_EFFORT_ACTUAL` and
   optional speed, usage and service-tier telemetry, never restated from the request.
-- **Host selection (§24.12 `CLAUDE_EFFORT_POLICY`).** In Claude Code, inspect the Opus 5.5 model picker or `/effort`.
+- **Host selection (§24.12 `CLAUDE_EFFORT_POLICY`).** In Claude Code, inspect the model picker for the resolved id
+  (Claude Code supports Opus 5.6 from v2.1.354) or `/effort`.
   Organization limits can cap the choices. Record the selected literal and execution evidence separately. The
   controller fixes `xhigh` where offered and appropriate for complex work, or an adequate offered native literal under
   `HOST_SENSITIVE_EFFORT_POLICY`, without claiming that two spellings are equivalent, and names the technical trigger
   for `max`. An attributable stage- or session-bound human statement of the selected model and effort is selection
   evidence (`HUMAN_SELECTION_ATTESTATION`), never execution evidence.
   [Claude Code model configuration](https://code.claude.com/docs/en/model-config#adjust-effort-level)
-- **Thinking.** Thinking is always enabled on Opus 5.5, and `THINKING_ACTUAL` is still reported from runtime
-  evidence rather than assumed. Control cost through scope and context, never by suppressing reasoning.
+- **Thinking.** Thinking is always enabled on Opus 5.5 and Opus 5.6, and `THINKING_ACTUAL` is still reported from
+  runtime evidence rather than assumed. Control cost through scope and context, never by suppressing reasoning.
 - **Stops.** Every runtime fact outside the writer row — a wrong or `UNKNOWN` model, `UNKNOWN` or disabled
   thinking, a known prohibited fallback — is `STOP_WITH_PROOF` before mutation. A proven execution-effort conflict
   also stops unless §24.12 `EFFORT_MISMATCH_WAIVER` applies: an explicit attributable one-task human waiver granted
@@ -44,9 +50,9 @@ independent or protected auditor.
 
 ---
 
-## 2. How to prompt Opus 5.5 for maximum value
+## 2. How to prompt the Opus writer for maximum value
 
-A strong Opus 5.5 prompt gives the complete semantic boundary up front and lets the model finish the loop. It
+A strong Opus writer prompt gives the complete semantic boundary up front and lets the model finish the loop. It
 follows the section 24.6 serious prompt shape:
 
 1. **TASK_INTENT** — `IMPLEMENTATION`, `REPAIR` or `ADMINISTRATIVE_PUBLICATION_RECOVERY`, with the §24.5
@@ -128,7 +134,10 @@ STATE_PIN: <FIRST_START: main @ <sha>; clean isolated checkout; <n> open PRs; br
   consumed executions, scope) | SAME_EXECUTION_RESUMES: the execution's own preserved state and its own operations'
   dispositions, re-proven visibly before its next dependent action; any remaining class, publication included>;
   §24.5 approval source if applicable
-MODEL_RUNTIME_PROOF: MODEL_REQUESTED Claude Opus 5.5 | MODEL_ID_REQUIRED claude-opus-5-5 |
+MODEL_RUNTIME_PROOF: MODEL_REQUESTED <Claude Opus 5.5 | Claude Opus 5.6> | MODEL_ID_REQUIRED <the PRIMARY_WRITER
+  id §24.7 ROLE_ASSIGNMENT_STATE resolves at dispatch: claude-opus-5-5, or claude-opus-5-6 once §24.14
+  PRIMARY_WRITER_SUCCESSOR_ACTIVATION is EFFECTIVE> | WRITER_ROUTE_STATE <state and record origin; N/A before
+  CLAUDE_56_ADOPTION> |
   MODEL_EFFORT_REQUESTED <literal host label> | MODEL_FALLBACK PROHIBITED | THINKING ENABLED | PATH_A, writer row |
   ROUTE_ADMISSION <§24.7 COMMON_AUDITOR_ROUTE_ADMISSION result: state, origin, resolved auditor; N/A before adoption> |
   report the compact §24.12 runtime block before mutation

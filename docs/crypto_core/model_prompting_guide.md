@@ -9,13 +9,16 @@ Research protocol: `docs/crypto_core/deep_research_protocol.md`. On any conflict
 rule win. Nothing in this guide proves repository state or authorizes a merge.
 
 Active council (section 24.3; each role routable only as §24.7 `ROLE_ASSIGNMENT_STATE` resolves it): the ChatGPT
-controller (read-only first, `CONTROLLER_READONLY_FIRST_POLICY`); Claude Opus 5.5 (`claude-opus-5-5`) as
-`PRIMARY_WRITER`; GPT-6.2 Astra (`gpt-6.2-astra`) as `SECONDARY_WRITER`, routed only under §24.3
-`SECONDARY_ROUTE_SELECTION`; the `ACTIVE_SOL_AUDITOR` as `PRIMARY_AUDITOR` (resolved under §24.7
+controller (read-only first, `CONTROLLER_READONLY_FIRST_POLICY`); the `PRIMARY_WRITER` that §24.7 resolves — Claude
+Opus 5.5 (`claude-opus-5-5`), or its named successor Claude Opus 5.6 (`claude-opus-5-6`) once §24.14
+`PRIMARY_WRITER_SUCCESSOR_ACTIVATION` is `EFFECTIVE`; GPT-6.2 Astra (`gpt-6.2-astra`) as `SECONDARY_WRITER`, routed
+only under §24.3 `SECONDARY_ROUTE_SELECTION`; the `ACTIVE_SOL_AUDITOR` as `PRIMARY_AUDITOR` (resolved under §24.7
 `SOL_ROUTE_STATE_RESOLUTION`: GPT-6.1 Sol, `gpt-6.1-sol`, for a verified pre-activation state; GPT-6.2 Sol,
 `gpt-6.2-sol`, for a verified post-activation state after the named activation of section 24.14; no route if
-unknown); Claude Sonnet 5.5 (`claude-sonnet-5-5`) as `SECONDARY_AUDITOR` candidate, DORMANT per scope until §24.14
-`SECONDARY_AUDITOR_SCOPE_ACTIVATION`; ChatGPT Work; Dot (`PERSISTENT_INTELLIGENCE`, advisory); Deep Research.
+unknown); Claude Sonnet 5.5 (`claude-sonnet-5-5`) and its named successor Claude Sonnet 5.6 (`claude-sonnet-5-6`) as
+`SECONDARY_AUDITOR` candidates, each DORMANT per scope until §24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes that
+scope effective for it (only the id effective in a scope is routable there); ChatGPT Work; Dot
+(`PERSISTENT_INTELLIGENCE`, advisory); Deep Research.
 GPT-6.1 Terra (`gpt-6.1-terra`) is `EVALUATION_ONLY`. Not routable, and never an automatic fallback: GPT-6 Astra
 (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`); Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`); Claude
 Sonnet 5 (a different model id from `claude-sonnet-5-5`), Codex GPT-5.6 Terra and Codex GPT-5.6 Luna
@@ -143,16 +146,18 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   one repair. When only publication of an ended writer's validated commit remains, route
   `ADMINISTRATIVE_PUBLICATION_RECOVERY` (`P0` push and the missing draft, `P1` draft, `P2` no mutation, `PX` stop) with
   its authority and no construction scope, never a new substantive execution.
-- **Activations:** follow §24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION` and, separately per scope,
-  `SECONDARY_AUDITOR_SCOPE_ACTIVATION` exactly; decide only when every pre-decision input holds — the current resolved
-  route state, applicable activation authority, qualification adjudicated against the frozen rubric, a proven
-  `QUIESCENT_ACTIVATION_BOUNDARY` (no open candidate PR, no `ACTIVE` or `RESUMABLE` candidate execution on your record
-  and every candidate operation settled, ended executions' included), available publication sources and no material
-  contradiction — and re-check that authority at publication and at the fresh verification (expiry, revocation or
-  contradiction first returns the scope to `QUALIFIED` or `REVOKED`); publish the record in the accepted handoff chain
-  and change only that state's line of the Project Instructions; dispatch no stage to the activated route until a
-  fresh context has verified it; carry `SOL_ROUTE_STATE` and the other role assignment states in every accepted
-  handoff; report an upgrade incomplete when qualification fails or stops.
+- **Activations:** follow §24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION`, `PRIMARY_WRITER_SUCCESSOR_ACTIVATION` and, separately
+  per id and scope, `SECONDARY_AUDITOR_SCOPE_ACTIVATION` exactly, each on its own qualification with no credit from an
+  incumbent and, within a scope, at most one id `EFFECTIVE`; decide only when every pre-decision input holds — the
+  current resolved route state, applicable activation authority, qualification adjudicated against the frozen rubric, a
+  proven `QUIESCENT_ACTIVATION_BOUNDARY` (no open candidate PR, no `ACTIVE` or `RESUMABLE` candidate execution on your
+  record and every candidate operation settled, ended executions' included), available publication sources and no
+  material contradiction — and re-check that authority at publication and at the fresh verification (expiry, revocation
+  or contradiction first returns the scope to `QUALIFIED` or `REVOKED`); publish the record in the accepted handoff
+  chain and change only that state's line of the Project Instructions; dispatch no stage to the activated route until a
+  fresh context has verified it; carry `SOL_ROUTE_STATE` and the other role assignment states in every accepted handoff,
+  from §24.14 `CLAUDE_56_ADOPTION` the writer successor state and each scope's state per id included; report an upgrade
+  incomplete when qualification fails or stops.
 - **Adoption and setup closure (§24.14):** drive `ADOPTION_SEQUENCE` step by step, with the complete closeout evidence
   of its step 3 and the route-origin and authority sources of its step 6 — synchronization is an input to adoption,
   never its consequence; check the Project Instructions computationally against `PROJECT_INSTRUCTIONS_PUBLICATION` for
@@ -190,14 +195,16 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
 - **Rules:** controller-orchestrated, read-only, advisory, primary sources first with dates;
   REPO_EVIDENCE / EXTERNAL_EVIDENCE / INFERENCE / UNKNOWN kept separate; never a gate waiver.
 
-### 2.4 Claude Opus 5.5 — `PRIMARY_WRITER`
+### 2.4 Claude Opus 5.5, or Claude Opus 5.6 once effective — `PRIMARY_WRITER`
 
 - **Best tasks:** complex semantic implementation, fail-closed artifact design, cross-module integration,
   forensic debugging with long validation loops, the `ROOT_CAUSE_ESCAPE` implementation and every repair stage §24.8
   `REPAIR_PATH_DECISION` admits, together with the repo-native navigation, mechanical, static-inspection,
   test-generation, local validation and CI-diagnosis work of that same task.
 - **Prompt:** name the entry case and remaining work, the contract, affected entry points, invariants and negative
-  cases. Give the §24.5 `VALIDATION_LADDER_DECISION` case and publication authority. Fix an offered Opus 5.5 literal
+  cases. Give the §24.5 `VALIDATION_LADDER_DECISION` case and publication authority. Set `MODEL_ID_REQUIRED` to the
+  `PRIMARY_WRITER` id §24.7 resolves at dispatch and name its state and record origin; never reuse a prompt compiled
+  before the §24.14 `PRIMARY_WRITER_SUCCESSOR_ACTIVATION` step-8 record. Fix an offered literal for that id
   under §24.12 `CLAUDE_EFFORT_POLICY` (`xhigh` where offered and appropriate, otherwise an adequate native literal, no
   equivalence claim). Use the Opus playbook templates.
 
@@ -240,14 +247,15 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   evidence instead of rerunning the full suite for duplication, runs each re-audit delta-aware but whole-contract, and
   returns the `COMPACT_AUDIT_HANDOFF` with speed and usage telemetry when the host exposes them (`UNKNOWN` otherwise).
 
-### 2.7 Claude Sonnet 5.5 — `SECONDARY_AUDITOR` candidate (audit-only)
+### 2.7 Claude Sonnet 5.5 or 5.6 — `SECONDARY_AUDITOR` candidate per id and scope (audit-only)
 
 - **Before a scope is `EFFECTIVE`:** only a separately authorized bounded qualification of that scope (§24.14
   `SECONDARY_AUDITOR_SCOPE_ACTIVATION` step 3; see the table below).
 - **Audit prompt, within an `EFFECTIVE` scope:** the same twelve fields as a Sol audit, with `TASK_INTENT` `AUDIT` or
-  `REAUDIT`, the route case, reason and grant, `MODEL_ID_REQUIRED=claude-sonnet-5-5`, `PATH_A` only, the literal of
-  §24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` (never `Ultra`), `ALLOWED_FILES: READ_ONLY`, the material author set and
-  the preflight packet with the route's `PROTECTED_AUDIT_ROUTES` case and typed results; protected work only as the
+  `REAUDIT`, the route case, reason and grant, `MODEL_ID_REQUIRED` set to the one id `EFFECTIVE` in the stage's scope
+  (`claude-sonnet-5-5` or `claude-sonnet-5-6`), `PATH_A` only, the literal at which that id qualified in that scope
+  under §24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` (never `Ultra`), `ALLOWED_FILES: READ_ONLY`, the material author set
+  and the preflight packet with the route's `PROTECTED_AUDIT_ROUTES` case and typed results; protected work only as the
   secondary route of §24.3 `PROTECTED_AUDIT_ROUTES` within an `EFFECTIVE` `PROTECTED` scope. The session passes §24.4
   `AUDIT_SESSION_ADMISSION` before substance. Request the complete material
   P1/P2 set and the `COMPACT_AUDIT_HANDOFF` with the admission result and independence row.
@@ -269,7 +277,8 @@ runtime/thinking evidence reported separately. A prospective profile cannot auth
 | Model and question | What to put in the prompt |
 |---|---|
 | GPT-6.2 Sol (`gpt-6.2-sol`), successor auditor qualification (§24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION`, step 5) | Frozen read-only representative examples with independently established material defects, negative controls and clean paths; at least one whole-contract review. Withhold the source-grounded reference inventory. Literal `Ultra`, `STANDARD` speed, runtime admission under §24.12. Request one fresh-context whole-contract verdict per example with evidence for every blocker. Score misses and false findings, exclude every implementing/repairing ID, examine shared-family misses, and use comparable usage only where available. No executor profile exists for any Sol id. |
-| Claude Sonnet 5.5 (`claude-sonnet-5-5`), secondary-auditor qualification per scope (§24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION`, step 3) | Frozen read-only representative cases for the one scope (protected cases for `PROTECTED`) under the §24.14 frozen rubric: reference findings, seeded defects, controls, severity and acceptance criteria frozen before execution and withheld; every mandatory dimension covered (whole-contract review, known material P1/P2, negative controls, false-positive discrimination, mathematics, `Decimal`/`Fraction`, fees and funding, temporal order, point-in-time availability, prefix invariance, replay, digests, canonical serialization, provenance, duplicates, fail-closed transitions, state and authority boundaries, engine-verifier equivalence, governance and ownership, supported-path materiality, complete blocker collection); never a digest-only or governance-only set. `PATH_A` at the §24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` literal (`xhigh`, unless the grant or its bounded recovery decision names another supported literal of that host with a recorded reason — an adequate one where `xhigh` is not offered, or a justified higher one); no literal relaxes the rubric or a mandatory dimension; a fresh audit-only session; plan mode or a UI label never proves READ_ONLY independence. Never coach with expected answers; return findings for independent adjudication of every predetermined defect. |
+| Claude Opus 5.6 (`claude-opus-5-6`), writer-successor qualification (§24.14 `PRIMARY_WRITER_SUCCESSOR_ACTIVATION`, step 3) | The frozen writer rubric of §24.14: representative whole-stage cases — at least one implementation and one consolidated repair of seeded material defects — in an isolated scratch checkout that is never pushed, published or merged, each with its semantic boundary, allowed files, §24.5 ladder, stop conditions and a withheld source-grounded reference outcome, covering fail-closed transitions, `Decimal`/`Fraction` exactness, digest and canonical-serialization boundaries, point-in-time ordering and a stop-with-proof gate. `MODEL_ID_REQUIRED=claude-opus-5-6`, `PATH_A` at the §24.12 `CLAUDE_EFFORT_POLICY` literal on the actual host; no credit from `claude-opus-5-5`. Require the complete `AGENT_OS_HANDOFF_V1`; return the result for independent adjudication, never by `claude-opus-5-6`; record comparable usage only where available. |
+| Claude Sonnet 5.5 (`claude-sonnet-5-5`) or its successor Claude Sonnet 5.6 (`claude-sonnet-5-6`), secondary-auditor qualification per id and scope (§24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION`, step 3) | `MODEL_ID_REQUIRED` is the id under qualification; no qualification, adjudication or literal of the other id is credited. Frozen read-only representative cases for the one scope (protected cases for `PROTECTED`) under the §24.14 frozen rubric: reference findings, seeded defects, controls, severity and acceptance criteria frozen before execution and withheld; every mandatory dimension covered (whole-contract review, known material P1/P2, negative controls, false-positive discrimination, mathematics, `Decimal`/`Fraction`, fees and funding, temporal order, point-in-time availability, prefix invariance, replay, digests, canonical serialization, provenance, duplicates, fail-closed transitions, state and authority boundaries, engine-verifier equivalence, governance and ownership, supported-path materiality, complete blocker collection); never a digest-only or governance-only set. `PATH_A` at the §24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` literal (`xhigh`, unless the grant or its bounded recovery decision names another supported literal of that host with a recorded reason — an adequate one where `xhigh` is not offered, or a justified higher one); no literal relaxes the rubric or a mandatory dimension; a fresh audit-only session; plan mode or a UI label never proves READ_ONLY independence. Never coach with expected answers; return findings for independent adjudication of every predetermined defect. |
 | GPT-6.1 Terra (`gpt-6.1-terra`), mechanical or visual evidence | Supply an exact image or UI state, permitted observations/actions, expected output and independently checkable reference. Require a stop on ambiguous or missing inputs. Keep ordinary GitHub verification with the controller. Exclude repository writing, governance and audit. |
 
 ### 2.9 Superseded lanes

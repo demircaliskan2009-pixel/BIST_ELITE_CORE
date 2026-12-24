@@ -19,8 +19,11 @@ authority. Token saving is subordinate to correctness; no gate may be skipped to
    handoff). Do NOT repeat broad GitHub discovery the controller already proved. After canonical adoption,
    `MODEL_RUNTIME_PROOF` carries the §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` result; a missing, held, superseded or
    contradicted basis returns to the controller before mutation.
-2. Runtime proof before mutation (§24.12 `RUNTIME_ASSURANCE_TABLE`, writer row, `PATH_A`): positive
-   `MODEL_ACTUAL=claude-opus-5-5` and `THINKING_ACTUAL=ENABLED` on execution evidence; `MODEL_EFFORT_ACTUAL` and
+2. Runtime proof before mutation (§24.12 `RUNTIME_ASSURANCE_TABLE`, writer row, `PATH_A`): positive `MODEL_ACTUAL`
+   equal to the prompt's `MODEL_ID_REQUIRED` — the `PRIMARY_WRITER` id §24.7 `ROLE_ASSIGNMENT_STATE` resolves,
+   `claude-opus-5-5` or, once §24.14 `PRIMARY_WRITER_SUCCESSOR_ACTIVATION` is `EFFECTIVE`, `claude-opus-5-6`, named
+   with its state and record origin in `MODEL_RUNTIME_PROOF` — and `THINKING_ACTUAL=ENABLED` on execution evidence; a
+   missing, superseded or contradicted writer basis returns to the controller; `MODEL_EFFORT_ACTUAL` and
    optional speed/usage telemetry may stay `UNKNOWN`; every other runtime fact → `STOP_WITH_PROOF`. Report the
    controller's literal effort selection (§24.12 `CLAUDE_EFFORT_POLICY`); a proven effort conflict stops unless
    §24.12 `EFFORT_MISMATCH_WAIVER` applies.
@@ -67,7 +70,9 @@ authority. Token saving is subordinate to correctness; no gate may be skipped to
 ## Boundaries
 
 - Council (§24.3; each role routable only as §24.7 `ROLE_ASSIGNMENT_STATE` resolves it): the ChatGPT controller
-  (`CONTROLLER_READONLY_FIRST_POLICY`); Claude Opus 5.5 (`claude-opus-5-5`) as `PRIMARY_WRITER`; GPT-6.2 Astra as
+  (`CONTROLLER_READONLY_FIRST_POLICY`); Claude Opus 5.5 (`claude-opus-5-5`) as `PRIMARY_WRITER`, or its named
+  successor Claude Opus 5.6 (`claude-opus-5-6`) once §24.14 `PRIMARY_WRITER_SUCCESSOR_ACTIVATION` is `EFFECTIVE` (before
+  that only its bounded qualification; Opus 5.5 then historical, never a fallback); GPT-6.2 Astra as
   `SECONDARY_WRITER`, routed only by the controller under §24.3 `SECONDARY_ROUTE_SELECTION`; the `ACTIVE_SOL_AUDITOR`
   (resolved by the controller under §24.7 `SOL_ROUTE_STATE_RESOLUTION`) as `PRIMARY_AUDITOR`; a `SECONDARY_AUDITOR`
   only within a §24.14-effective scope; protected audits only on §24.3 `PROTECTED_AUDIT_ROUTES`; the ChatGPT
