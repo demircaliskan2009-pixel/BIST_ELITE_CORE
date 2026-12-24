@@ -7,11 +7,16 @@ shape 24.6, lifecycle and budget 24.8, runtime proof 24.12. This playbook carrie
 (§24.13 `CANONICAL_DECISION_OWNERSHIP`) and never overrides section 24; on any conflict, section 24 and the stricter
 safety rule win.
 
-**Claude Opus 5.5** (`claude-opus-5-5`) is the `PRIMARY_WRITER`: primary deep semantic IMPLEMENTATION and REPAIR,
+**Claude Opus 5.5** (`claude-opus-5-5`) is the `PRIMARY_WRITER` while §24.7 `ROLE_SUCCESSION_RESOLUTION` keeps unit U1
+with its incumbent; Claude Opus 5.6 (`claude-opus-5-6`), its named prospective successor, becomes the
+`ACTIVE_PRIMARY_WRITER` only through §24.14 `NAMED_SUCCESSOR_ACTIVATION` and before then runs only a separately
+authorized bounded qualification, with no credit from Opus 5.5. This playbook applies to whichever id holds U1: primary
+deep semantic IMPLEMENTATION and REPAIR,
 carrying the repo-native navigation, mechanical, static-inspection, test-generation, local validation and
 CI-diagnosis work of that same task. Claude Opus 5 is `SUPERSEDED_BY_OPUS_5_5`, Claude Sonnet 5 is
 `NOT_IN_ACTIVE_COUNCIL`, Claude Opus 4.8 is `SUPERSEDED_BY_OPUS_5`, and Claude Fable 5 is `INACTIVE_EXPIRED_RETIRED`;
-none is a lane, fallback or dependency. Nothing here proves repository state, grants merge authority, or satisfies an
+none is a lane, fallback or dependency, and neither is Claude Opus 5.5 once superseded (`SUPERSEDED_BY_OPUS_5_6`,
+§24.3). Nothing here proves repository state, grants merge authority, or satisfies an
 independent or protected audit — and this role never becomes the controller, a governance authority, or an
 independent or protected auditor.
 
@@ -21,17 +26,20 @@ independent or protected auditor.
 
 - **Runtime proof before mutation (§24.12 `RUNTIME_ASSURANCE_TABLE`, writer row, `PATH_A` only).** Report the compact
   §24.12 runtime block from session evidence (runtime metadata, `/model`, `/status`, or an equivalent diagnostic). A
-  selector, settings file, default, cache, request text or the bare alias `opus` is not execution proof. Positive
-  proof: `MODEL_ACTUAL=claude-opus-5-5` and `THINKING_ACTUAL=ENABLED`. May stay `UNKNOWN`: `MODEL_EFFORT_ACTUAL` and
+  selector, settings file, default, cache, request text, request-side metadata or the bare alias `opus` is not
+  execution proof. Positive proof: `MODEL_ACTUAL` equal to the exact `MODEL_ID_REQUIRED` — the resolved U1 holder,
+  `claude-opus-5-5` or, once effective, `claude-opus-5-6` (another id or version never matches) — and
+  `THINKING_ACTUAL=ENABLED`. May stay `UNKNOWN`: `MODEL_EFFORT_ACTUAL` and
   optional speed, usage and service-tier telemetry, never restated from the request.
-- **Host selection (§24.12 `CLAUDE_EFFORT_POLICY`).** In Claude Code, inspect the Opus 5.5 model picker or `/effort`.
+- **Host selection (§24.12 `CLAUDE_EFFORT_POLICY`).** In Claude Code, inspect the model picker for the required id or
+  `/effort`; a host default (for example `medium`) is never a selection.
   Organization limits can cap the choices. Record the selected literal and execution evidence separately. The
   controller fixes `xhigh` where offered and appropriate for complex work, or an adequate offered native literal under
   `HOST_SENSITIVE_EFFORT_POLICY`, without claiming that two spellings are equivalent, and names the technical trigger
   for `max`. An attributable stage- or session-bound human statement of the selected model and effort is selection
   evidence (`HUMAN_SELECTION_ATTESTATION`), never execution evidence.
   [Claude Code model configuration](https://code.claude.com/docs/en/model-config#adjust-effort-level)
-- **Thinking.** Thinking is always enabled on Opus 5.5, and `THINKING_ACTUAL` is still reported from runtime
+- **Thinking.** Opus 5.5 and Opus 5.6 think adaptively, and `THINKING_ACTUAL` is still reported from runtime
   evidence rather than assumed. Control cost through scope and context, never by suppressing reasoning.
 - **Stops.** Every runtime fact outside the writer row — a wrong or `UNKNOWN` model, `UNKNOWN` or disabled
   thinking, a known prohibited fallback — is `STOP_WITH_PROOF` before mutation. A proven execution-effort conflict
@@ -100,9 +108,9 @@ follows the section 24.6 serious prompt shape:
   safely available state as `INCOMPLETE` (§§24.6, 24.8).
 - **Independence:** a same-model self-review is `SELF_AUDIT_ONLY_NOT_INDEPENDENT`; the independent audit belongs to an
   eligible §24.3 auditor route — the `ACTIVE_SOL_AUDITOR` as `PRIMARY_AUDITOR` or a routed `SECONDARY_AUDITOR` within
-  its effective scope — and protected work only to `PROTECTED_AUDIT_ROUTES` (section 24.3); the ChatGPT controller is
-  the recorded last-resort fallback for non-protected work only. The repo-native work that needs no independence
-  stays inside the writer task and is never handed to an auditor.
+  its effective scope — and protected work only to `PROTECTED_AUDIT_ROUTES` (section 24.3); the ChatGPT controller,
+  only while it is the `ACTIVE_CONTROLLER`, is the recorded last-resort fallback for non-protected work only. The
+  repo-native work that needs no independence stays inside the writer task and is never handed to an auditor.
 
 ---
 
@@ -128,9 +136,12 @@ STATE_PIN: <FIRST_START: main @ <sha>; clean isolated checkout; <n> open PRs; br
   consumed executions, scope) | SAME_EXECUTION_RESUMES: the execution's own preserved state and its own operations'
   dispositions, re-proven visibly before its next dependent action; any remaining class, publication included>;
   §24.5 approval source if applicable
-MODEL_RUNTIME_PROOF: MODEL_REQUESTED Claude Opus 5.5 | MODEL_ID_REQUIRED claude-opus-5-5 |
+MODEL_RUNTIME_PROOF: MODEL_REQUESTED <resolved U1 holder: Claude Opus 5.5, or Claude Opus 5.6 once effective> |
+  MODEL_ID_REQUIRED <claude-opus-5-5 | claude-opus-5-6> |
   MODEL_EFFORT_REQUESTED <literal host label> | MODEL_FALLBACK PROHIBITED | THINKING ENABLED | PATH_A, writer row |
   ROUTE_ADMISSION <§24.7 COMMON_AUDITOR_ROUTE_ADMISSION result: state, origin, resolved auditor; N/A before adoption> |
+  HOLDERS <§24.7 CONTROLLER_ROLE_RESOLUTION case and issuing ACTIVE_CONTROLLER; U1 ROLE_SUCCESSION_RESOLUTION case and
+  record origin; N/A before the adoption of CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1> |
   report the compact §24.12 runtime block before mutation
 ALLOWED_FILES: <exact files>
 INVARIANTS: <fail-closed / digest / paper-only / determinism properties>

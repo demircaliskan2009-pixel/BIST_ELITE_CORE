@@ -1,11 +1,13 @@
 ---
 name: crypto-core-executor-fallback
-description: Use only when the ChatGPT controller's serious prompt routes one BIST_ELITE_CORE crypto_core IMPLEMENTATION or REPAIR stage, or an administrative publication recovery, to this Codex session as the SECONDARY_WRITER on the adopted non-Sol id gpt-6.2-astra. Never for audits or re-audits, never on a Sol model, never without that recorded route.
+description: Use only when the ACTIVE_CONTROLLER's serious prompt routes one BIST_ELITE_CORE crypto_core IMPLEMENTATION or REPAIR stage, or an administrative publication recovery, to this Codex session as the SECONDARY_WRITER on the adopted non-Sol id gpt-6.2-astra. Never for audits or re-audits, never on a Sol model, never without that recorded route.
 ---
 
 # Crypto Core Executor Fallback (`SECONDARY_WRITER` on a Codex host)
 
-Use this skill only for `crypto_core` work in BIST_ELITE_CORE, and only for work the ChatGPT controller routed here.
+Use this skill only for `crypto_core` work in BIST_ELITE_CORE, and only for work the `ACTIVE_CONTROLLER` (section 24.3:
+the ChatGPT controller, or Dot only after its section 24.14 activation) routed here; a prompt from any other issuer
+returns to the controller.
 Authority: `AGENTS.md` → `docs/crypto_core/agent_workflow.md` section 24 (`CRYPTO_CORE_AGENT_OS_V1`, active content
 `MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by the amendments its header lists) → this adapter, the
 `SECONDARY_WRITER`'s projection of section 24 (§24.13 `CANONICAL_DECISION_OWNERSHIP`), which restates no authority.
