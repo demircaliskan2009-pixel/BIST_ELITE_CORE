@@ -2,14 +2,16 @@
 
 > Canonical, complete usage protocol for **Deep Research** in `crypto_core` under `CRYPTO_CORE_AGENT_OS_V1`
 > (`docs/crypto_core/agent_workflow.md` section 24; section 24.9 points here). Deep Research is
-> **controller-orchestrated**: ChatGPT GPT-5.6 Thinking decides whether research runs, frames the exact
-> question, binds it to pinned GitHub-connector evidence, and verifies the result before anything is acted
-> on. Deep Research is **strictly read-only / advisory** — it never mutates repo or GitHub state (even when
-> the underlying work is authorized), never authorizes a merge, a live/order/scheduler surface, or a
-> weakening of any fail-closed gate. Canonical doctrine precedence is unchanged: `AGENTS.md` →
+> **controller-orchestrated**: the `ACTIVE_CONTROLLER` (`agent_workflow.md` sections 24.3 and 24.7 — the ChatGPT
+> controller, or Dot only after its activation and within its demonstrated research capability) decides whether
+> research runs, frames the exact question, binds it to pinned live repository evidence (GitHub connector or `gh`),
+> and verifies the result before anything is acted on. Deep Research is **strictly read-only / advisory** — it
+> never mutates repo or GitHub state (even when the underlying work is authorized), never authorizes a merge, a
+> live/order/scheduler surface, or a weakening of any fail-closed gate. Canonical doctrine precedence is unchanged:
+> `AGENTS.md` →
 > `agent_workflow.md` → `.codex/skills/crypto-core-max-safe/SKILL.md` → `CLAUDE.md`; on conflict the
 > **stricter safety rule wins**. This document contains **no secrets, credentials, API keys, or
-> live-trading instructions**. Deep Research is orchestrated by the ChatGPT read-only-first controller
+> live-trading instructions**. Deep Research is orchestrated by that read-only-first controller
 > (`CONTROLLER_READONLY_FIRST_POLICY`, `agent_workflow.md` section 24.10) and is advisory only. Claude
 > Fable 5 is `INACTIVE_EXPIRED_RETIRED` and is neither a research lane nor a routable executor; external
 > model-capability comparisons remain Deep Research territory.
@@ -25,18 +27,23 @@ source-of-truth gate, or explicit human merge authorization.
 
 ## 2. Controller orchestration (who runs research, and how)
 
-ChatGPT GPT-5.6 Thinking owns the research lifecycle end to end:
+The `ACTIVE_CONTROLLER` owns the research lifecycle end to end (`agent_workflow.md` section 24.9). The ownership
+moves only with the controller role (section 24.7 `CONTROLLER_ROLE_TRANSFER`); Dot holds it only within capability 11
+of section 24.14 `CONTROLLER_CAPABILITY_RUBRIC`; no research executor — Deep Research, Dot in its advisory role or
+ChatGPT Work — gains controller authority by researching; and while the controller unit has no holder, a
+research-dependent decision holds:
 
 1. **Sufficiency decision** — the controller decides the `agent_workflow.md` section 24.9
    `RESEARCH_SUFFICIENCY_DECISION` case: `NOT_REQUIRED`, `REUSE_EXISTING_EVIDENCE`, `ROUTINE_RESEARCH` or
    `DEEP_RESEARCH_REQUIRED` (section 5). Executors never run web research inside repo tasks; they return the exact
    question and stop.
 2. **Packet construction** — every major run starts from a `CONTROLLER_TO_DEEP_RESEARCH` packet (section 6)
-   with pinned repo evidence from the GitHub connector. Deep Research never infers repo state from memory.
+   with pinned live repo evidence (GitHub connector or `gh`). Deep Research never infers repo state from memory.
 3. **Execution** — Deep Research runs in the selected XR submode (section 4), read-only, primary-source
    first.
-4. **Verification** — the post-research controller gate (section 8) checks every repo claim via the
-   connector and every load-bearing citation before anything is accepted.
+4. **Verification** — the post-research controller gate (section 8) checks every repo claim against live
+   evidence and every load-bearing citation against its primary source before anything is accepted; an unavailable
+   source path holds the dependent decision.
 5. **Conversion** — accepted findings become AT MOST one bounded next-PR proposal, a workflow lesson, or
    no action. Research never triggers automatic implementation and is never merge authorization.
 
@@ -107,7 +114,7 @@ Do not use arbitrary calendar frequency; do not research merely because the tool
 
 ## 6. Connector-bound research packet (CONTROLLER_TO_DEEP_RESEARCH)
 
-Before every major run, ChatGPT prepares:
+Before every major run, the controller prepares:
 
 ```text
 RESEARCH_QUESTION:
@@ -128,7 +135,7 @@ EXPECTED_OUTPUT:
 CONTROLLER_POST_RESEARCH_CHECKS:
 ```
 
-GitHub-connector evidence is pinned research input; Deep Research never infers repo state from memory.
+Pinned live repository evidence is research input; Deep Research never infers repo state from memory.
 Source discipline: official docs / peer-reviewed papers / primary exchange documentation outrank weak
 sources (forum posts, undated blogs, marketing) — weak sources are flagged, never authoritative. Every
 statement is labeled exactly one of `REPO_EVIDENCE` / `EXTERNAL_EVIDENCE` / `INFERENCE` / `UNKNOWN`;
@@ -165,9 +172,10 @@ DEEP_RESEARCH_FOLLOWUP_NEEDED:
 
 ## 8. Post-research controller gate
 
-ChatGPT must: (1) verify every repo claim through the GitHub connector; (2) inspect load-bearing external
-citations; (3) separate facts from inference; (4) reject unsupported or marketing-style claims; (5) check
-doctrine compatibility; (6) check whether stricter safety rules override recommendations; (7) decide
+The controller must: (1) verify every repo claim against live repository evidence (connector or `gh`); (2) inspect
+load-bearing external citations at their primary sources; (3) separate facts from inference; (4) reject unsupported
+or marketing-style claims; (5) check doctrine compatibility; (6) check whether stricter safety rules override
+recommendations; (7) decide
 `ACCEPT_RESEARCH` / `REPAIR_RESEARCH` / `REJECT_RESEARCH` / `DEEP_RESEARCH_FOLLOWUP_NEEDED`; (8) convert
 accepted findings into no more than ONE next bounded PR proposal; (9) never treat research as merge
 authorization. External "best practices" that conflict with repo safety doctrine are recorded as proposals
