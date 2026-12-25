@@ -17,10 +17,14 @@ authority. Token saving is subordinate to correctness; no gate may be skipped to
    `WRITER_ENTRY_DECISION` case and `REMAINING_WORK` class, semantic boundary, state pin, runtime proof, allowed
    files, invariants, blocker inventory, validation matrix, GitHub authorization, forbidden, stop conditions,
    handoff). Do NOT repeat broad GitHub discovery the controller already proved. After canonical adoption,
-   `MODEL_RUNTIME_PROOF` carries the §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` result; a missing, held, superseded or
-   contradicted basis returns to the controller before mutation.
+   `MODEL_RUNTIME_PROOF` carries the §24.7 `COMMON_AUDITOR_ROUTE_ADMISSION` result and, after the adoption of
+   `CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1`, the §24.7 `CONTROLLER_ROLE_RESOLUTION` case of its issuing
+   `ACTIVE_CONTROLLER` and the U1 `ROLE_SUCCESSION_RESOLUTION` case; a missing, held, superseded or contradicted
+   basis, or a prompt from any other issuer, returns to the controller before mutation.
 2. Runtime proof before mutation (§24.12 `RUNTIME_ASSURANCE_TABLE`, writer row, `PATH_A`): positive
-   `MODEL_ACTUAL=claude-opus-5-5` and `THINKING_ACTUAL=ENABLED` on execution evidence; `MODEL_EFFORT_ACTUAL` and
+   `MODEL_ACTUAL` equal to the exact `MODEL_ID_REQUIRED` — the `ACTIVE_PRIMARY_WRITER` that §24.7 resolves for U1:
+   `claude-opus-5-5`, or `claude-opus-5-6` only once U1 is `S2_SUCCESSOR_EFFECTIVE`; never an alias or request-side
+   metadata — and `THINKING_ACTUAL=ENABLED` on execution evidence; `MODEL_EFFORT_ACTUAL` and
    optional speed/usage telemetry may stay `UNKNOWN`; every other runtime fact → `STOP_WITH_PROOF`. Report the
    controller's literal effort selection (§24.12 `CLAUDE_EFFORT_POLICY`); a proven effort conflict stops unless
    §24.12 `EFFORT_MISMATCH_WAIVER` applies.
@@ -66,16 +70,21 @@ authority. Token saving is subordinate to correctness; no gate may be skipped to
 
 ## Boundaries
 
-- Council (§24.3; each role routable only as §24.7 `ROLE_ASSIGNMENT_STATE` resolves it): the ChatGPT controller
-  (`CONTROLLER_READONLY_FIRST_POLICY`); Claude Opus 5.5 (`claude-opus-5-5`) as `PRIMARY_WRITER`; GPT-6.2 Astra as
+- Council (§24.3; each role routable only as §24.7 `ROLE_ASSIGNMENT_STATE` resolves it, each unit's holder only by
+  §24.7 `ROLE_SUCCESSION_RESOLUTION` or `CONTROLLER_ROLE_RESOLUTION`): the `ACTIVE_CONTROLLER` — the ChatGPT
+  controller, or Dot only after §24.14 `NAMED_SUCCESSOR_ACTIVATION` (`CONTROLLER_READONLY_FIRST_POLICY`); the
+  `ACTIVE_PRIMARY_WRITER` — Claude Opus 5.5 (`claude-opus-5-5`), or Claude Opus 5.6 (`claude-opus-5-6`) only once
+  effective — as `PRIMARY_WRITER`; GPT-6.2 Astra as
   `SECONDARY_WRITER`, routed only by the controller under §24.3 `SECONDARY_ROUTE_SELECTION`; the `ACTIVE_SOL_AUDITOR`
   (resolved by the controller under §24.7 `SOL_ROUTE_STATE_RESOLUTION`) as `PRIMARY_AUDITOR`; a `SECONDARY_AUDITOR`
-  only within a §24.14-effective scope; protected audits only on §24.3 `PROTECTED_AUDIT_ROUTES`; the ChatGPT
-  controller as the last-resort non-protected audit fallback (§24.4); ChatGPT Work; Dot (advisory); Deep Research.
+  only within a §24.14-effective scope, held by Claude Sonnet 5.5 or, once that scope's unit is effective, Claude
+  Sonnet 5.6; protected audits only on §24.3 `PROTECTED_AUDIT_ROUTES`; the ChatGPT controller, only while it is the
+  `ACTIVE_CONTROLLER`, as the last-resort non-protected audit fallback (§24.4); ChatGPT Work; Dot (advisory outside
+  any controller role); Deep Research.
   Outside the council and never a fallback: GPT-6 Astra, Codex GPT-5.6 Sol, Claude Sonnet 5, Codex GPT-5.6 Terra and
-  Luna, Claude Fable 5 (`INACTIVE_EXPIRED_RETIRED`), Claude Opus 5 and Claude Opus 4.8; Copilot is
-  `INACTIVE_UNAVAILABLE`. Work that needs no independence stays with the writer task or the controller and is never
-  routed to an auditor (§24.4 `SOL_AUDIT_USAGE_EFFICIENCY_V1`).
+  Luna, Claude Fable 5 (`INACTIVE_EXPIRED_RETIRED`), Claude Opus 5 and Claude Opus 4.8, and a unit's replaced holder
+  for that unit (§24.3); Copilot is `INACTIVE_UNAVAILABLE`. Work that needs no independence stays with the writer
+  task or the controller and is never routed to an auditor (§24.4 `SOL_AUDIT_USAGE_EFFICIENCY_V1`).
 - Budget (§24.8 `PROMPT_BUDGET`, `STAGE_ACCOUNTING`): the fewest specialist executions — target 2 clean, 4 repaired,
   one one-use recovery reserve (spending it never voids the stages that still fit), ceiling 5, beyond it only a
   granted `BUDGET_EXTENSION`; controller governance consumes none.

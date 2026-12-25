@@ -8,20 +8,24 @@ audit-only profile: `CLAUDE.md`. `SECONDARY_WRITER` adapter: `.codex/skills/cryp
 Research protocol: `docs/crypto_core/deep_research_protocol.md`. On any conflict, section 24 and the stricter safety
 rule win. Nothing in this guide proves repository state or authorizes a merge.
 
-Active council (section 24.3; each role routable only as §24.7 `ROLE_ASSIGNMENT_STATE` resolves it): the ChatGPT
-controller (read-only first, `CONTROLLER_READONLY_FIRST_POLICY`); Claude Opus 5.5 (`claude-opus-5-5`) as
-`PRIMARY_WRITER`; GPT-6.2 Astra (`gpt-6.2-astra`) as `SECONDARY_WRITER`, routed only under §24.3
-`SECONDARY_ROUTE_SELECTION`; the `ACTIVE_SOL_AUDITOR` as `PRIMARY_AUDITOR` (resolved under §24.7
-`SOL_ROUTE_STATE_RESOLUTION`: GPT-6.1 Sol, `gpt-6.1-sol`, for a verified pre-activation state; GPT-6.2 Sol,
-`gpt-6.2-sol`, for a verified post-activation state after the named activation of section 24.14; no route if
-unknown); Claude Sonnet 5.5 (`claude-sonnet-5-5`) as `SECONDARY_AUDITOR` candidate, DORMANT per scope until §24.14
-`SECONDARY_AUDITOR_SCOPE_ACTIVATION`; ChatGPT Work; Dot (`PERSISTENT_INTELLIGENCE`, advisory); Deep Research.
-GPT-6.1 Terra (`gpt-6.1-terra`) is `EVALUATION_ONLY`. Not routable, and never an automatic fallback: GPT-6 Astra
-(`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`); Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`); Claude
-Sonnet 5 (a different model id from `claude-sonnet-5-5`), Codex GPT-5.6 Terra and Codex GPT-5.6 Luna
-(`NOT_IN_ACTIVE_COUNCIL`); Claude Opus 5 (`SUPERSEDED_BY_OPUS_5_5`); Claude Opus 4.8 (`SUPERSEDED_BY_OPUS_5`); Claude
-Fable 5 (`INACTIVE_EXPIRED_RETIRED`); Copilot (`INACTIVE_UNAVAILABLE`).
-Copilot-era repository files are inactive compatibility material and never enter prompt construction.
+Active council (section 24.3; each role routable only as §24.7 `ROLE_ASSIGNMENT_STATE` resolves it, and each named
+unit's holder only as §24.7 `ROLE_SUCCESSION_RESOLUTION` or `CONTROLLER_ROLE_RESOLUTION` resolves it): the
+`ACTIVE_CONTROLLER` — the ChatGPT controller, or Dot only after §24.14 `NAMED_SUCCESSOR_ACTIVATION` (read-only first,
+`CONTROLLER_READONLY_FIRST_POLICY`); the `ACTIVE_PRIMARY_WRITER` — Claude Opus 5.5 (`claude-opus-5-5`), or Claude
+Opus 5.6 (`claude-opus-5-6`) only once its unit is effective — as `PRIMARY_WRITER`; GPT-6.2 Astra (`gpt-6.2-astra`)
+as `SECONDARY_WRITER`, routed only under §24.3 `SECONDARY_ROUTE_SELECTION`; the `ACTIVE_SOL_AUDITOR` as
+`PRIMARY_AUDITOR` (resolved under §24.7 `SOL_ROUTE_STATE_RESOLUTION`: GPT-6.1 Sol, `gpt-6.1-sol`, for a verified
+pre-activation state; GPT-6.2 Sol, `gpt-6.2-sol`, for a verified post-activation state after the named activation of
+section 24.14; no route if unknown); Claude Sonnet 5.5 (`claude-sonnet-5-5`) as `SECONDARY_AUDITOR` candidate, DORMANT
+per scope until §24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION`, and Claude Sonnet 5.6 (`claude-sonnet-5-6`) in a scope only
+once §24.14 `NAMED_SUCCESSOR_ACTIVATION` makes that scope's unit effective; ChatGPT Work; Dot
+(`PERSISTENT_INTELLIGENCE`, advisory, and the named `CONTROLLER` successor); Deep Research. A unit's superseded holder
+is never a fallback. GPT-6.1 Terra (`gpt-6.1-terra`) is `EVALUATION_ONLY`. Not routable, and never an automatic
+fallback: GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`); Codex GPT-5.6 Sol
+(`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`); Claude Sonnet 5 (a different model id from `claude-sonnet-5-5`), Codex
+GPT-5.6 Terra and Codex GPT-5.6 Luna (`NOT_IN_ACTIVE_COUNCIL`); Claude Opus 5 (`SUPERSEDED_BY_OPUS_5_5`); Claude Opus
+4.8 (`SUPERSEDED_BY_OPUS_5`); Claude Fable 5 (`INACTIVE_EXPIRED_RETIRED`); Copilot (`INACTIVE_UNAVAILABLE`). Copilot-era
+repository files are inactive compatibility material and never enter prompt construction.
 
 ## 1. Serious prompt shape
 
@@ -62,6 +66,13 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
 
 ### 2.1 ChatGPT controller
 
+- **Holder:** this section binds the `ACTIVE_CONTROLLER` (§24.3), which every would-be controller resolves under §24.7
+  `CONTROLLER_ROLE_RESOLUTION` before each controller act and records with it: the ChatGPT controller as incumbent, or
+  Dot only after §24.14 `NAMED_SUCCESSOR_ACTIVATION` and §24.7 `CONTROLLER_ROLE_TRANSFER`, and then only within its
+  demonstrated capabilities, research orchestration (§24.9) included. Exactly one acts; an unresolved, pending or
+  vacant controller unit holds every act except read-only state proof, its own pending decision's publication,
+  verification, abort or lapse, the read-only vacancy verification and its custody recovery (§24.7); the non-protected
+  fallback audit stays the ChatGPT controller's alone, and only while it holds the role.
 - **Owns:** routing; architecture adjudication; serious prompt compilation; evidence judgement and
   contradiction detection against live GitHub/terminal proof; `CONTROLLER_ACCEPTED_STATE` with its
   execution-ownership record (§24.5); merge-readiness judgement; exactly one next action.
@@ -143,22 +154,32 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   one repair. When only publication of an ended writer's validated commit remains, route
   `ADMINISTRATIVE_PUBLICATION_RECOVERY` (`P0` push and the missing draft, `P1` draft, `P2` no mutation, `PX` stop) with
   its authority and no construction scope, never a new substantive execution.
-- **Activations:** follow §24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION` and, separately per scope,
-  `SECONDARY_AUDITOR_SCOPE_ACTIVATION` exactly; decide only when every pre-decision input holds — the current resolved
+- **Activations:** follow §24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION`, separately per scope
+  `SECONDARY_AUDITOR_SCOPE_ACTIVATION`, and separately per unit `NAMED_SUCCESSOR_ACTIVATION` (for U4 with §24.7
+  `CONTROLLER_ROLE_TRANSFER`) exactly; decide only when every pre-decision input holds — the current resolved
   route state, applicable activation authority, qualification adjudicated against the frozen rubric, a proven
   `QUIESCENT_ACTIVATION_BOUNDARY` (no open candidate PR, no `ACTIVE` or `RESUMABLE` candidate execution on your record
   and every candidate operation settled, ended executions' included), available publication sources and no material
   contradiction — and re-check that authority at publication and at the fresh verification (expiry, revocation or
-  contradiction first returns the scope to `QUALIFIED` or `REVOKED`); publish the record in the accepted handoff chain
-  and change only that state's line of the Project Instructions; dispatch no stage to the activated route until a
-  fresh context has verified it; carry `SOL_ROUTE_STATE` and the other role assignment states in every accepted
-  handoff; report an upgrade incomplete when qualification fails or stops.
+  contradiction first returns the scope or unit to `QUALIFIED` or `REVOKED`); publish the record in the accepted handoff
+  chain and change only that decision's own line in each mandatory source (a Sonnet succession never rewrites the
+  incumbent's scope line); while a decision is pending, dispatch only to the holder that §24.7
+  `S1_PUBLICATION_PENDING` names (a verified incumbent, never the decided holder or a successor under revocation) and
+  to the activated route only after a fresh context has verified it; for U4
+  apply the §24.7 freeze, its bounded abort and rollback, and the custody recovery that restores the incumbent without a
+  quiescent boundary — reconciling only the attributable effects of its carried operations against its unamended
+  record, ending at a terminal lapse when its authority does, and leaving a vacated U4 to the read-only vacancy
+  verification and an unresolved one in `S0`, never to a holder; carry `SOL_ROUTE_STATE`, the other role assignment
+  states and the four `NAMED_SUCCESSION_RECORD` unit entries in every accepted handoff; never credit one id, scope or
+  holder with another's qualification or execution; report an upgrade incomplete when qualification fails or stops.
 - **Adoption and setup closure (§24.14):** drive `ADOPTION_SEQUENCE` step by step, with the complete closeout evidence
   of its step 3 and the route-origin and authority sources of its step 6 — synchronization is an input to adoption,
   never its consequence; check the Project Instructions computationally against `PROJECT_INSTRUCTIONS_PUBLICATION` for
   every state they can take; derive `SETUP_STATUS` only under `SETUP_CLOSURE_DECISION`: every mandatory obligation
   discharged, with a `HOST_SETUP_VERIFICATION` for each host on which an adopted role is routable, and each requested
-  secondary-auditor scope `EFFECTIVE` or explicitly deferred by the human.
+  secondary-auditor scope `EFFECTIVE` or explicitly deferred by the human; report a requested named-unit upgrade
+  (§24.7) as a closure gap with its honest state, never as a reason to hold product routing or to ask for its
+  disposition (§24.14 `PRODUCT_ROUTING_ELIGIBILITY`).
 - **Research (§24.9 `RESEARCH_SUFFICIENCY_DECISION`):** decide the case before any research; reuse sufficient verified
   evidence; give Dot only bounded assignments under the §24.9 profile.
 - **Prompt safety (`CONTROLLER_PROMPT_SAFETY_AND_SCOPE_V1`, section 24.6):** compile legitimate, explicitly scoped
@@ -187,17 +208,20 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   microstructure, custody/security/regulation, current framework or model/tool behavior,
   readiness/shadow/live standards, architecture benchmarks — when §24.9 returns `DEEP_RESEARCH_REQUIRED`.
 - **Bad tasks:** repo/PR/CI state, threads, local tests, branch hygiene, routine implementation.
-- **Rules:** controller-orchestrated, read-only, advisory, primary sources first with dates;
-  REPO_EVIDENCE / EXTERNAL_EVIDENCE / INFERENCE / UNKNOWN kept separate; never a gate waiver.
+- **Rules:** orchestrated by the `ACTIVE_CONTROLLER` (Dot only within its demonstrated §24.14 research capability),
+  read-only, advisory, primary sources first with dates; REPO_EVIDENCE / EXTERNAL_EVIDENCE / INFERENCE / UNKNOWN kept
+  separate; never a gate waiver or controller authority.
 
-### 2.4 Claude Opus 5.5 — `PRIMARY_WRITER`
+### 2.4 Claude Opus 5.5 — `PRIMARY_WRITER` (Opus 5.6 after its activation)
 
 - **Best tasks:** complex semantic implementation, fail-closed artifact design, cross-module integration,
   forensic debugging with long validation loops, the `ROOT_CAUSE_ESCAPE` implementation and every repair stage §24.8
   `REPAIR_PATH_DECISION` admits, together with the repo-native navigation, mechanical, static-inspection,
   test-generation, local validation and CI-diagnosis work of that same task.
 - **Prompt:** name the entry case and remaining work, the contract, affected entry points, invariants and negative
-  cases. Give the §24.5 `VALIDATION_LADDER_DECISION` case and publication authority. Fix an offered Opus 5.5 literal
+  cases. Give the §24.5 `VALIDATION_LADDER_DECISION` case and publication authority. Name the resolved
+  `ACTIVE_PRIMARY_WRITER` as the exact `MODEL_ID_REQUIRED` (`claude-opus-5-5`, or `claude-opus-5-6` only once U1 is
+  effective; a `claude-opus-5-6` qualification only under its §24.14 grant). Fix an offered literal for that id
   under §24.12 `CLAUDE_EFFORT_POLICY` (`xhigh` where offered and appropriate, otherwise an adequate native literal, no
   equivalence claim). Use the Opus playbook templates.
 
@@ -240,12 +264,14 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   evidence instead of rerunning the full suite for duplication, runs each re-audit delta-aware but whole-contract, and
   returns the `COMPACT_AUDIT_HANDOFF` with speed and usage telemetry when the host exposes them (`UNKNOWN` otherwise).
 
-### 2.7 Claude Sonnet 5.5 — `SECONDARY_AUDITOR` candidate (audit-only)
+### 2.7 Claude Sonnet 5.5 — `SECONDARY_AUDITOR` candidate (audit-only; Sonnet 5.6 per scope after its activation)
 
 - **Before a scope is `EFFECTIVE`:** only a separately authorized bounded qualification of that scope (§24.14
-  `SECONDARY_AUDITOR_SCOPE_ACTIVATION` step 3; see the table below).
+  `SECONDARY_AUDITOR_SCOPE_ACTIVATION` step 3, or for `claude-sonnet-5-6` `NAMED_SUCCESSOR_ACTIVATION` step 3; see
+  the table below).
 - **Audit prompt, within an `EFFECTIVE` scope:** the same twelve fields as a Sol audit, with `TASK_INTENT` `AUDIT` or
-  `REAUDIT`, the route case, reason and grant, `MODEL_ID_REQUIRED=claude-sonnet-5-5`, `PATH_A` only, the literal of
+  `REAUDIT`, the route case, reason and grant, `MODEL_ID_REQUIRED` = the scope's resolved holder (`claude-sonnet-5-5`,
+  or `claude-sonnet-5-6` once that scope's unit is effective), `PATH_A` only, the literal of
   §24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` (never `Ultra`), `ALLOWED_FILES: READ_ONLY`, the material author set and
   the preflight packet with the route's `PROTECTED_AUDIT_ROUTES` case and typed results; protected work only as the
   secondary route of §24.3 `PROTECTED_AUDIT_ROUTES` within an `EFFECTIVE` `PROTECTED` scope. The session passes §24.4
@@ -257,7 +283,14 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
 - **Assignment:** name the objective, sources, access, deliverable, materiality, completion condition, escalation,
   privacy limits and forbidden actions (§24.9 `PERSISTENT_INTELLIGENCE_PROFILE`); a read-only monitor names its
   trigger and completion condition.
-- **Use:** verify its output like any claim; material reuse of its text makes Dot a material author (§24.4).
+- **Use:** verify its output like any claim; material reuse of its text makes Dot a material author (§24.4), and its
+  backend stays `UNRESOLVED` unless execution-proven, which holds every audit route.
+- **Controller successor (unit U4):** only a separately authorized bounded capability qualification under §24.14
+  `CONTROLLER_CAPABILITY_RUBRIC` until activation and §24.7 `CONTROLLER_ROLE_TRANSFER`; then the `ACTIVE_CONTROLLER`
+  within its demonstrated capabilities, backend identity possibly `UNKNOWN`. Never an audit (the fallback included),
+  implementation, concealed authorship, a substitute for a human decision, a scheduler, unrestricted delegation,
+  automatic mutation, or merge, readiness, credential or capital authority; its advisory work is never a controller
+  act.
 
 ### Evaluation profiles outside the council
 
@@ -270,6 +303,9 @@ runtime/thinking evidence reported separately. A prospective profile cannot auth
 |---|---|
 | GPT-6.2 Sol (`gpt-6.2-sol`), successor auditor qualification (§24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION`, step 5) | Frozen read-only representative examples with independently established material defects, negative controls and clean paths; at least one whole-contract review. Withhold the source-grounded reference inventory. Literal `Ultra`, `STANDARD` speed, runtime admission under §24.12. Request one fresh-context whole-contract verdict per example with evidence for every blocker. Score misses and false findings, exclude every implementing/repairing ID, examine shared-family misses, and use comparable usage only where available. No executor profile exists for any Sol id. |
 | Claude Sonnet 5.5 (`claude-sonnet-5-5`), secondary-auditor qualification per scope (§24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION`, step 3) | Frozen read-only representative cases for the one scope (protected cases for `PROTECTED`) under the §24.14 frozen rubric: reference findings, seeded defects, controls, severity and acceptance criteria frozen before execution and withheld; every mandatory dimension covered (whole-contract review, known material P1/P2, negative controls, false-positive discrimination, mathematics, `Decimal`/`Fraction`, fees and funding, temporal order, point-in-time availability, prefix invariance, replay, digests, canonical serialization, provenance, duplicates, fail-closed transitions, state and authority boundaries, engine-verifier equivalence, governance and ownership, supported-path materiality, complete blocker collection); never a digest-only or governance-only set. `PATH_A` at the §24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` literal (`xhigh`, unless the grant or its bounded recovery decision names another supported literal of that host with a recorded reason — an adequate one where `xhigh` is not offered, or a justified higher one); no literal relaxes the rubric or a mandatory dimension; a fresh audit-only session; plan mode or a UI label never proves READ_ONLY independence. Never coach with expected answers; return findings for independent adjudication of every predetermined defect. |
+| Claude Opus 5.6 (`claude-opus-5-6`), writer qualification (§24.14 `NAMED_SUCCESSOR_ACTIVATION` U1, step 3) | Frozen bounded crypto_core implementation and repair cases on an isolated checkout at a pinned revision, with no push, PR or publication; reference outcomes withheld; `PATH_A` at the §24.12 `CLAUDE_EFFORT_POLICY` literal with `MODEL_ACTUAL=claude-opus-5-6` on execution evidence; tree-bound validation through the logged wrappers; return the diff and evidence for independent adjudication of every predetermined requirement. No credit from `claude-opus-5-5`. |
+| Claude Sonnet 5.6 (`claude-sonnet-5-6`), secondary-auditor qualification per scope (§24.14 `NAMED_SUCCESSOR_ACTIVATION` U2 or U3, step 3) | As the Claude Sonnet 5.5 row, on fresh cases that neither Sonnet id has seen, at the §24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` literal with `MODEL_ACTUAL=claude-sonnet-5-6`; one scope per qualification, and no credit from `claude-sonnet-5-5` or the other scope. |
+| Dot, controller capability qualification (§24.14 `CONTROLLER_CAPABILITY_RUBRIC`, U4 step 3) | One positive case and one adjacent negative control for each of the eleven capabilities (research orchestration with an unavailable-access control included), frozen before execution with reference outcomes withheld; Dot demonstrates each itself on primary evidence; operation-class demonstrations only on reversible non-candidate targets the grant names; record each capability as demonstrated or not, never as claimed; adjudication by a fresh execution that is neither Dot nor the ChatGPT controller. |
 | GPT-6.1 Terra (`gpt-6.1-terra`), mechanical or visual evidence | Supply an exact image or UI state, permitted observations/actions, expected output and independently checkable reference. Require a stop on ambiguous or missing inputs. Keep ordinary GitHub verification with the controller. Exclude repository writing, governance and audit. |
 
 ### 2.9 Superseded lanes
@@ -277,7 +313,9 @@ runtime/thinking evidence reported separately. A prospective profile cannot auth
 GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`) and Codex GPT-5.6 Sol
 (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`) are no crypto_core lane, default, fallback or dependency, and their
 dated records are HISTORICAL. GPT-6.2 Astra (`gpt-6.2-astra`) is a different model id, routable only as the
-`SECONDARY_WRITER` of section 2.5. Neither superseded model ID receives a new prompt.
+`SECONDARY_WRITER` of section 2.5. Neither superseded model ID receives a new prompt. A named unit's replaced holder
+(§24.3: Claude Opus 5.5, Claude Sonnet 5.5 for one scope, or the ChatGPT controller) is superseded for that unit only
+and receives no prompt in that role unless a separately authorized §24.7 recovery restores it.
 
 ## 3. Shared serious prompt
 

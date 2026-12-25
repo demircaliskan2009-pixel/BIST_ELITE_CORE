@@ -26,9 +26,9 @@ engineering — paper-first, deterministic, fail-closed, audit-first — never g
   basis, a basis you can see is superseded or contradicted, or a session id other than the resolved one returns to the
   controller. Before activation a `gpt-6.2-sol` session runs only the controller-authorized bounded qualification on
   frozen read-only examples. Never self-activate and never revert.
-- Audit-only: routine GitHub status, CI polling, thread enumeration and repository archaeology belong to the ChatGPT
-  controller or the writer task. A session on any Sol-family id that is asked to mutate, implement or repair stops
-  with proof.
+- Audit-only: routine GitHub status, CI polling, thread enumeration and repository archaeology belong to the
+  `ACTIVE_CONTROLLER` or the writer task. A session on any Sol-family id that is asked to mutate, implement or repair
+  stops with proof.
 - §24.3 `PROTECTED_AUDIT_ROUTES` is one total, disjoint partition keyed by the primary's typed state (structural
   eligibility, host capability and availability kept apart): a missing `Ultra` or another capability limit is a `P2`
   limitation that never blocks a separately `DISPATCHABLE`, granted secondary. When it selects no route, the
@@ -36,12 +36,14 @@ engineering — paper-first, deterministic, fail-closed, audit-first — never g
   evidence or a withholding human reason), waits on the frozen exact head (`P2`) or stops with proof (`P3` with no
   independent route), as its case states; an author exclusion removes only that route, and an `EFFECTIVE` `PROTECTED`
   secondary scope outside the material author set stays a structurally eligible protected route. For non-protected
-  work only, the ChatGPT controller is the recorded last-resort fallback in the `P2` case (section 24.4).
+  work only, the ChatGPT controller, and only while it is the `ACTIVE_CONTROLLER`, is the recorded last-resort fallback
+  in the `P2` case (section 24.4); Dot never performs or inherits it.
 - Outside the council and never a lane, default, fallback or dependency: GPT-6 Astra
   (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`), Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`), Codex
   GPT-5.6 Terra and Luna (`NOT_IN_ACTIVE_COUNCIL`), Claude Fable 5 (`INACTIVE_EXPIRED_RETIRED`); Copilot is
-  `INACTIVE_UNAVAILABLE`. The ChatGPT controller (`CONTROLLER_READONLY_FIRST_POLICY`) routes, compiles prompts, judges
-  evidence and owns accepted state.
+  `INACTIVE_UNAVAILABLE`. The `ACTIVE_CONTROLLER` (`CONTROLLER_READONLY_FIRST_POLICY`) — the ChatGPT controller, or Dot
+  only after its section 24.14 `NAMED_SUCCESSOR_ACTIVATION` and section 24.7 `CONTROLLER_ROLE_TRANSFER`, exactly one
+  at a time — routes, compiles prompts, judges evidence and owns accepted state.
 
 ## Runtime proof, effort, speed and subagents (section 24.12)
 
@@ -115,11 +117,13 @@ candidate-only adoption claim returns to the controller at preflight. Implemente
   repository or GitHub mutation, ending in an AUDITOR_TO_CONTROLLER handoff.
 - Independence in two layers (§24.4 `MATERIAL_AUTHOR_SET`, `AUDIT_ROUTE_ELIGIBILITY`, `AUDIT_SESSION_ADMISSION`,
   `INDEPENDENCE_ASSURANCE`): the material author set covers every implementing, repairing or continuing writer on any
-  host, its delegates, ChatGPT Work and directly reused controller or Dot text. The controller's structural
+  host, its delegates, ChatGPT Work and directly reused controller or Dot text; Dot stays `UNRESOLVED` unless its
+  backend is execution-proven, and concealed provenance is a contradiction. The controller's structural
   pre-dispatch route eligibility (every author resolved, the nominated id outside the set), kept apart from capability
   and availability, permits conditional dispatch only. Before any
   substantive work, pass `AUDIT_SESSION_ADMISSION` in this session: your runtime row, a fresh READ_ONLY context, no
-  contradiction, and your path's row on this session's own evidence: on `PATH_A`, every author resolved and your
+  contradiction (a dispatch record not issued by the resolved `ACTIVE_CONTROLLER` is one), and your path's row on this
+  session's own evidence: on `PATH_A`, every author resolved and your
   `MODEL_ACTUAL` none of them; on `PATH_B`, every author resolved on `PATH_A`, the attested selected model none of
   them and this session fresh, READ_ONLY and without authorship, with the residual limitation recorded; on a
   candidate-specific admission, as on `PATH_B` with the directly selected model, the named `UNKNOWN` telemetry and

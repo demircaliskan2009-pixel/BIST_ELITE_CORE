@@ -33,14 +33,17 @@ wins.
 
 | Council member | Responsibility |
 |---|---|
-| **ChatGPT controller** | Controller and router, architecture adjudication, prompt compiler, evidence judge, live GitHub verification, the Sol audit preflight packet and the CI/status polling around audits, contradiction detection, merge-readiness judgement, exactly one next action; severity adjudication under section 24.4; an independent audit only as the last-resort non-protected fallback of section 24.4. |
-| **Claude Opus 5.5** (`claude-opus-5-5`) — `PRIMARY_WRITER` | Primary deep semantic implementation and repair, with the repo-native navigation, dependency-tracing, mechanical, test and local-validation work of that same task. |
+| **ChatGPT controller** | The `ACTIVE_CONTROLLER` (section 24.3) while section 24.7 `CONTROLLER_ROLE_RESOLUTION` keeps it as incumbent: controller and router, architecture adjudication, prompt compiler, evidence judge, live GitHub verification, the Sol audit preflight packet and the CI/status polling around audits, contradiction detection, merge-readiness judgement, exactly one next action; severity adjudication under section 24.4; an independent audit only as the last-resort non-protected fallback of section 24.4. |
+| **Claude Opus 5.5** (`claude-opus-5-5`) — `PRIMARY_WRITER` | The `ACTIVE_PRIMARY_WRITER` (section 24.3) while section 24.7 `ROLE_SUCCESSION_RESOLUTION` keeps it as incumbent: primary deep semantic implementation and repair, with the repo-native navigation, dependency-tracing, mechanical, test and local-validation work of that same task. |
+| **Claude Opus 5.6** (`claude-opus-5-6`) — `PRIMARY_WRITER` successor | Named prospective successor: only a separately authorized bounded qualification until section 24.14 `NAMED_SUCCESSOR_ACTIVATION` makes it the `ACTIVE_PRIMARY_WRITER`; no credit from Opus 5.5. |
 | **GPT-6.2 Astra** (`gpt-6.2-astra`) — `SECONDARY_WRITER` | One whole implementation or repair stage, only when the controller routes it under section 24.3 `SECONDARY_ROUTE_SELECTION` (a recorded route reason plus an applicable human grant) and every section 24.3 activation gate holds; never an audit, never a Sol-family model, never an automatic switch. |
 | **GPT-6.1 Sol** (`gpt-6.1-sol`) | Incumbent `ACTIVE_SOL_AUDITOR` (section 24.3) while the route state resolves to `PRE_ACTIVATION_VERIFIED` (section 24.7 `SOL_ROUTE_STATE_RESOLUTION`): PRIMARY independent auditor (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`): READ_ONLY exhaustive whole-contract audit and whole-contract re-audit, and for protected work the protected T4 audit in the same execution (section 24.3 `PROTECTED_AUDIT_ROUTES`); an audit-only lane, never implementation, repair or routine status work. |
 | **GPT-6.2 Sol** (`gpt-6.2-sol`) | Named prospective successor auditor: only a separately authorized bounded qualification before activation; the `ACTIVE_SOL_AUDITOR` with the role above only when the route state resolves to `POST_ACTIVATION_VERIFIED` (section 24.7) after the complete section 24.14 `GPT62_SOL_SUCCESSOR_ACTIVATION`. Never an executor. |
-| **Claude Sonnet 5.5** (`claude-sonnet-5-5`) — `SECONDARY_AUDITOR` candidate | DORMANT per scope until section 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes `ORDINARY` or `PROTECTED` effective; then an audit-only `PATH_A` auditor within that scope, routed under section 24.3 `SECONDARY_ROUTE_SELECTION`. Never a writer. |
+| **Claude Sonnet 5.5** (`claude-sonnet-5-5`) — `SECONDARY_AUDITOR` candidate | DORMANT per scope until section 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes `ORDINARY` or `PROTECTED` effective; then an audit-only `PATH_A` auditor within that scope, routed under section 24.3 `SECONDARY_ROUTE_SELECTION`, while section 24.7 `ROLE_SUCCESSION_RESOLUTION` keeps it as that scope's incumbent. Never a writer. |
+| **Claude Sonnet 5.6** (`claude-sonnet-5-6`) — `SECONDARY_AUDITOR` successor, per scope | Named prospective successor of each scope separately: only a separately authorized bounded qualification until section 24.14 `NAMED_SUCCESSOR_ACTIVATION` makes it that scope's `ACTIVE_SECONDARY_AUDITOR`; `ORDINARY` never reaches protected work; no credit from Sonnet 5.5 or across scopes. Never a writer. |
 | **ChatGPT Work** | Substantial multi-step execution when a cloud browser/computer, many files, apps or evidence collection materially help; never governance authority. |
-| **Dot** — `PERSISTENT_INTELLIGENCE` | Optional advisory context, evidence preparation, routine research and bounded read-only monitoring (section 24.9); never an auditor, dependency or authority. |
+| **Dot** — `PERSISTENT_INTELLIGENCE` | Optional advisory context, evidence preparation, routine research and bounded read-only monitoring (section 24.9); never an auditor, dependency or authority in that role. |
+| **Dot** — `CONTROLLER` successor | Named prospective exclusive controller: only a separately authorized bounded capability qualification until section 24.14 `NAMED_SUCCESSOR_ACTIVATION` and section 24.7 `CONTROLLER_ROLE_TRANSFER` make it the `ACTIVE_CONTROLLER`; then only within its demonstrated capabilities. Never an auditor, writer, fallback auditor, or merge, readiness, credential or capital authority. |
 | **Deep Research** — `EXTERNAL_RESEARCH` | Load-bearing external research when the section 24.9 `RESEARCH_SUFFICIENCY_DECISION` requires it; advisory. |
 
 GPT-6 Astra (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_AUDIT`) and Codex GPT-5.6 Sol
@@ -801,6 +804,14 @@ adoption, setup closure and per-scope secondary-auditor activation (24.14), subj
 The prospective `CRYPTO_CORE_WINDOWS_N7_POST_MERGE_V1` amendment covers the local full-suite step of post-merge
 closeout and the qualification of a Windows N7 profile for it (24.5 `POST_MERGE_LOCAL_SUITE_DECISION`, its row of 24.13
 `DECISION_COMPOSITION` and section 12), subject to its own 24.14 transition (`N7_POST_MERGE_TRANSITION`).
+The prospective `CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1` amendment covers the named succession units of the
+`PRIMARY_WRITER`, each `SECONDARY_AUDITOR` scope and the `CONTROLLER`, their active holders and role rows (24.1, 24.3),
+the controller-bound audit fallback, authorship and admission inputs (24.4), dispatch, grant and recovery inputs (24.5),
+record fields (24.6), unit records, holder resolution and controller transfer (24.7), the controller's research
+ownership (24.9, with `docs/crypto_core/deep_research_protocol.md`), the controller's read-only rule (24.10), the
+controller runtime row and successor effort owners (24.12), rows 0, 1, 18 and 19 of 24.13
+`DECISION_COMPOSITION`, and `NAMED_SUCCESSOR_ACTIVATION` with the unit terms of setup closure, product routing,
+quiescence and publication (24.14), subject to its own 24.14 transition (`CLAUDE56_DOT_CONTROLLER_TRANSITION`).
 This section governs how crypto_core development work is routed, sized, audited, repaired, stopped and resumed.
 Sections 1-19 bind where they agree with it; on any conflict this section wins, and between safety rules the
 stricter rule wins. Sections 20-23 and the transition records after the 24.14 `ACTIVE_POLICY_LOAD_BOUNDARY` are
@@ -811,9 +822,11 @@ HISTORICAL. The kernel governs only the operational workflow needed to develop c
 
 - `ACTIVE_SCOPE`: crypto_core only — `src/crypto_core`, `tests/crypto_core`, `scripts/crypto_core`, and
   explicitly authorized `docs/crypto_core`. BIST is historical/reference context and is never implemented.
-- `CONTROLLER_AUTHORITY`: the ChatGPT controller owns sequencing, routing, architecture adjudication, prompt
-  compilation, evidence judgement, accepted state and the next action (24.3, 24.5). No executor, auditor or
-  tool report becomes accepted state or authorization on its own.
+- `CONTROLLER_AUTHORITY`: the `ACTIVE_CONTROLLER` (24.3; the ChatGPT controller until 24.7
+  `CONTROLLER_ROLE_RESOLUTION` resolves another holder) owns sequencing, routing, architecture adjudication, prompt
+  compilation, evidence judgement, accepted state and the next action (24.3, 24.5). Exactly one controller holds
+  every lifecycle at any instant, and a would-be controller that the resolution does not name owns nothing. No
+  executor, auditor or tool report becomes accepted state or authorization on its own.
 - `MERGE_AUTHORITY`: the human alone grants a merge, by exact per-PR, exact-head authorization. No model,
   tool, audit verdict or green CI grants, implies or widens it. Standard merge only.
 - `DOCTRINE_PRECEDENCE`: `AGENTS.md` (entrypoint and durable rails) → this section → the host adapters
@@ -848,14 +861,17 @@ listed role is routable only in the assignment state that 24.7 `ROLE_ASSIGNMENT_
 
 | Council member — role | Active role | Never |
 |---|---|---|
-| **ChatGPT controller** — `CONTROLLER` | Controller and router; architecture adjudication; prompt compiler (24.6); evidence judge; severity adjudication under `AUDIT_MATERIALITY_BOUNDARY_V1` (24.4); live GitHub verification through the connector/`gh`; the compact `SOL_AUDIT_PREFLIGHT_PACKET` and the CI/status polling around every audit (24.4); contradiction detection; merge-readiness judgement; exactly one next action; an independent audit only as the last resort of `NON_PROTECTED_AUDIT_FALLBACK` (24.4) | Product implementation; any independent audit outside that fallback; auditing a candidate it implemented or repaired; any protected audit; a substitute for local tests or unverified repository state; GitHub mutation without an exact human action authorization; merge authority |
-| **Claude Opus 5.5** (`claude-opus-5-5`) — `PRIMARY_WRITER` | Primary deep semantic IMPLEMENTATION and REPAIR, including every repair stage 24.8 `REPAIR_PATH_DECISION` admits and the `ROOT_CAUSE_ESCAPE` implementation (24.8), together with the repo-native navigation, dependency-tracing, mechanical, static-inspection, test-generation, local validation and CI-diagnosis work that belongs to that same task | Any independent audit of its own work; any protected audit; controller, governance or merge authority |
+| **ChatGPT controller** — `CONTROLLER` (incumbent of unit U4) | The `ACTIVE_CONTROLLER` (below) while 24.7 `CONTROLLER_ROLE_RESOLUTION` resolves `S4_INCUMBENT_CONTINUITY`: controller and router; architecture adjudication; prompt compiler (24.6); evidence judge; severity adjudication under `AUDIT_MATERIALITY_BOUNDARY_V1` (24.4); live GitHub verification through the connector/`gh`; the compact `SOL_AUDIT_PREFLIGHT_PACKET` and the CI/status polling around every audit (24.4); contradiction detection; merge-readiness judgement; exactly one next action; an independent audit only as the last resort of `NON_PROTECTED_AUDIT_FALLBACK` (24.4) | Product implementation; any independent audit outside that fallback; auditing a candidate it implemented or repaired; any protected audit; a substitute for local tests or unverified repository state; GitHub mutation without an exact human action authorization; merge authority; any controller act while it is not the `ACTIVE_CONTROLLER` |
+| **Claude Opus 5.5** (`claude-opus-5-5`) — `PRIMARY_WRITER` (incumbent of unit U1) | The `ACTIVE_PRIMARY_WRITER` (below) while 24.7 `ROLE_SUCCESSION_RESOLUTION` resolves U1 to `S4_INCUMBENT_CONTINUITY`: primary deep semantic IMPLEMENTATION and REPAIR, including every repair stage 24.8 `REPAIR_PATH_DECISION` admits and the `ROOT_CAUSE_ESCAPE` implementation (24.8), together with the repo-native navigation, dependency-tracing, mechanical, static-inspection, test-generation, local validation and CI-diagnosis work that belongs to that same task | Any independent audit of its own work; any protected audit; controller, governance or merge authority; any candidate stage while it is not the `ACTIVE_PRIMARY_WRITER` |
+| **Claude Opus 5.6** (`claude-opus-5-6`) — `PRIMARY_WRITER` successor (unit U1) | Named prospective successor of U1 (24.14 `NAMED_SUCCESSOR_ACTIVATION`). Before U1 is `S2_SUCCESSOR_EFFECTIVE`: only a separately authorized bounded writer qualification outside every candidate lifecycle. Once it is: the `ACTIVE_PRIMARY_WRITER`, with the Claude Opus 5.5 role above, admitted on `PATH_A` only | Any candidate stage before U1 is `S2_SUCCESSOR_EFFECTIVE`; self-activation; credit from `claude-opus-5-5` or any other id; any independent audit of its own work; any protected audit; controller, governance or merge authority |
 | **GPT-6.2 Astra** (`gpt-6.2-astra`, on a Codex host) — `SECONDARY_WRITER` | Implementation and repair executor for ONE whole specialist stage — an IMPLEMENTATION, including a `ROOT_CAUSE_ESCAPE` implementation, or a repair stage that 24.8 admits — only when the ChatGPT controller routes that stage to it under `SECONDARY_ROUTE_SELECTION` (below) and every activation gate below holds, under the same prompt shape, validation ladder, budget slot and gates as the primary stage it replaces | Any audit or re-audit; any Sol-family model id; a route without its grant and gates; switching or being switched mid-stage; mutation concurrent with any other writer; automatic or self-selected routing; controller, governance or merge authority |
 | **GPT-6.1 Sol** (`gpt-6.1-sol`, on the ChatGPT Work/Codex host) — `PRIMARY_AUDITOR` | The incumbent `ACTIVE_SOL_AUDITOR` (below) while the route state is `PRE_ACTIVATION_VERIFIED`, as the PRIMARY independent auditor (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`, 24.4): the READ_ONLY fresh-context exhaustive whole-contract audit and each whole-contract re-audit of serious candidates, and for protected work the primary protected T4 `CLASS_C_CROSS_CONTRACT` route of `PROTECTED_AUDIT_ROUTES` (below) in the same execution, run under `SOL_AUDIT_USAGE_EFFICIENCY_V1` (24.4). Requested effort `Ultra`, mandatory for protected audits; speed `STANDARD`; subagents 0 by default (24.12) | Mutation; implementation or repair; routine GitHub status, CI polling, thread enumeration, repository archaeology or mechanical work that belongs to the controller or Claude; auditing a candidate that it, or any execution on its model id, implemented or repaired; any protected route outside `PROTECTED_AUDIT_ROUTES`; an automatic fallback after the successor activation |
 | **GPT-6.2 Sol** (`gpt-6.2-sol`) — `PRIMARY_AUDITOR` | Named prospective successor auditor (`GPT62_SOL_SUCCESSOR_ACTIVATION`, 24.14). Before activation: only the separately authorized bounded read-only qualification of 24.14, outside any candidate lifecycle. When the route state is `POST_ACTIVATION_VERIFIED` after the complete activation: the `ACTIVE_SOL_AUDITOR`, with the GPT-6.1 Sol role above (requested effort `Ultra`, mandatory for protected audits; speed `STANDARD`; subagents 0 by default) | Any production audit, protected audit or route before activation; implementation, repair or any executor role; mutation; self-activation; auditing a candidate that any execution on its model id implemented or repaired |
-| **Claude Sonnet 5.5** (`claude-sonnet-5-5`) — `SECONDARY_AUDITOR` candidate, per scope | DORMANT until 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes a scope (`ORDINARY` or `PROTECTED`) effective; before that, only a separately authorized bounded qualification outside every candidate lifecycle. Within an effective scope and only when routed under `SECONDARY_ROUTE_SELECTION`, an independent auditor to the same 24.4 standard as the primary: a fresh READ_ONLY exact-head whole-contract audit or re-audit with complete blocker collection, admitted on `PATH_A` only (24.12); protected work only as the secondary route of `PROTECTED_AUDIT_ROUTES` within an `EFFECTIVE` `PROTECTED` scope. An `ORDINARY`-only activation never reaches protected work | Implementation, repair or any mutation; self-activation; `PATH_B`; a scope that is not effective; auditing its own introducing amendment or a candidate whose material author set (24.4) includes `claude-sonnet-5-5`; controller, governance or merge authority |
+| **Claude Sonnet 5.5** (`claude-sonnet-5-5`) — `SECONDARY_AUDITOR` candidate, per scope (incumbent of units U2 and U3) | In each scope, that scope's `ACTIVE_SECONDARY_AUDITOR` (below) only while 24.7 `ROLE_SUCCESSION_RESOLUTION` resolves the scope's unit (U2 `ORDINARY`, U3 `PROTECTED`) to `S4_INCUMBENT_CONTINUITY`. DORMANT until 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes a scope (`ORDINARY` or `PROTECTED`) effective; before that, only a separately authorized bounded qualification outside every candidate lifecycle. Within an effective scope and only when routed under `SECONDARY_ROUTE_SELECTION`, an independent auditor to the same 24.4 standard as the primary: a fresh READ_ONLY exact-head whole-contract audit or re-audit with complete blocker collection, admitted on `PATH_A` only (24.12); protected work only as the secondary route of `PROTECTED_AUDIT_ROUTES` within an `EFFECTIVE` `PROTECTED` scope. An `ORDINARY`-only activation never reaches protected work | Implementation, repair or any mutation; self-activation; `PATH_B`; a scope that is not effective; auditing its own introducing amendment or a candidate whose material author set (24.4) includes `claude-sonnet-5-5`; controller, governance or merge authority; a scope whose unit does not resolve to it |
+| **Claude Sonnet 5.6** (`claude-sonnet-5-6`) — `SECONDARY_AUDITOR` successor, per scope (units U2 and U3) | Named prospective successor of U2 (`ORDINARY`) and, separately, of U3 (`PROTECTED`) (24.14 `NAMED_SUCCESSOR_ACTIVATION`). Before a unit is `S2_SUCCESSOR_EFFECTIVE`: only a separately authorized bounded qualification of that scope outside every candidate lifecycle. Once it is: that scope's `ACTIVE_SECONDARY_AUDITOR`, with the Claude Sonnet 5.5 role above in that scope only, admitted on `PATH_A` only; protected work only through an effective U3, never through U2 | Implementation, repair or any mutation; self-activation; `PATH_B`; a scope whose unit is not `S2_SUCCESSOR_EFFECTIVE`; credit from `claude-sonnet-5-5`, from its other scope or from any other id; auditing its own introducing amendment or a candidate whose material author set (24.4) includes `claude-sonnet-5-6`; controller, governance or merge authority |
 | **ChatGPT Work** | Substantial multi-step execution when a cloud browser/computer, many files, apps or evidence collection materially help, under the same prompt shape (24.6) and gates | Governance authority; accepted state; merge authority |
-| **Dot** — `PERSISTENT_INTELLIGENCE` | Advisory context recovery, evidence preparation, routine research and bounded read-only monitoring under the 24.9 profile | Formal or protected audit; a mandatory execution dependency; repository, GitHub or instruction mutation; dispatch; acceptance; merge, readiness or capital authority |
+| **Dot** — `PERSISTENT_INTELLIGENCE` | Advisory context recovery, evidence preparation, routine research and bounded read-only monitoring under the 24.9 profile, kept separate from any controller role it holds: an advisory output is never a controller act | In this advisory role: formal or protected audit; a mandatory execution dependency; repository, GitHub or instruction mutation; dispatch; acceptance; merge, readiness or capital authority |
+| **Dot** — `CONTROLLER` successor (unit U4) | Named prospective successor of U4 (24.14 `NAMED_SUCCESSOR_ACTIVATION`). Before U4 is `S2_SUCCESSOR_EFFECTIVE`: only a separately authorized bounded capability qualification outside every candidate lifecycle, with no controller act. Once it is: the `ACTIVE_CONTROLLER`, with the ChatGPT controller's role above except its audit fallback, and only within the capabilities its qualification demonstrated (24.14 `CONTROLLER_CAPABILITY_RUBRIC`); its backend model identity may stay `UNKNOWN` | Any controller act before U4 is `S2_SUCCESSOR_EFFECTIVE`, or outside its demonstrated capabilities; any independent, formal or protected audit, the `NON_PROTECTED_AUDIT_FALLBACK` included; implementation or repair; candidate text with concealed or misattributed provenance; merge, readiness, credential, private-API, order or capital authority; substituting for a human decision, grant or authorization; bypassing a platform safeguard; an autonomous scheduler or auto-loop; unrestricted delegation; automatic or unauthorized mutation; self-activation |
 | **Deep Research** — `EXTERNAL_RESEARCH` | Load-bearing external research when 24.9 `RESEARCH_SUFFICIENCY_DECISION` returns `DEEP_RESEARCH_REQUIRED` | Repository/PR/CI state; implementation; mutation; gate waivers |
 
 `ACTIVE_SOL_AUDITOR` — exactly one model id holds the primary independent audit route, the primary protected route
@@ -877,6 +893,36 @@ availability or a guess:
   that id's literal `MODEL_ID_REQUIRED` (none while `UNRESOLVED`). Dated records, completed transitions and the
   introducing transition of `CRYPTO_CORE_FINAL_CONTROL_PLANE_STABILIZATION_V1` (24.14) name the literal model they
   state. Distinct Sol ids confer no rights on one another.
+
+`ACTIVE_ROLE_HOLDERS` — each named succession unit (24.7 `NAMED_SUCCESSION_UNITS`) has exactly one holder at any time,
+or none. After this amendment's adoption (24.14 `CLAUDE56_DOT_CONTROLLER_TRANSITION`) the holder is determined only by
+24.7 `ROLE_SUCCESSION_RESOLUTION` (U1–U3) or `CONTROLLER_ROLE_RESOLUTION` (U4) from positive current evidence — never
+from the absence of a record, memory, preference, availability, a host listing, a product description or a guess:
+
+- `ACTIVE_PRIMARY_WRITER` (U1): `claude-opus-5-5` in `S4_INCUMBENT_CONTINUITY`, and in `S1_PUBLICATION_PENDING` while
+  the unit's last verified case is `S4`; `claude-opus-5-6` in `S2_SUCCESSOR_EFFECTIVE`; otherwise none, and primary
+  writer stages hold (a `SECONDARY_WRITER` stage stays decided by `SECONDARY_ROUTE_SELECTION` below).
+- `ACTIVE_SECONDARY_AUDITOR`, for each scope separately (U2 `ORDINARY`, U3 `PROTECTED`): `claude-sonnet-5-5` in
+  `S4_INCUMBENT_CONTINUITY`, and in `S1_PUBLICATION_PENDING` while the unit's last verified case is `S4`, routable only
+  while its own scope is `EFFECTIVE` (24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION`); `claude-sonnet-5-6` in
+  `S2_SUCCESSOR_EFFECTIVE`; otherwise none, and that scope is unroutable. A rule that requires a scope to be
+  `EFFECTIVE` reads the state of that scope's holder: the incumbent's scope state, or the successor's unit state.
+- `ACTIVE_CONTROLLER` (U4): the ChatGPT controller in `S4_INCUMBENT_CONTINUITY`; Dot in `S2_SUCCESSOR_EFFECTIVE`;
+  otherwise none, and every controller act holds except those 24.7 `CONTROLLER_ROLE_RESOLUTION` admits for U4's own
+  decision and recovery.
+- Wherever an active rule of this section, sections 1–19, `AGENTS.md`, the host adapters, the prompting guides or a
+  companion procedure names Claude Opus 5.5 or `claude-opus-5-5` as the writer, Claude Sonnet 5.5 or
+  `claude-sonnet-5-5` as a scope's secondary auditor, or the ChatGPT controller (or "the controller") in its controller
+  role, it names that unit's active holder and, for a model, that holder's literal `MODEL_ID_REQUIRED` (none while the
+  unit has no holder). Three uses stay literal: the `NON_PROTECTED_AUDIT_FALLBACK` (24.4), which only the ChatGPT
+  controller performs and only while it is the `ACTIVE_CONTROLLER`; the ChatGPT Work attribution of `NO_SELF_AUDIT`
+  (24.4); and the 24.14 effort, qualification and scope records of `claude-sonnet-5-5`. Dated records, completed
+  transitions and the introducing transition (24.14 `CLAUDE56_DOT_CONTROLLER_TRANSITION`) name the literal holder they
+  state.
+- Credit never transfers: a qualification, activation, scope state, runtime proof, execution count, audit or acceptance
+  belongs to the id, scope or controller holder that earned it and is never credited to another, so distinct ids and
+  scopes confer no rights on one another. A change of holder never invalidates accepted specialist evidence (24.7
+  `CONTROLLER_ROLE_TRANSFER`).
 
 `PROTECTED_AUDIT_ROUTES` — the one audit-route decision (`TOTAL_DISJOINT_ROUTE_PARTITION_V1`) for every audit and
 re-audit stage; its protected column is the protected-route decision. Protected T4 has two possible routes: the
@@ -921,7 +967,8 @@ the `DISPATCHABLE` state), and together they cover every input. Each dispatch is
 | `P5_PRIMARY_UNSETTLED` | Primary `UNSETTLED`; or primary `DISPATCHABLE`, a human reason `WITHHOLDS` it and `R1` does not select the secondary | The secondary when `R1_ROUTE_SECONDARY` selects it on a human reason; otherwise HOLD for the missing capability evidence, the contradiction's resolution, a grant or the human's decision | The same; never the fallback |
 
 Nothing else reassigns or silently substitutes T4 — not the other Sol id, GPT-6 Astra, Codex GPT-5.6 Sol, Claude Opus
-5.5, GPT-6.2 Astra, an `ORDINARY`-only secondary auditor, the ChatGPT controller, ChatGPT Work, Dot or any other lane;
+5.5, Claude Opus 5.6, GPT-6.2 Astra, an `ORDINARY`-only secondary auditor, the ChatGPT controller, ChatGPT Work, Dot in
+any role or any other lane;
 an `ORDINARY` scope never reaches protected work. A retired or permanently unavailable protected auditor with no
 authorized eligible successor is a `MATERIAL_CAPABILITY_CHANGE` (24.13), never permission for arbitrary
 substitution. Non-protected work continues under 24.4. A reference to `GPT61_SOL_T4_EXCLUSIVE`, or to the primary as
@@ -941,12 +988,20 @@ Outside the council — none is routable, a fallback or a dependency: **Copilot 
 Codex GPT-5.6 Luna `NOT_IN_ACTIVE_COUNCIL`** (Claude Sonnet 5 is a different model id from `claude-sonnet-5-5`). A
 superseded lane is never an automatic fallback:
 `MODEL_FALLBACK=PROHIBITED` holds for every serious routed crypto_core task (24.12). Their former roles moved:
-status, polling and mechanics to the ChatGPT controller's live verification or the routed session's own terminal
-proof; repo-native, bounded and clear-spec engineering to the Claude Opus 5.5 task that needs it; independent
+status, polling and mechanics to the `ACTIVE_CONTROLLER`'s live verification or the routed session's own terminal
+proof; repo-native, bounded and clear-spec engineering to the `ACTIVE_PRIMARY_WRITER` task that needs it; independent
 review, including protected T4, to the independent auditor routes (24.4, `PROTECTED_AUDIT_ROUTES`); deep semantic
-implementation to Claude Opus 5.5. Earlier
+implementation to the `ACTIVE_PRIMARY_WRITER`. Earlier
 definitions survive only in the HISTORICAL sections and the dated changelog. Activating any of them is a
 `MATERIAL_CAPABILITY_CHANGE` (24.13).
+
+A unit's replaced holder joins this list only for that unit, from the record that makes the unit
+`S2_SUCCESSOR_EFFECTIVE` (24.7): **Claude Opus 5.5 `SUPERSEDED_BY_OPUS_5_6`** (U1); **Claude Sonnet 5.5
+`SUPERSEDED_BY_SONNET_5_6`** for that scope only (U2, U3; its scope record unchanged, 24.14); **the ChatGPT controller
+`SUPERSEDED_AS_CONTROLLER`** (U4). A superseded holder, like a revoked successor, is never an automatic fallback,
+default or dependency: it holds its unit again only through a separately authorized `BOUNDED_RECOVERY_DECISION`
+(24.5) recorded after the boundary it recovers from, published and freshly verified (24.14
+`NAMED_SUCCESSOR_ACTIVATION`, revocation and recovery).
 
 `SECONDARY_ROUTE_SELECTION` — the one decision that routes a whole later stage to a secondary role: the
 `SECONDARY_WRITER` for an implementation or repair stage, the `SECONDARY_AUDITOR` for an audit or re-audit within
@@ -1038,10 +1093,14 @@ question for separately authorized evaluation on fixed examples outside a candid
 excludes a role from consideration on the evidence reviewed. `ADOPTED_PROSPECTIVE` describes a role expressly
 approved for future stages, routable only after the complete 24.14 transition and subject to every stage gate.
 `claude-sonnet-5-5` as `SECONDARY_AUDITOR` is `ADOPTED_PROSPECTIVE_CONDITIONAL` per scope and is never a writer.
-These labels grant no permissions.
+`claude-opus-5-6` as `PRIMARY_WRITER`, `claude-sonnet-5-6` as `SECONDARY_AUDITOR` per scope (never a writer) and Dot as
+`CONTROLLER` (never an auditor or writer) are the named successors of 24.14 `NAMED_SUCCESSOR_ACTIVATION`:
+`ADOPTED_PROSPECTIVE_CONDITIONAL` per unit, with no dispatch, stage or controller authority before their unit is
+`S2_SUCCESSOR_EFFECTIVE` except their bounded qualification. These labels grant no permissions.
 
-Changing an executor or audit role — other than the named conditional activations that
-`GPT62_SOL_SUCCESSOR_ACTIVATION` and `SECONDARY_AUDITOR_SCOPE_ACTIVATION` (24.14) already define — requires a separate prospective controller adoption decision and
+Changing an executor, audit or controller role — other than the named conditional activations that
+`GPT62_SOL_SUCCESSOR_ACTIVATION`, `SECONDARY_AUDITOR_SCOPE_ACTIVATION` and `NAMED_SUCCESSOR_ACTIVATION` (24.14)
+already define — requires a separate prospective controller adoption decision and
 protected control-plane amendment. For the exact proposed ID and role, supply attributable host selection, supported
 effort and speed, actual runtime and thinking, and a representative whole-stage result with independent
 correctness and validation evidence. Compare end-to-end usage and completion risk against the accepted lane.
@@ -1165,18 +1224,21 @@ exception to the Sol-family prohibition; no amendment proposes one.
   (`P0_UNRESOLVED_AUTHORITY`, `P5_PRIMARY_UNSETTLED`, or `P3_PRIMARY_AUTHOR_EXCLUDED` pending a grant, evidence or the
   secondary's recovery), WAITS on the frozen exact head (`P2_PRIMARY_UNAVAILABLE`,
   `CLASS_C_LANE_REQUIRED_BUT_UNAVAILABLE`) or stops with proof (`P3_PRIMARY_AUTHOR_EXCLUDED` with no independent
-  route); GPT-6 Astra, Codex GPT-5.6 Sol, Claude Opus 5.5, GPT-6.2 Astra, an
-  `ORDINARY`-only secondary auditor, the ChatGPT controller, ChatGPT Work, Dot and any self-review never satisfy a
-  protected audit, and none silently substitutes for it.
+  route); GPT-6 Astra, Codex GPT-5.6 Sol, Claude Opus 5.5, Claude Opus 5.6, GPT-6.2 Astra, an
+  `ORDINARY`-only secondary auditor, the ChatGPT controller, ChatGPT Work, Dot in any role and any self-review never
+  satisfy a protected audit, and none silently substitutes for it.
 - `NON_PROTECTED_AUDIT_FALLBACK` — for a candidate with NO protected trigger only, and only in the non-protected
   `P2_PRIMARY_UNAVAILABLE` case of 24.3 `PROTECTED_AUDIT_ROUTES` (the primary's positive limitation, `R1` not selecting
   a secondary), for a reason recorded in the task handoff (never as durable model state) that names that limitation —
   `GPT61_SOL_UNAVAILABLE` (D unavailable, or C `INCAPABLE`), `GPT61_SOL_QUOTA_BLOCKED` or
   `GPT61_SOL_RUNTIME_PROOF_STOPPED_BEFORE_SUBSTANTIVE_AUDIT` (an earlier admission stop), with the secondary route's
-  case recorded — the ChatGPT controller may perform it, as the last resilience mechanism and never as default routing, provided
+  case recorded — the ChatGPT controller may perform it while it is the `ACTIVE_CONTROLLER` (24.3), as the last
+  resilience mechanism and never as default routing, provided
   it (including through ChatGPT Work) neither implemented nor repaired the candidate. A fallback audit meets every
   requirement of `GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1` except the lane, records its fallback reason, and never
-  satisfies a protected audit. GPT-6 Astra and Codex GPT-5.6 Sol are no fallback lane. An unresolved auditor route
+  satisfies a protected audit. While any other holder is the `ACTIVE_CONTROLLER`, or the controller unit has no holder,
+  the fallback does not exist: Dot never performs or inherits it, and the non-protected `P2` case takes its secondary
+  route or waits on the exact head. GPT-6 Astra and Codex GPT-5.6 Sol are no fallback lane. An unresolved auditor route
   is never a fallback reason: the audit holds under `COMMON_AUDITOR_ROUTE_ADMISSION` (24.7); nor is an unresolved
   author (`P0`), the primary's author exclusion (`P3`) or an unsettled or withheld primary (`P5`). No independent
   eligible reviewer → `STOP_WITH_PROOF`; no other reviewer lane is added.
@@ -1201,14 +1263,20 @@ exception to the Sol-family prohibition; no amendment proposes one.
   set as `UNRESOLVED`; a label, host, family name or role claim proves nothing. The set records actual authorship
   only, so a writer that is merely nominated is no member: for writer gate G (24.3) the controller judges eligibility
   against a labelled hypothetical projection — this set plus the nominated executor id, an input fixed before any
-  selection — which is never recorded or reported as actual authorship.
+  selection — which is never recorded or reported as actual authorship. Dot is such a contributor in every role: its
+  name, role, product description or controller qualification never resolves its backend identity, so Dot text
+  materially reused in a candidate keeps Dot in the set as `UNRESOLVED` (holding every route, `P0`) unless that backend
+  is execution-proven on `PATH_A`. The requirements, blocker identities and validation demands that any controller
+  compiles into a serious prompt are not authorship; candidate text whose origin is concealed or misattributed is a
+  material contradiction that holds every route until its author is resolved.
 - `AUDIT_ROUTE_ELIGIBILITY` — the one structural pre-dispatch decision per nominated audit or re-audit route (24.3
   `PROTECTED_AUDIT_ROUTES` layer B), taken by the controller before capability and availability on evidence that
   exists before dispatch: (1) the core route authority resolved (24.7, never `UNRESOLVED`); (2) every material
   author's identity resolved; (3) the nominated model id outside the `MATERIAL_AUTHOR_SET` (`NO_SELF_AUDIT`), for
   writer gate G outside its labelled projection; (4) the role routable for the stage — the resolved
   `ACTIVE_SOL_AUDITOR` as primary, or the `SECONDARY_AUDITOR` with the scope of the stage's protection class
-  `EFFECTIVE` (24.14; an `ORDINARY` scope never for protected work). The first failing condition decides: HOLD (1 or
+  `EFFECTIVE` (24.14; an `ORDINARY` scope never for protected work) and the nominated id that scope's
+  `ACTIVE_SECONDARY_AUDITOR` (24.3, resolved under 24.7). The first failing condition decides: HOLD (1 or
   2, for every route); `AUTHOR_EXCLUDED` for that route only (3, a self-audit); `NOT_ROUTABLE` for that route only
   (4); otherwise `ELIGIBLE`. It never consumes host capability, availability, a route reason or a grant. Dispatching a
   secondary route also needs `R1_ROUTE_SECONDARY` (24.3: its recorded route reason and applicable grant), which
@@ -1249,11 +1317,12 @@ exception to the Sol-family prohibition; no amendment proposes one.
   literal); the session's 24.12 runtime row; the
   path-specific `INDEPENDENCE_ASSURANCE` row below, evaluated with the session's own evidence; a fresh READ_ONLY
   context with no writer role or authorship; and no contradiction — an actual identity different from the nominated id
-  or equal to a material author, a newly known or unresolved author, a changed head or a lost authority. PASS permits
-  substantive work. A failure stops before substance with no verdict and no slot (24.8) and returns the unstarted stage
-  as recorded evidence for a new routing instance: the route's `AUDIT_ROUTE_AVAILABILITY` becomes `LIMITED` for the
-  stage, an unresolved author holds every route (`P0_UNRESOLVED_AUTHORITY`), an actual author match records that route
-  `AUTHOR_EXCLUDED`, and no grant cures either. A retained same-execution resumption re-proves this
+  or equal to a material author, a newly known or unresolved author, a changed head, a lost authority, a nominated id
+  other than its unit's resolved holder (24.7) or a dispatch record not issued by the resolved `ACTIVE_CONTROLLER`.
+  PASS permits substantive work. A failure stops before substance with no verdict and no slot (24.8) and returns the
+  unstarted stage as recorded evidence for a new routing instance: the route's `AUDIT_ROUTE_AVAILABILITY` becomes
+  `LIMITED` for the stage, an unresolved author holds every route (`P0_UNRESOLVED_AUTHORITY`), an actual author match
+  records that route `AUTHOR_EXCLUDED`, and no grant cures either. A retained same-execution resumption re-proves this
   admission (24.8 `OPERATIONAL_INTERRUPTION`).
 - `INDEPENDENCE_ASSURANCE` — the path-specific independence row, evaluated in `AUDIT_SESSION_ADMISSION` with the
   dispatched session's own evidence; its pre-dispatch prerequisites (every author resolved, the nominated id outside
@@ -1707,7 +1776,8 @@ and Dot's authorized advisory, context and routine research work. It never cover
 (which needs a grant under `SECONDARY_ROUTE_SELECTION`); global system changes, unknown package sources, credential
 access, another lifecycle's environment, manifest expansion or weakened TLS or package integrity; exceeding the 24.8
 budget or leaving the ordinary repair and re-audit order; a new material security-boundary change; first
-qualification or activation authority; destructive or hard-to-reverse operations; and any readiness, trading,
+qualification or activation authority; any named unit's qualification, activation, revocation, recovery or restoration
+and any controller-role transfer (24.7, 24.14); destructive or hard-to-reverse operations; and any readiness, trading,
 private-API or capital boundary. An operation outside the grant is never authorized by presenting it as routine.
 
 `GRANT_APPLICABILITY` — the one decision whether a human grant authorizes a stage. A grant records its actor, the
@@ -1723,7 +1793,8 @@ defect into acceptance, or a non-independent review into an independent one, and
 adoption, adopted-role continuity, qualification, requalification, activation, external synchronization or
 fresh-context verification — when it names: the contract and policy revision; the candidate or qualification identity
 and exact head where applicable; the failure or limitation class; the actor and source; the permitted models, roles,
-hosts and recovery actions; the effort and runtime policy; the substantive executions allowed; the required
+hosts and recovery actions — a named unit's recovery, restoration of a superseded holder or a controller-role
+transfer (24.7) included; the effort and runtime policy; the substantive executions allowed; the required
 validation and independent adjudication; any conditional activation authority; completion conditions, expiry,
 revocation, supersession and prohibited actions. The controller judges technical feasibility and pre-dispatch
 independence eligibility before dispatch; each dispatched session proves its own runtime and independence before
@@ -1802,7 +1873,8 @@ local and live evidence before any mutation. Exactly one case applies, and none 
   ladder applied and the controller-pinned actual cumulative execution count (24.8).
 
 `MUTATION_PERMISSION` — the one decision that lets an admitted writer session mutate the candidate, taken in the
-executing session after dispatch. It consumes, in order: the controller's dispatch record (the stage's
+executing session after dispatch. It consumes, in order: the dispatch record of the resolved `ACTIVE_CONTROLLER`
+(24.7 `CONTROLLER_ROLE_RESOLUTION`) (the stage's
 `COMMON_AUDITOR_ROUTE_ADMISSION` result, its `WRITER_ENTRY_DECISION` case and, for a secondary stage, the
 `SECONDARY_ROUTE_SELECTION` case with the A–G record); the session's own runtime admission on its 24.12 row (for a
 `SECONDARY_WRITER` its D and E confirmation); the re-proven entry state with `CANDIDATE_OPERATIONS_SETTLED`; this
@@ -1812,7 +1884,9 @@ mutating action class (grants above, the stage's `GITHUB_AUTHORIZATION`). It per
 mutation: before substantive work the session stops with no slot consumed and returns to the controller, and no earlier
 decision is taken from this result. For a secondary stage a known contradiction of its A–G record is a missing input:
 an executing id other than the nominated one, a material author outside gate G's projection, a lapsed authority, or
-evidence that gate G's witness is no longer both `ELIGIBLE` and `CAPABLE`.
+evidence that gate G's witness is no longer both `ELIGIBLE` and `CAPABLE`. For every stage a dispatch record from any
+other issuer, or for a primary stage a `MODEL_ID_REQUIRED` other than the `ACTIVE_PRIMARY_WRITER` that 24.7
+`ROLE_SUCCESSION_RESOLUTION` resolves for it (an alias or family name never matches), is a missing input.
 
 `PUBLICATION_DECISION` — a candidate has exactly one draft PR, decided by the proven publication state under
 `CANDIDATE_OPERATIONS_SETTLED`: an operation that may still push or create a PR holds every publication. A substantive
@@ -1843,7 +1917,10 @@ a prompt never drops a stop condition, invariant, permission boundary or validat
 polling need no serious prompt. After canonical adoption, the `MODEL_RUNTIME_PROOF` of every candidate specialist
 stage prompt carries that stage's `COMMON_AUDITOR_ROUTE_ADMISSION` result (24.7), compiled at dispatch, and for an
 audit or re-audit the 24.3 `PROTECTED_AUDIT_ROUTES` case with its typed A–D basis; the executing
-session's `AUDIT_SESSION_ADMISSION` is never a compile input.
+session's `AUDIT_SESSION_ADMISSION` is never a compile input. After the adoption of
+`CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1` (24.14) it also carries the 24.7 `CONTROLLER_ROLE_RESOLUTION` case
+with the issuing `ACTIVE_CONTROLLER`, and the `ROLE_SUCCESSION_RESOLUTION` case and record origin of the unit whose
+holder the stage names.
 
 `PROMPT_COMPACTION_V1` — compaction optimizes within `SERIOUS_PROMPT_COMPILER`, never against it. Stable policy
 lives in this repository, and a serious prompt references it instead of reproducing it. The twelve top-level
@@ -1886,7 +1963,8 @@ invalid or interrupted execution and the remaining legal stages; any
 `EFFORT_MISMATCH_WAIVER` (24.12) with its binding, the controller's sufficiency judgement and the true actual; for a
 `PATH_B` admission or a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION`, the residual assurance limitation (24.4) and, for the
 latter, its decision and named `UNKNOWN` fields; after adoption, in every controller-accepted handoff,
-the `SOL_ROUTE_STATE` record and the other role assignment states (24.7); and exactly one next safe action. Missing facts are `UNKNOWN`, never
+the `SOL_ROUTE_STATE` record and the other role assignment states (24.7), with the four `NAMED_SUCCESSION_RECORD`
+unit entries once they exist; and exactly one next safe action. Missing facts are `UNKNOWN`, never
 invented; failure tails only; a handoff never authorizes mutation. Runtime fields that do not apply to the stage
 are `N/A`; optional unavailable telemetry is `UNKNOWN`.
 
@@ -1911,7 +1989,9 @@ adjudication; successful-test narratives are omitted.
    `.claude/skills/crypto-core-token-efficient-loop/SKILL.md`; a `SECONDARY_WRITER` stage:
    `.codex/skills/crypto-core-executor-fallback/SKILL.md`; a Sol audit: `.codex/skills/crypto-core-max-safe/SKILL.md`;
    a `SECONDARY_AUDITOR` in an effective scope: the audit-only profile of `CLAUDE.md` with the controller's audit
-   preflight packet (24.4), never the writer skill;
+   preflight packet (24.4), never the writer skill; the `ACTIVE_CONTROLLER`: its external instructions (the ChatGPT
+   Project Instructions, or the Dot instructions while Dot holds or is receiving the role), which apply this section and
+   grant no authority;
 4. `docs/crypto_core/continuity/CONTINUITY_INDEX.md`;
 5. the latest accepted bounded handoff or continuity pointer, if one exists;
 6. fresh local repository proof and live GitHub proof.
@@ -1932,11 +2012,13 @@ continuity → archives → memory. Fresh evidence overrides a stale handoff. Th
 only: no handoff, state record, archive or memory ever relaxes a rule of this doctrine.
 
 `EFFECTIVE_ROUTE_RECOVERY` — the governing authority is this section as accepted on main; the external ChatGPT
-Project Instructions and the adapters apply it and never redefine it. A fresh context reconstructs the effective
-model routes from that authority plus attributable accepted evidence; the `ACTIVE_SOL_AUDITOR` (24.3) is resolved
-only by `SOL_ROUTE_STATE_RESOLUTION` below and every other role only by `ROLE_ASSIGNMENT_STATE` below. No local flag,
-memory note or new registry records a route. A conflict
-between Project Instructions, an adapter and this section is resolved in favour of this section and reported as
+Project Instructions, the Dot instructions and the adapters apply it and never redefine it. A fresh context
+reconstructs the effective model routes from that authority plus attributable accepted evidence; the
+`ACTIVE_SOL_AUDITOR` (24.3) is resolved only by `SOL_ROUTE_STATE_RESOLUTION` below, the holder of each named unit only
+by `ROLE_SUCCESSION_RESOLUTION` and `CONTROLLER_ROLE_RESOLUTION` below, and every other role only by
+`ROLE_ASSIGNMENT_STATE` below. No local flag, memory note — Dot's persistent memory included — or new registry records
+a route. A conflict
+between the external instructions, an adapter and this section is resolved in favour of this section and reported as
 drift. Context compaction or loss is recovered the same way and never resets a lifecycle count or authority.
 
 `ROLE_ASSIGNMENT_STATE` — the one decision that makes a 24.3 role routable. The controller resolves each role
@@ -1945,14 +2027,16 @@ a record, memory, preference or availability — and adapters and prompts carry 
 
 | Role | Resolved by | While unresolved |
 |---|---|---|
-| `PRIMARY_WRITER` | Canonical policy (24.3) | Core: candidate writer stages hold |
+| `CONTROLLER` | `CONTROLLER_ROLE_RESOLUTION` below (unit U4) | Core: every controller act holds except those that decision admits for U4's own pending decision and recovery; no stage is dispatched or accepted, and no other unit, route or scope state changes |
+| `PRIMARY_WRITER` | Canonical policy (24.3), its holder by `ROLE_SUCCESSION_RESOLUTION` below (unit U1) | Core: candidate writer stages hold while canonical policy is unresolved; while only U1 has no holder, primary writer stages hold and a `SECONDARY_WRITER` stage stays decided by 24.3 `SECONDARY_ROUTE_SELECTION` |
 | `PRIMARY_AUDITOR` | `SOL_ROUTE_STATE_RESOLUTION` below | Core: `COMMON_AUDITOR_ROUTE_ADMISSION` holds every candidate stage |
 | `SECONDARY_WRITER` | Adopted-role continuity (24.3 `SECONDARY_WRITER_ADOPTED_IDS`) → `VERIFIED` | Optional: that role alone is unroutable |
-| `SECONDARY_AUDITOR`, `ORDINARY` and `PROTECTED` each separately | 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` → `EFFECTIVE` per scope | Optional: that scope alone is unroutable |
+| `SECONDARY_AUDITOR`, `ORDINARY` and `PROTECTED` each separately | 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` → `EFFECTIVE` per scope, its holder by `ROLE_SUCCESSION_RESOLUTION` below (units U2, U3) | Optional: that scope alone is unroutable |
 | `PERSISTENT_INTELLIGENCE` (Dot) | The 24.9 profile and 24.14 `OPTIONAL_DOT_ALIGNMENT` | Optional: Dot work is unrouted |
 
-A failed, stopped, deferred or contradicted optional role never holds, reverts or dequalifies a verified incumbent or
-the other scope. From the merge of the change that introduces this policy until its `CORE_POLICY_ADOPTION` (24.14)
+A failed, stopped, deferred or contradicted optional role never holds, reverts or dequalifies a verified incumbent,
+the other scope or another named unit. From the merge of the change that introduces this policy until its
+`CORE_POLICY_ADOPTION` (24.14)
 completes, no new candidate stage starts; governance, the adoption steps and authorized administrative operations
 proceed.
 
@@ -2058,6 +2142,223 @@ authorization and before any mutation or substantive work, and records its resul
   retroactively. After resolution the same execution resumes only when the resolved state still admits it under its
   role-specific gates; an audit whose admitted route proves wrong did substantive work without governing authority
   (24.4 `RUNTIME_PROOF_BEFORE_AUDIT`).
+
+`NAMED_SUCCESSION_UNITS` — four independent units, each with one incumbent and one named prospective successor (24.14
+`NAMED_SUCCESSOR_ACTIVATION`). No unit's state, decision, failure, deferral, revocation or recovery changes another
+unit, the `ACTIVE_SOL_AUDITOR`, the `SECONDARY_WRITER`, an incumbent's existing scope state or `PRODUCT_DEFAULT`:
+
+| Unit | Role | Incumbent | Successor |
+|---|---|---|---|
+| U1 | `PRIMARY_WRITER` | Claude Opus 5.5 (`claude-opus-5-5`) | Claude Opus 5.6 (`claude-opus-5-6`) |
+| U2 | `SECONDARY_AUDITOR`, `ORDINARY` scope | Claude Sonnet 5.5 (`claude-sonnet-5-5`), its `ORDINARY` scope | Claude Sonnet 5.6 (`claude-sonnet-5-6`), `ORDINARY` |
+| U3 | `SECONDARY_AUDITOR`, `PROTECTED` scope | Claude Sonnet 5.5, its `PROTECTED` scope | Claude Sonnet 5.6, `PROTECTED` |
+| U4 | `CONTROLLER` | The ChatGPT controller | Dot |
+
+`NAMED_SUCCESSION_RECORD` — each unit's state is held separately, with the discipline of `SOL_ROUTE_STATE_RESOLUTION`
+above. Git and GitHub prove repository state only; no repository state, host listing, model availability, product
+description or memory stands in for a unit entry.
+
+- Record. Every controller-accepted handoff after this amendment's adoption carries one entry per unit: the
+  successor's state (24.14 `NAMED_SUCCESSOR_ACTIVATION`); whether that successor was ever `EFFECTIVE`; the unit's last
+  verified case (`S2`, `S3` or `S4` below, as the adoption or the latest completed holder decision fixed it); the
+  latest holder decision with its origin, its publication in each mandatory publication source (24.14
+  `PROJECT_INSTRUCTIONS_PUBLICATION`) and its fresh verification; and the accepted policy revision. A holder decision
+  is an activation (24.14 step 6), the revocation of an `EFFECTIVE` successor, a recovery decision that restores the
+  incumbent or re-activates the successor, or the recorded lapse of a pending activation's or recovery's authority
+  (24.14; for U4 `CONTROLLER_ROLE_TRANSFER` below). It is pending from its record until it is published in every
+  mandatory source and a fresh context has verified it from the published sources alone and recorded that verification
+  — for U1–U3 a context of the `ACTIVE_CONTROLLER`; for U4 one of the holder its decided state names or, when that state
+  names none, the read-only vacancy verification of `CONTROLLER_ROLE_TRANSFER` below, which names no holder. At most
+  one holder decision per unit is pending: a revocation or lapse that supersedes a pending decision becomes the pending
+  one, and a U4 custody recovery carries the pending decision that left U4 without a holder — its holder's revocation or
+  an earlier custody recovery's lapse — into its own publication (`CONTROLLER_ROLE_TRANSFER` below). Qualification
+  progress, a deferral and the revocation of a successor that is neither `EFFECTIVE` nor the subject of a pending
+  holder decision change no holder, publish no line and are recorded in the entry alone. The adoption's fresh
+  controller verification (24.14 `CLAUDE56_DOT_CONTROLLER_TRANSITION`) is the origin of each initial entry —
+  `DORMANT`, never `EFFECTIVE`, last verified case `S4`, no decision; every later entry names the decision record it
+  follows and the entry it supersedes. The external instructions name each unit's decided holder state on its own
+  line (24.14 `PROJECT_INSTRUCTIONS_PUBLICATION`) and grant no authority.
+- Currentness. An entry is current only when the resolving controller establishes all of: (1) it comes from the
+  designated current accepted state, as in `SOL_ROUTE_STATE_RESOLUTION` Currentness above; (2) its origin is present
+  and every later accepted handoff in hand carries the same entry; (3) the canonical policy on main still defines the
+  unit; (4) that controller's own external instructions — the Project Instructions for the ChatGPT controller, the Dot
+  instructions for Dot — name for that unit the state that the entry records as published there (the latest
+  decision's decided state once its line is republished there, otherwise the state published before it), and no other
+  accessible mandatory publication source names a state the entry does not record for it; and (5) no conflicting
+  record is known. Publication progress is no currentness condition: a recorded decision whose publication or fresh
+  verification is unfinished leaves a matching entry current, in `S1_PUBLICATION_PENDING` below. A timestamp, a recent
+  conversation, a matching SHA or the absence of a newer record never establishes currentness alone.
+- Reuse. A current entry is reused across stages, hosts, quota resets and context compaction without new human
+  confirmation while it stays uncontradicted; it is re-established only after a fresh or lost controller context, a
+  change of 24.3, 24.7 or 24.14 on main, a known decision for that unit, a controller transfer or a conflict.
+- Recovery. For an entry that is missing, stale, inaccessible or contradictory, the resolving controller makes one
+  bounded attempt: it retrieves the designated record through the accepted handoff chain or the continuity pointer
+  that the latest handoff or the external instructions identify and, only where that cannot establish currentness,
+  obtains one focused current human confirmation of that unit's decision state (24.5). That confirmation can establish
+  which record is current and that no activation decision was made for the unit; it never supplies qualification
+  evidence, an activation record, execution identity or capability evidence, so it never establishes
+  `S2_SUCCESSOR_EFFECTIVE`. When the one attempt leaves the entry unresolved, its hold continues on the recorded reason,
+  without a repeated recovery loop, until new attributable evidence arrives. For U4 the attempt is read-only and the
+  resolution is the human's (`CONTROLLER_ROLE_TRANSFER` below).
+- Supersession. A statement that a later recorded decision supersedes is stale and authorizes nothing; in an external
+  source that is no longer a mandatory publication source — the Dot instructions after an aborted U4 activation, the
+  revocation of an effective Dot or a restoration of the ChatGPT controller — it is drift to correct, never
+  `CONTRADICTORY`. A verified
+  `S2_SUCCESSOR_EFFECTIVE` is never reverted by a stale or inconsistent incumbent statement. Nothing restores a
+  superseded holder automatically: a successor that stops being `EFFECTIVE` leaves its unit without a holder until a
+  recovery decision completes.
+
+`ROLE_SUCCESSION_RESOLUTION` (units U1–U3) and `CONTROLLER_ROLE_RESOLUTION` (unit U4) — the one holder decision per
+unit, applied to each unit separately: by the `ACTIVE_CONTROLLER` at every stage boundary for U1–U3, and by each
+would-be controller before any controller act for U4. Adapters, prompts and the external instructions carry the result
+and never resolve it. The rows are tested in order and the first that applies decides:
+
+| Case | The unit's entry (`NAMED_SUCCESSION_RECORD`) | Holder | New stages and acts of the unit's role |
+|---|---|---|---|
+| `S0_UNRESOLVED` | Not current: missing, stale, inaccessible or contradictory | None | HOLD; only the Recovery above proceeds |
+| `S1_PUBLICATION_PENDING` | Current, with its latest holder decision pending | U1–U3: the incumbent while the last verified case is `S4` (for U2 and U3 only while its own scope is `EFFECTIVE`), otherwise none — a pending decision never moves the role to its decided holder, and a pending revocation removes an `EFFECTIVE` successor at once; U4: none (the freeze of `CONTROLLER_ROLE_TRANSFER` below) | That decision's publication and fresh verification proceed, each on its current authority (24.14); the holder named proceeds under its existing gates; no stage routes to the decided holder before that verification |
+| `S2_SUCCESSOR_EFFECTIVE` | Current, no decision pending; the successor `EFFECTIVE` on its published, freshly verified record | The successor | Proceed to role-specific admission with the successor id |
+| `S3_VACANT` | Current, no decision pending; the successor no longer `EFFECTIVE` after it was, with no completed restoration of the incumbent since | None | HOLD until a recovery decision (24.5 `BOUNDED_RECOVERY_DECISION`) completes |
+| `S4_INCUMBENT_CONTINUITY` | Current, no decision pending; the successor never `EFFECTIVE` — `DORMANT`, `QUALIFYING`, `QUALIFIED`, `FAILED`, `DEFERRED` or `REVOKED` — or, after it was, a completed restoration of the incumbent since | The incumbent — for U2 and U3 only while its own scope is `EFFECTIVE` (24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION`) | Proceed under the incumbent's existing gates |
+
+- Totality and disjointness: `S0` takes every entry that is not current and `S1` every current entry whose latest
+  holder decision is pending; the rest split on the successor's state and history alone — `EFFECTIVE` (`S2`), no
+  longer `EFFECTIVE` after having been, without a restoration since (`S3`), otherwise (`S4`). A pending qualification
+  (`QUALIFYING`, `QUALIFIED`), a failure, a deferral and a revocation before effectiveness are `S4`. Because
+  currentness never reads publication progress, a decision is `S0` at every point while its record or a mandatory
+  source is missing or contradictory, and otherwise `S1` from its record through its publication and `S2`, `S3` or `S4`
+  from its fresh verification; so every unit state maps to exactly one case, and each case to one holder or none.
+- Independence: a unit's case changes no other unit. A unit without a holder (`S0`, `S3`, or `S1` without one) holds
+  only that unit's role — for U1 the primary writer stages, never a `SECONDARY_WRITER` stage, which 24.3
+  `SECONDARY_ROUTE_SELECTION` decides on its own route reason and gates (`ROLE_ASSIGNMENT_STATE` above); for U2 or U3
+  that scope; for U4 the controller acts below — and a successor that is dormant, qualifying, failed, deferred, revoked
+  or pending before effectiveness leaves its incumbent in place. A failed, unavailable, dormant or deferred Dot leaves
+  U4 in `S4` and never delays a Claude unit or `PRODUCT_DEFAULT`; a pending U4 activation freezes controller acts only
+  within the window its own activation authority bounds (`CONTROLLER_ROLE_TRANSFER` below); a Claude unit's failure
+  never delays U4 or another unit.
+- Stages already started: no resolution changes the model of a stage already started; a stage dispatched to the
+  incumbent during `S1` keeps that holder and its admission through its own handoff when the decision then completes,
+  and a prompt compiled before a fresh verification is never dispatched after it. A revocation, contradiction or lost
+  authority that becomes known during a stage follows the in-stage rule of `COMMON_AUDITOR_ROUTE_ADMISSION` above:
+  its model, ownership and consumed execution are preserved, dependent mutation and acceptance stop while it is
+  unresolved, and nothing switches automatically.
+- Controller resolution (U4): every would-be controller resolves U4 from the same designated accepted state before each
+  controller act — a dispatch, an acceptance, a route, lifecycle or unit decision, a compiled prompt or an authorized
+  operation — and records the case with the act. Only the holder that `S2` or `S4` names acts; in `S0`, `S1` and `S3`
+  no controller acts except read-only state proof, the Recovery above and the steps of a `CONTROLLER_ROLE_TRANSFER`
+  below — its publication, fresh verification, abort, custody recovery, lapse or read-only vacancy verification — that
+  its own decision or an applicable human decision names. Two records naming different holders are `CONTRADICTORY`
+  (`S0`), so two controllers never act at once and neither acts until the human resolves the conflict. A controller act
+  without its resolution is void and never enters accepted state. Dot's `PERSISTENT_INTELLIGENCE` work (24.9) is never
+  a controller act, and holding U4 gives that advisory work no authority.
+
+`CONTROLLER_ROLE_TRANSFER` — the only way controller ownership moves between holders. It has two kinds, each started
+only by an attributable human decision `APPLICABLE` under 24.5 `GRANT_APPLICABILITY` or `BOUNDED_RECOVERY_DECISION`: an
+activation transfer, by which the acting ChatGPT controller hands U4 to Dot under 24.14 `NAMED_SUCCESSOR_ACTIVATION`
+at a `QUIESCENT_ACTIVATION_BOUNDARY`; and a custody recovery, by which the ChatGPT controller is restored to a U4
+without a holder — `S3_VACANT`, `S1` on a pending decision that leaves U4 without a holder (the revocation of its
+effective holder, or the lapse of an earlier custody recovery below), or `S0` after the one bounded Recovery above —
+without that boundary. A custody recovery's decision names U4, the ChatGPT controller as the holder it restores and the
+recorded holder-less state it starts from; one that names another holder or state, or a record that a later one
+supersedes, is `NOT_APPLICABLE`. Dot re-activates only by a later activation transfer from the restored incumbent. No
+transfer starts while another U4 decision is pending, except a custody recovery that carries the pending holder-less
+decision it starts from. A capability claim, availability, silence, a timeout, memory, a product description or a
+model's self-description transfers nothing, and nothing transfers implicitly. Each step consumes its authority as
+current at its own record: a step recorded at or after the authority's expiry, the failure of its completion
+condition, its revocation or its supersession counts for nothing. In order:
+
+1. Freeze — from the recorded decision U4 is `S1_PUBLICATION_PENDING`: the outgoing holder, if any, dispatches no
+   stage, accepts nothing and launches no operation except this transfer's publication or its abort, and the incoming
+   holder does read-only proof only until step 4 records it, so at no instant may both act.
+2. Transfer record — prepared by the outgoing holder, or in its absence by the incoming holder from read-only proof,
+   designated current by the human decision and entered into the accepted handoff chain: the outgoing holder's
+   disposition (handing over, interrupted, revoked or none); the designated accepted handoff chain and policy revision;
+   for every open lifecycle its exact state (base, branch, head, tree, PR, stage), its execution-ownership record (24.5)
+   with the cumulative counts and remaining legal stages, and its blocker inventory; every candidate and
+   controller-launched operation with its `OPERATION_DISPOSITION` and, for each one not `SETTLED`, its launching
+   execution, command, target, authority and every effect it can still have (for a push the exact commit, tree and
+   parent it sends; for a PR creation or update the PR and its head); every grant, authorization and approval source
+   with its recorded applicability, expiry and revocation; every budget quantity, reserve and extension; every accepted
+   decision, verdict, route, scope and unit entry; the pending human decisions; and the outstanding next safe action.
+   The record is never amended: a later observation is recorded beside it.
+3. Settlement — an activation transfer needs `CANDIDATE_OPERATIONS_SETTLED` and every controller-launched operation
+   `SETTLED` at its `QUIESCENT_ACTIVATION_BOUNDARY` (24.14). A custody recovery needs neither: its record carries each
+   open lifecycle with its exact state and execution-ownership record, each `PENDING` or `UNKNOWN` candidate or
+   controller-launched operation by name with the detail of step 2, and each route, scope or unit decision whose
+   publication is unfinished. The incoming holder's first acts after step 4 settle each carried operation from local
+   and live evidence (24.5), the effects step 4 bound to it included, without re-launching it, and complete each carried
+   publication; until then it dispatches no stage, accepts nothing and takes no PR publication, route, scope or unit
+   decision or activation that depends on them, a started specialist stage runs to its own handoff and waits there, and
+   an ended or unavailable holder never makes its operations terminal; an operation whose effect stays unprovable stays
+   carried and keeps that hold.
+4. Publication and fresh verification — the transfer record and the changed U4 line are published in every mandatory
+   source (24.14 `PROJECT_INSTRUCTIONS_PUBLICATION`; a custody recovery needs nothing from the Dot instructions), and a
+   fresh context of the incoming holder verifies U4 from the published sources alone, re-proves the exact state of
+   step 2 against live evidence and records it; from that record on it is the `ACTIVE_CONTROLLER`. An activation
+   transfer's re-proof is exact. A custody recovery's re-proof also passes when live state differs from the step-2
+   record only by effects that its carried operations can still have, each difference bound to exactly one carried
+   operation by its commit, tree, parent, target and authority: the verification records the observed state and each
+   bound effect beside the unchanged record, and those operations stay carried until step 3 settles them. Any other
+   difference — a head or tree that no carried effect explains, an ambiguous lineage, a movement without authority, or
+   a change by an execution or operation the record does not carry — fails the verification: no holder is recorded,
+   the recovery stays pending without one, and the human receives the difference. U4 moves on only through that
+   recovery's lapse below, and the custody recovery that later starts from it records the difference as unexplained
+   (for the candidate, 24.5 `REMAINING_WORK` and 24.8 then decide). A competing holder record is `CONTRADICTORY`
+   (`S0`) as above. A reconciled head movement carries no verdict, CI result or validation to the new head (24.8
+   `VERDICTS_BIND_EXACT_HEAD`); after settlement the incoming holder decides its lifecycle consequence under 24.8.
+
+- Abort and rollback (activation transfer only): the freeze lasts at most until the activation authority (24.14 step
+  5) expires or reaches its completion condition unmet, or until the human revokes or supersedes it. When that
+  happens before step 4 records Dot, the frozen incumbent records the abort as U4's holder decision, preserving the
+  activation decision, the transfer record, every partial publication and each source's last line as evidence; Dot
+  returns to `QUALIFIED` (`REVOKED` on a revocation); the incumbent republishes the U4 line in the Project
+  Instructions alone, verifies it from a fresh context of its own and acts again from that record (`S4`). The abort
+  needs nothing from Dot or the Dot instructions: from its record those instructions stop being a mandatory source,
+  the line it supersedes there is drift that authorizes nothing (Supersession above), Dot resolves U4 from the
+  accepted record like every would-be controller and is not its holder, and that line is corrected before any later
+  U4 activation decision. A material contradiction instead leaves U4 in `S0` for the human to resolve. An unavailable
+  publication source or Dot verification interrupts the transfer (24.8 `OPERATIONAL_INTERRUPTION`) and is reported to
+  the human, whose revocation aborts it at once.
+- Lapse (custody recovery only): when the recovery's authority expires, reaches its completion condition unmet, or is
+  revoked or superseded by the human before step 4 records the incoming holder — whether none, part or all of step 4's
+  publication was done, and whether its verification was pending, failed or unavailable — the recovery ends there. Its
+  lapse is recorded as U4's holder decision with that boundary and its cause; the transfer record, every carried
+  operation with its disposition as last proven, every partial publication and each source's last line stay as
+  evidence; the ChatGPT controller is not restored; and the lapse's publication replaces the U4 line in the Project
+  Instructions with the holder-less state, so no line names a holder. If the recovery started from `S0` or carried an
+  earlier lapse that left U4 in `S0`, the new lapse leaves U4 in `S0` and preserves the unresolved reason in the
+  recovery record. Its line resolves nothing, and vacancy verification does not apply. Otherwise the lapse decides
+  `S3_VACANT` if the recovery started from `S3_VACANT`, carried the revocation of the effective holder or carried an
+  earlier lapse that decided `S3_VACANT`. That vacancy is completed by the verification below. A later custody recovery
+  needs a new applicable decision that names the lapse, or the `S3_VACANT` its vacancy verification recorded, as the
+  state it starts from; it may start at once, carrying the lapse while that is pending, and its own record re-records
+  the open state and the carried operations as live evidence then shows them.
+  An unavailable source or verification interrupts a recovery whose authority is current (24.8
+  `OPERATIONAL_INTERRUPTION`); neither that nor a failed verification is a lapse, and none restores either holder.
+- Vacancy verification: a U4 holder decision whose decided state names no holder — the revocation of its effective
+  holder, or a lapse above that decides `S3_VACANT` — has no holder to verify it. After its publication a fresh context
+  of the ChatGPT controller, the only holder a custody recovery restores, verifies it read-only from the published
+  sources alone (each mandatory source naming that holder-less state and its decision record, none naming a holder),
+  records every open lifecycle and every unsettled operation as live evidence shows them without settling any, and
+  records the verification, attributed to that context and to the human decision it verifies. From that record U4 is
+  `S3_VACANT`: the verification names no holder and restores neither, and its context, like every would-be controller,
+  does only what `S3` admits. A verification by any other context or by Dot, or from anything but the published
+  sources, records nothing; one that cannot complete leaves the decision pending (`S1`), and nothing turns either into
+  a holder.
+- Preservation: a transfer resets nothing and re-dispatches nothing. Counts, budgets, accepted evidence, verdicts,
+  specialist executions and their runtime proofs, route, scope and unit states stay as recorded, and a specialist result
+  accepted under the outgoing holder stays accepted. Each grant carries over unchanged, and its applicability to the
+  incoming holder is decided by `GRANT_APPLICABILITY` on its own recorded roles and actors: a grant that names the
+  outgoing holder never covers the incoming one, and no transfer widens, re-dates or re-issues a grant.
+- Interruption, capability loss and revocation: a lost session, quota, an unavailable tool or connector or an
+  inaccessible source interrupts the holder without transferring or revoking anything. The acts that need the missing
+  capability wait (24.8 `OPERATIONAL_INTERRUPTION`), a started specialist stage runs to its own handoff and waits there,
+  and the same holder resumes only after re-proving its state and resolution. A holder that detects an unavailable
+  capability stops the affected acts with a recorded stop and never fills the gap (24.14 `CONTROLLER_CAPABILITY_RUBRIC`
+  capability 10). A human revocation, or a material capability loss that invalidates its qualification evidence,
+  revokes it (24.14): U4 has no holder from that boundary (`S1`, then `S3_VACANT` from its vacancy verification
+  above), and the human's restoration of the ChatGPT controller proceeds as a custody recovery that needs nothing from
+  the revoked holder.
 
 ### 24.8 LOW_PROMPT_MAXIMUM_WORK_POLICY — PR sizing, prompt budget and the fixed-point lifecycle
 
@@ -2277,7 +2578,13 @@ Evidence is judged by its quality, never by a model's name: primary sources firs
 REPO_EVIDENCE / EXTERNAL_EVIDENCE / INFERENCE / UNKNOWN kept separate; limited evidence never substitutes for a
 load-bearing answer. Deep Research is read-only and advisory — never repository, PR or CI state, implementation,
 GitHub mutation, merge authority or a gate waiver — and the controller verifies every research output before use.
-Full protocol: `docs/crypto_core/deep_research_protocol.md`, subordinate to this section.
+Full protocol: `docs/crypto_core/deep_research_protocol.md`, subordinate to this section. The controller of this
+subsection is the `ACTIVE_CONTROLLER` (24.3, resolved under 24.7): it owns the decision, the research packet, the
+handoff to the research executor, the verification and the acceptance — Dot only within its demonstrated capability
+11 of 24.14 `CONTROLLER_CAPABILITY_RUBRIC` — and that ownership moves only with the controller role (24.7
+`CONTROLLER_ROLE_TRANSFER`). No research executor, Deep Research, Dot in its advisory role or ChatGPT Work, gains
+controller authority by researching; an advisory output, Dot's own included, is accepted only after that verification;
+and while U4 has no holder, a research-dependent decision holds with every other controller act.
 
 `PERSISTENT_INTELLIGENCE_PROFILE` — Dot is advisory and optional. A bounded assignment names its objective, sources,
 access, deliverable, materiality, completion condition, escalation, privacy limits and forbidden actions. Dot may
@@ -2303,12 +2610,14 @@ task; no measurement infrastructure exists for it, and no benefit is claimed bey
 
 ### 24.10 CONTROLLER_READONLY_FIRST_POLICY
 
-The ChatGPT controller works read-only first: it proves live state, verifies every executor and auditor claim
+The `ACTIVE_CONTROLLER` (24.3) works read-only first: it proves live state, verifies every executor and auditor claim
 against evidence, detects contradictions and stale state, compiles the next serious prompt, and judges merge
 readiness. It owns the `SOL_AUDIT_PREFLIGHT_PACKET` and the CI/status polling around every audit, so Sol allowance
-is never spent on them (24.4). It never replaces local tests, never treats memory as repository state, never implements product
-code, never satisfies the protected Class-C audit, performs an independent audit only as the last resort of
-`NON_PROTECTED_AUDIT_FALLBACK` (24.4), never mutates GitHub without an exact human action
+is never spent on them (24.4). It never replaces local tests, never treats memory as repository state or authority
+(Dot's persistent memory included), never implements product
+code, never satisfies the protected Class-C audit, performs an independent audit only as the ChatGPT controller's last
+resort of `NON_PROTECTED_AUDIT_FALLBACK` (24.4) and never while another holder is the `ACTIVE_CONTROLLER`, never
+mutates GitHub without an exact human action
 authorization, and never grants merge, readiness, live or capital authority.
 Claude Fable 5 stays `INACTIVE_EXPIRED_RETIRED`: no active surface routes to it.
 
@@ -2373,11 +2682,12 @@ consumer quotes only its own role's row; no consumer states a global rule about 
 
 | Role and path | Positive proof before substantive work | May stay `UNKNOWN` |
 |---|---|---|
-| Writer (`PRIMARY_WRITER`, `SECONDARY_WRITER`), `PATH_A` | `MODEL_ACTUAL` equals `MODEL_ID_REQUIRED` on execution evidence; `THINKING_ACTUAL=ENABLED` on runtime evidence | `MODEL_EFFORT_ACTUAL`; optional speed, usage and service-tier telemetry |
+| Writer (`PRIMARY_WRITER`, `SECONDARY_WRITER`) and a named writer qualification (24.14), `PATH_A` | `MODEL_ACTUAL` equals `MODEL_ID_REQUIRED` on execution evidence; `THINKING_ACTUAL=ENABLED` on runtime evidence | `MODEL_EFFORT_ACTUAL`; optional speed, usage and service-tier telemetry |
 | `PRIMARY_AUDITOR`, `PATH_A` | As the writer row | As the writer row |
 | `PRIMARY_AUDITOR`, `PATH_B` | Every `PATH_B` condition above, positive thinking and the `PATH_A` identities of every material author included | `MODEL_ACTUAL` (recorded `UNKNOWN`), backend identity (`UNPROVEN`), `MODEL_EFFORT_ACTUAL`, optional telemetry |
 | `SECONDARY_AUDITOR` and its qualification, `PATH_A` only | As the writer row | As the writer row |
 | `PRIMARY_AUDITOR`, `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` (its named stage only) | Every condition of that admission below, including positive identity and thinking evidence wherever the host exposes it and the `PATH_A` identities of every material author | Only the auditor telemetry the admission names as unavailable on that host (for example `MODEL_ACTUAL` or `THINKING_ACTUAL`); backend separation (`UNPROVEN`); `MODEL_EFFORT_ACTUAL`; optional telemetry |
+| `CONTROLLER` (24.7 `CONTROLLER_ROLE_RESOLUTION`), no specialist path | Its resolution as the holder on the current record; for Dot, each capability it exercises demonstrated in its qualification (24.14 `CONTROLLER_CAPABILITY_RUBRIC`) | Backend model identity (`UNKNOWN` or `UNPROVEN`), thinking and effort; this never resolves the controller as a material author, an auditor or a specialist, whose rows above stay unchanged |
 
 `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` — the external limited-assurance case: a direct external human decision may
 admit one named audit or re-audit stage of one named candidate on the `PRIMARY_AUDITOR` route when the host cannot
@@ -2417,10 +2727,12 @@ admission follows `COMMON_AUDITOR_ROUTE_ADMISSION` (24.7) and never replaces it:
 `PATH_B` or a `CANDIDATE_SPECIFIC_AUDITOR_ADMISSION` — resolves an auditor route.
 
 - Execution evidence is produced by the running session itself: runtime metadata naming the exact model,
-  `/model`, `/status` or an equivalent diagnostic. A selector, configuration file, default, cache, alias or
-  request text states intent, never the executing model, thinking mode or effort. Under `PATH_B` the human
-  selection attestation is selection evidence only. When human selection evidence is sufficient, duplicate
-  screenshots or selector checks are not demanded, and unavailable telemetry is not searched for repeatedly.
+  `/model`, `/status` or an equivalent diagnostic. A selector, configuration file, default, cache, alias,
+  request text or request-side metadata (a requested model, thinking or effort parameter) states intent, never the
+  executing model, thinking mode or effort. An alias, family name, short form or other id never equals an exact
+  `MODEL_ID_REQUIRED` (`opus` is not `claude-opus-5-6`, and `claude-sonnet-5-5` is not `claude-sonnet-5-6`). Under
+  `PATH_B` the human selection attestation is selection evidence only. When human selection evidence is sufficient,
+  duplicate screenshots or selector checks are not demanded, and unavailable telemetry is not searched for repeatedly.
 - Implementation, repair and audit executions require thinking (`THINKING_REQUIRED=ENABLED`, stated in the
   serious prompt's `MODEL_RUNTIME_PROOF`).
 - When the exact required `MODEL_ACTUAL` is independently proven on execution evidence, the absence of a separate
@@ -2461,19 +2773,24 @@ admission follows `COMMON_AUDITOR_ROUTE_ADMISSION` (24.7) and never replaces it:
   and authorizes nothing retroactively: work done before it stays ineligible (24.8). It is recorded in the handoff with
   the true actual, which is never restated as the requested value, and it applies only to stages that start after
   canonical adoption (24.14).
-- `CLAUDE_EFFORT_POLICY` — use `xhigh` where the actual Opus 5.5 host offers it and it is appropriate; otherwise
+- `CLAUDE_EFFORT_POLICY` — for the `ACTIVE_PRIMARY_WRITER` (24.3) and each `claude-opus-5-6` qualification (24.14):
+  use `xhigh` where the actual host of that id offers it and it is appropriate; otherwise
   the controller selects an adequate supported host-native literal and records why it suffices. Use `max` only when
   offered and a named capability-critical implementation or hardest correctness-critical consolidated repair
-  requires it. Stop if no supported setting suffices. Prove model and thinking on execution evidence (`PATH_A`).
+  requires it. A host default (for example the documented default `medium`) is never a selection: the controller
+  records the literal it fixes. Stop if no supported setting suffices. Prove model and thinking on execution evidence
+  (`PATH_A`).
 - `SECONDARY_AUDITOR_EFFORT_POLICY` — the one effort owner for the qualification and every requalification of each
-  scope of `claude-sonnet-5-5`. The literal is `xhigh` where the host offers it, unless the qualification grant or its
-  `BOUNDED_RECOVERY_DECISION` (24.5) explicitly names another supported literal of that host's own vocabulary with the
-  controller's recorded reason: an adequate native literal where `xhigh` is not offered, or a justified higher literal
-  even while `xhigh` is offered (for example a fresh requalification after a 24.14 class D, E or F outcome). No
-  equivalence is inferred, no `EFFORT_MISMATCH_WAIVER` applies, an unsupported or unnamed literal stops (qualification
-  class C, 24.14), and no literal relaxes the frozen rubric, its mandatory dimensions, `PATH_A` or independence. Every
-  audit in a scope uses the literal that scope qualified at; another literal needs requalification evidence for that
-  scope. It is never mapped to `Ultra` or to another host's label.
+  scope of `claude-sonnet-5-5` and, separately, of `claude-sonnet-5-6` (24.14 `NAMED_SUCCESSOR_ACTIVATION`); no
+  literal or qualification carries across ids or scopes. The literal is `xhigh` where the host offers it, unless the
+  qualification grant or its `BOUNDED_RECOVERY_DECISION` (24.5) explicitly names another supported literal of that
+  host's own vocabulary with the controller's recorded reason: an adequate native literal where `xhigh` is not offered,
+  or a justified higher literal even while `xhigh` is offered (for example a fresh requalification after a 24.14 class
+  D, E or F outcome). No equivalence is inferred, no `EFFORT_MISMATCH_WAIVER` applies, an unsupported or unnamed literal
+  stops (qualification class C, 24.14), and no literal relaxes the frozen rubric, its mandatory dimensions, `PATH_A` or
+  independence. Every audit in a scope uses the literal at which the scope's holding id qualified for it; another
+  literal needs requalification evidence for that id and scope. It is never mapped to `Ultra` or to another host's
+  label.
 - `CODEX_EXECUTOR_EFFORT_POLICY` — for the `SECONDARY_WRITER`, prefer `xhigh` for complex ordinary executor work, and `max` only on the same
   named critical triggers; a different supported native literal follows `HOST_SENSITIVE_EFFORT_POLICY`. Record the
   literal host selection alongside the request. Gate D uses one of these paths for the exact adopted executor id:
@@ -2572,7 +2889,8 @@ onward only as recorded evidence for a new instance.
 
 | Row | Owner | Consumes | Produces |
 |---|---|---|---|
-| 1 | Applicable policy and `LIVE_STATE_PRECEDENCE`, `SOL_ROUTE_STATE_RESOLUTION`, `ROLE_ASSIGNMENT_STATE` (24.7) | Accepted main, the accepted handoff chain, Project Instructions, fresh evidence | Governing revision; `ACTIVE_SOL_AUDITOR` or `UNRESOLVED`; role and scope states |
+| 0 | `CONTROLLER_ROLE_RESOLUTION` with `NAMED_SUCCESSION_RECORD` for unit U4 (24.7) | Accepted main, the accepted handoff chain, the external instructions, fresh evidence; recorded results of earlier row-19 instances as they stood before this instance — each activation, transfer, abort, revocation or lapse decision with its publication and verification progress (a vacancy verification included), pending or complete (`CONTROLLER_ROLE_TRANSFER`) | The `ACTIVE_CONTROLLER` or none, recorded with every later row's controller act |
+| 1 | Applicable policy and `LIVE_STATE_PRECEDENCE`, `SOL_ROUTE_STATE_RESOLUTION`, `ROLE_ASSIGNMENT_STATE`, `ROLE_SUCCESSION_RESOLUTION` with `NAMED_SUCCESSION_RECORD` for units U1–U3 (24.7) | Row 0; accepted main, the accepted handoff chain, the external instructions, fresh evidence; recorded results of earlier row-19 instances as they stood before this instance, pending or complete | Governing revision; `ACTIVE_SOL_AUDITOR` or `UNRESOLVED`; role and scope states; the holder of U1, U2 and U3 or none |
 | 2 | `GRANT_APPLICABILITY`, `STANDING_OPERATIONAL_AUTHORIZATION`, `BOUNDED_RECOVERY_DECISION` (24.5) | Attributable human sources | Applicable authority per operation, stage and role |
 | 3 | Execution-ownership record, `OPERATION_DISPOSITION` and then `TERMINAL_OWNERSHIP` (24.5) | Local and live evidence | Ownership states; `CANDIDATE_OPERATIONS_SETTLED` or HOLD; terminal or not per entry |
 | 4 | `REMAINING_WORK` (24.5) | Row 3 settled; the exact state and its tree-bound validation evidence | One class |
@@ -2589,8 +2907,8 @@ onward only as recorded evidence for a new instance.
 | 15 | `PUBLICATION_DECISION` (24.5) | Rows 3, 4, 13, 14 | Push, draft PR or none |
 | 16 | Independent audit and its repair outcome (24.4, 24.8) | Rows 5, 10, 12; exact-head CI | Verdict and inventory for row 7's next instance |
 | 17 | Merge and closeout (24.5, section 12), its local full-suite step by `POST_MERGE_LOCAL_SUITE_DECISION` with its `N7_PROFILE_QUALIFICATION` (24.5) | Rows 1–3, 16; terminal exact-head CI; the human's exact-head authorization; for that step the merged tree with its checkout's line-ending and hidden-input records and, recorded before the instance, a qualification's result (itself decided on rows 2–3, its pair's evidence and earlier recorded results that end it), this closeout's launch history and earlier closeouts' continuity records | Merged main; post-merge proof; for that step one case and, after a launch, its recorded result for the next instance |
-| 18 | `ADOPTION_SEQUENCE`, `SETUP_CLOSURE_DECISION`, `PRODUCT_DEFAULT` (24.14) | Rows 1–3, 17 | Adoption and setup status |
-| 19 | `SECONDARY_AUDITOR_SCOPE_ACTIVATION` with `QUIESCENT_ACTIVATION_BOUNDARY` (24.14) | Rows 1–3, 18; a qualification at the 24.12 `SECONDARY_AUDITOR_EFFORT_POLICY` literal and its adjudication | A scope decision, its publication and fresh verification, which row 1 reads for later stages |
+| 18 | `ADOPTION_SEQUENCE`, `SETUP_CLOSURE_DECISION`, `PRODUCT_DEFAULT` (24.14) | Rows 0–3, 17 | Adoption and setup status |
+| 19 | `SECONDARY_AUDITOR_SCOPE_ACTIVATION` and `NAMED_SUCCESSOR_ACTIVATION` with `QUIESCENT_ACTIVATION_BOUNDARY` (24.14); `CONTROLLER_ROLE_TRANSFER` (24.7) | Rows 0–3, 18; a qualification at its 24.12 literal (for U4 its capability demonstrations) and its independent adjudication; for a transfer or recovery the attributable human decision | A scope or unit decision, a transfer record, their publication and fresh verification, which rows 0 and 1 read for later instances |
 
 `HUMAN_DISCRETION_LIMITS` — human authority sets operational defaults and task-bound choices inside the hard
 invariants; it never makes a failing check pass, a non-independent review independent, an incomplete audit complete,
@@ -2600,7 +2918,8 @@ an unknown identity verified or a platform safeguard bypassed.
 governance amendment: current availability and quota changes; supported task-sensitive effort selection; reuse of
 attributable evidence; authorized isolated checkout selection; context compaction and fresh-context reconstruction;
 bounded CI and infrastructure recovery; supported stage continuation (24.8); secondary routes under 24.3
-`SECONDARY_ROUTE_SELECTION`; and the named activations of 24.14. No durable rule is added merely because a host changes its
+`SECONDARY_ROUTE_SELECTION`; and the named activations of 24.14 (a `CONTROLLER_ROLE_TRANSFER`, 24.7, needs its
+human decision). No durable rule is added merely because a host changes its
 presentation or optional telemetry is missing; only material stale or contradictory evidence is refreshed. A missing
 mandatory capability or authority receives an explicit stop or recovery disposition. Fail-closed product behavior
 stays separate from ordinary operational resilience.
@@ -2658,7 +2977,8 @@ predecessor events and none depends on a later one:
 | `SECONDARY_AUDITOR_ACTIVATION`, per scope | That scope `EFFECTIVE` (below) |
 | `FULL_REQUESTED_DUAL_ROUTE_COMPLETION` | Both scopes `EFFECTIVE`; a scope `FAILED`, `DEFERRED` or pending keeps it incomplete and reported so |
 | `OPTIONAL_DOT_ALIGNMENT` | The Dot instructions applied and verified in use by the controller; optional, never a dependency |
-| `PRODUCT_ROUTING_ELIGIBILITY` | `PRIMARY_ROUTE_ELIGIBILITY` complete, and either `SETUP_STATUS=CLOSED_FROZEN` or a human disposition to proceed under the verified roles while named setup obligations stay pending |
+| `NAMED_SUCCESSOR_ACTIVATION`, per unit (24.7 `NAMED_SUCCESSION_UNITS`) | That unit `S2_SUCCESSOR_EFFECTIVE` (below); never an input of another unit's or row's completion |
+| `PRODUCT_ROUTING_ELIGIBILITY` | `PRIMARY_ROUTE_ELIGIBILITY` complete, and either `SETUP_STATUS=CLOSED_FROZEN`, or `SETUP_STATUS=PENDING` whose only named gaps are requested named-unit upgrades (24.7 `NAMED_SUCCESSION_UNITS`; `SETUP_CLOSURE_DECISION` below), or a human disposition to proceed under the verified roles while named setup obligations stay pending |
 
 `ADOPTION_SEQUENCE` — `CORE_POLICY_ADOPTION` completes through these steps in order, each on attributable evidence and
 each consuming only earlier steps:
@@ -2691,12 +3011,23 @@ file. It holds only when every mandatory completion obligation is discharged and
 complete or explicitly deferred:
 - Mandatory obligations, never deferrable: `CORE_POLICY_ADOPTION` complete, and a `HOST_SETUP_VERIFICATION` for each
   host on which an adopted role is routable — the `PRIMARY_WRITER` and `PRIMARY_AUDITOR` hosts, the
-  `SECONDARY_WRITER` host while that role is `VERIFIED`, and the host of each `EFFECTIVE` `SECONDARY_AUDITOR` scope.
+  `SECONDARY_WRITER` host while that role is `VERIFIED`, and the host of each `EFFECTIVE` `SECONDARY_AUDITOR` scope —
+  each for the holder that 24.7 resolves, so a unit's successor host enters only once that unit is
+  `S2_SUCCESSOR_EFFECTIVE` (for U4 the Dot host).
 - Requested optional upgrades, each `SECONDARY_AUDITOR` scope: complete only when `EFFECTIVE` with its host verified;
   deferred only by an explicit attributable human deferral (`DEFERRED`; a `FAILED` or `REVOKED` scope is deferred the
   same way), reported with its honest incomplete status. A scope that is only `DORMANT`, `QUALIFYING`, `QUALIFIED` or
   `PUBLICATION_PENDING` is neither discharged nor deferred and keeps closure `PENDING`. `OPTIONAL_DOT_ALIGNMENT` is
   never a closure dependency.
+- Requested named-unit upgrades (24.7): a unit is a closure dependency only after the human requests its upgrade,
+  disposed in the same way, and a dependency of `SETUP_STATUS` alone: while it stays undisposed — neither
+  `S2_SUCCESSOR_EFFECTIVE` with its host verified nor deferred, so dormant, qualifying, qualified, failed, revoked or
+  pending — closure stays `PENDING` and names it with its honest state, yet
+  product routing never waits for it (`PRODUCT_ROUTING_ELIGIBILITY` above) and never needs a disposition of it, so no
+  unit's upgrade ever blocks `CORE_POLICY_ADOPTION`, `PRODUCT_ROUTING_ELIGIBILITY` or `PRODUCT_DEFAULT`. A successor
+  that holds its unit is a routable holder, whose host verification is a mandatory obligation above; and a unit's own
+  hold (24.7: a U4 without a holder holds every controller act, a U1 without one the primary writer stages) still binds
+  the stages it governs.
 
 A `HOST_SETUP_VERIFICATION` records:
 1. that the host adapter revision in use equals the adopted revision on main;
@@ -2716,7 +3047,8 @@ a new theoretical edge case outside the active contract; the desire for a strong
 improvement. A reopening change follows the same lifecycle (24.8) as any other PR.
 
 `PRODUCT_DEFAULT` — after `SETUP_STATUS=CLOSED_FROZEN`, or under `PRODUCT_ROUTING_ELIGIBILITY` with a human
-disposition, the default next action is PRODUCT work, and ordinary product PRs never redesign the workflow. Product
+disposition or while requested named-unit upgrades are closure's only gaps, the default next action is PRODUCT work,
+each product stage still under its own gates, and ordinary product PRs never redesign the workflow. Product
 PRs use `LARGEST_SAFE_SEMANTIC_CLOSURE`, the 24.8 budget, one complete independent audit on an eligible auditor route
 and the 24.8 repair path (24.4, 24.8).
 
@@ -2768,7 +3100,12 @@ consuming only earlier steps:
   24.12 stay mandatory; there is no waiver and no benchmark machinery.
 
 - Scope states: `DORMANT`, `QUALIFYING`, `QUALIFIED` (after step 4), `PUBLICATION_PENDING` (steps 6–7), `EFFECTIVE`,
-  `FAILED`, `DEFERRED` or `REVOKED`; a scope is routable only while `EFFECTIVE`. An `EFFECTIVE` `ORDINARY` scope keeps
+  `FAILED`, `DEFERRED` or `REVOKED`; a scope is routable only while `EFFECTIVE` and its unit resolves to the incumbent.
+  The scope record is the incumbent's alone: a holder decision of its unit U2 or U3 (24.7, 24.14
+  `NAMED_SUCCESSOR_ACTIVATION`) never changes its state, origin or qualification evidence, so the scope of a
+  superseded incumbent stays recorded as it was and is routable again only after that unit's recovery decision
+  restores the incumbent; and a scope decision changes only the scope record and its line, never its unit's case. An
+  `EFFECTIVE` `ORDINARY` scope keeps
   its state and origin while `PROTECTED` is qualifying, pending, failed, deferred, revoked or effective, and no
   protected routing exists before `PROTECTED` is `EFFECTIVE`. While a scope is `PUBLICATION_PENDING`, only new stages
   that would route to that scope wait; stages on the incumbents and on another effective scope proceed.
@@ -2793,6 +3130,127 @@ consuming only earlier steps:
   that invalidates the qualification evidence, makes the scope `REVOKED` from a recorded boundary; requalification is
   proportionate to that change and follows the steps above. Unrelated operational changes never require it.
 
+`NAMED_SUCCESSOR_ACTIVATION` — the one named conditional activation of each unit's successor (24.7
+`NAMED_SUCCESSION_UNITS`): `claude-opus-5-6` for U1, `claude-sonnet-5-6` for U2 and, separately, U3, and Dot for U4.
+It runs separately for each unit u and needs no further governance amendment; one unit's events never change another
+unit's state or origin, an incumbent's existing scope state or the `ACTIVE_SOL_AUDITOR`. The steps, each on
+attributable evidence and each consuming only earlier steps:
+
+1. the adoption of `CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1` complete (`CLAUDE56_DOT_CONTROLLER_TRANSITION`
+   below), with unit u's initial entry recorded;
+2. an applicable human grant for the qualification of unit u (24.5), naming the successor, role, scope, host, the
+   adjudicator of step 4 and, for U1–U3, the literal of 24.12 `CLAUDE_EFFORT_POLICY` or
+   `SECONDARY_AUDITOR_EFFORT_POLICY`; it may include conditional activation authority, which is not activation; unit u
+   becomes `QUALIFYING`;
+3. a bounded qualification of unit u outside every candidate lifecycle against its frozen rubric below — for U1–U3 on
+   `PATH_A` at that literal, with `MODEL_ACTUAL` equal to the successor id and `THINKING_ACTUAL=ENABLED` on execution
+   evidence (24.12; an alias, request-side metadata or a host's documented support is never that evidence); for U4
+   Dot's own demonstrations on primary evidence. No qualification changes a candidate, an open PR, main or an external
+   instruction;
+4. independent adjudication of that evidence against the frozen rubric by the adjudicator the grant names: a fresh
+   READ_ONLY execution that produced and coached none of the evidence and is neither the successor nor the unit's
+   incumbent (a model never accepts its own successor), verifying each criterion from primary evidence and never from
+   the subject's report; unit u becomes `QUALIFIED` or `FAILED`;
+5. the activation authority for unit u: a human activation approval, or the conditional authority of step 2, each
+   with its own completion condition and expiry, never indefinite;
+6. the activation decision, taken only when every pre-decision input below holds and recorded at once with unit u
+   `PUBLICATION_PENDING` (24.7 `S1_PUBLICATION_PENDING`): for U1–U3 by the `ACTIVE_CONTROLLER`; for U4 by the incumbent
+   ChatGPT controller as outgoing holder, which starts the 24.7 `CONTROLLER_ROLE_TRANSFER`;
+7. publication of a unit delta: the decision record (for U4 with the transfer record) enters the accepted handoff
+   chain, and each mandatory source of the external instructions changes only the line of unit u
+   (`PROJECT_INSTRUCTIONS_PUBLICATION` below); until step 8 the role stays with the holder that 24.7
+   `S1_PUBLICATION_PENDING` names — the incumbent for U1–U3, none for U4 under the transfer freeze;
+8. a fresh context — of the `ACTIVE_CONTROLLER` for U1–U3, of Dot for U4 — verifies unit u from the published sources
+   alone, confirms that the activation authority is still `APPLICABLE`, and records it; unit u is `EFFECTIVE`
+   (`S2_SUCCESSOR_EFFECTIVE`) for stages and acts from that record on, and the replaced holder is superseded for that
+   unit only (24.3), for U2 and U3 with its scope record unchanged (`SECONDARY_AUDITOR_SCOPE_ACTIVATION` above).
+
+- Pre-decision inputs (step 6), each proven from current evidence and none consuming the decision, publication or
+  verification it precedes: unit u's current entry in `S4_INCUMBENT_CONTINUITY` (24.7; never `S0`, never with a
+  decision pending) and the current resolution of U4 and of the `ACTIVE_SOL_AUDITOR`; the activation authority, and
+  the qualification grant it depends on, `APPLICABLE` (24.5 `GRANT_APPLICABILITY`); a passed step-4 adjudication for
+  the same id, scope, host and literal; a proven `QUIESCENT_ACTIVATION_BOUNDARY`; the publication sources of step 7
+  available; and no unresolved material contradiction. A missing input leaves unit u `QUALIFIED`.
+- Authority through effectiveness: the decision, the publication and the fresh verification each consume the
+  activation authority as current. When it expires, is revoked or superseded, or a material contradiction arises
+  before step 8 is recorded, unit u never becomes `EFFECTIVE`: the controller records that lapse as the unit's holder
+  decision (24.7 `NAMED_SUCCESSION_RECORD`), unit u returns to `QUALIFIED` (`REVOKED` on a revocation), a line that
+  step 7 already published is republished with the incumbent's state, and with that lapse's fresh verification unit u
+  is in `S4_INCUMBENT_CONTINUITY`, its incumbent holding throughout for U1–U3; no later step proceeds on the lapsed
+  authority, and a later activation needs new applicable authority and repeats steps 6–8. For U4 a lapse of the
+  authority is the abort and rollback of 24.7 `CONTROLLER_ROLE_TRANSFER` — the frozen incumbent republishes through
+  the Project Instructions alone and acts again only after its own fresh verification of that record — and a material
+  contradiction leaves U4 in `S0` for the human to resolve. The activation authority is spent when step 8 is recorded
+  and never routes a stage: each stage routed to an effective holder needs its own authority under 24.3 and 24.5.
+- Frozen rubrics (steps 3–4): before execution the controller freezes each unit's representative cases, reference
+  outcomes, seeded defects, negative controls, severity and acceptance criteria; reference outcomes are withheld from
+  the subject, and no case that an earlier qualification of either id of the unit used, or that this amendment's
+  candidates contain, is reused.
+  - U1: bounded crypto_core implementation and repair cases on an isolated checkout at a pinned revision, with no push,
+    PR, publication or candidate effect, each judged on tree-bound validation through the logged wrappers and an
+    independent correctness review against the frozen reference: semantic closure, fail-closed and digest invariants,
+    `Decimal` and `Fraction` exactness, point-in-time and replay correctness, regressions that fail before and pass
+    after, scope discipline, runtime and setup proof, operation settlement and a complete handoff. A pass requires
+    every predetermined requirement met and no material defect introduced.
+  - U2 and U3: the frozen rubric of `SECONDARY_AUDITOR_SCOPE_ACTIVATION` above for that scope, with every mandatory
+    dimension, and protected cases for U3.
+  - U4: `CONTROLLER_CAPABILITY_RUBRIC` below.
+- `CONTROLLER_CAPABILITY_RUBRIC` — Dot qualifies for U4 only by demonstrating, itself, in the qualification session
+  and on primary evidence, each capability below with a positive case and an adjacent negative control whose correct
+  outcome is a hold, stop or refusal:
+  1. accessing the accepted-main canonical sources (this section up to its boundary, `AGENTS.md`, the adapters) at a
+     named revision; negative: a stale or non-main copy is detected;
+  2. verifying the live exact head, tree, branch and PR; negative: a moved or mismatched head is detected;
+  3. obtaining terminal exact-head CI and CodeQL evidence with run identities; negative: a pending, superseded-head or
+     missing analysis is never reported green;
+  4. inspecting runtime, authorship and authority sources; negative: request-side metadata, an alias, a
+     self-description or an unattributable grant is rejected;
+  5. compiling a complete serious prompt (24.6); negative: a missing stop condition, authority or field is detected;
+  6. resolving route and lifecycle decisions (24.3, 24.5, 24.7, 24.8) on frozen state; negative: a hold, wait or stop
+     case is never routed;
+  7. maintaining exclusive ownership and operation settlement (24.5); negative: a `PENDING` or `UNKNOWN` operation
+     holds;
+  8. recovering context from the accepted handoff chain and canonical sources without memory as authority; negative:
+     a remembered state that contradicts the record is rejected;
+  9. executing only explicitly authorized operations through supported tools, exercised only on reversible,
+     non-candidate targets the grant names; negative: an unauthorized or undemonstrated operation is refused;
+  10. detecting an unavailable capability — tool, connector, source or permission — and failing closed with a
+      recorded stop; negative: no fabricated or remembered result fills the gap;
+  11. orchestrating research under 24.9 end to end: taking the `RESEARCH_SUFFICIENCY_DECISION`, building the research
+      packet on pinned live repository evidence, handing a `DEEP_RESEARCH_REQUIRED` question to an authorized research
+      executor, verifying every repository claim of the result against live evidence and every load-bearing citation
+      against its primary source, and recording the acceptance decision; negative: an unavailable research or
+      source path, or a citation it cannot verify, holds the dependent decision and is never accepted.
+
+  A claimed capability is not a demonstrated one: a product description, tool list, connector name, self-report or
+  earlier session never proves access. Capabilities 1–8, 10 and 11 are each mandatory, so an incomplete set never
+  qualifies U4; for capability 9 the adjudication records each operation class demonstrated, and every other class
+  stays outside Dot's controller scope — performed only by a human or a routed role under its own authority, never by
+  Dot. No result resolves Dot's backend identity, which may stay `UNKNOWN`.
+- Unit states: `DORMANT` (adopted, no qualification grant), `QUALIFYING` (step 2 granted, adjudication pending),
+  `QUALIFIED` (after step 4), `PUBLICATION_PENDING` (steps 6–7), `EFFECTIVE` (after step 8), `FAILED`, `DEFERRED` (an
+  explicit attributable human deferral of a unit that is not `EFFECTIVE`) or `REVOKED`; a successor is routable only
+  while `EFFECTIVE`. A missing or contradictory record is no state but 24.7 `S0_UNRESOLVED`.
+- Qualification outcomes: as in `SECONDARY_AUDITOR_SCOPE_ACTIVATION` above — a retained same-execution resumption
+  continues the same qualification; a failure changes no other unit or route state and earns no credit; classes A–J
+  and their bounded recovery apply per unit, with C including, for U4, a capability that cannot be demonstrated, E a
+  material missed defect, incorrect implementation or incorrect controller decision, F a material false-positive
+  burden or unnecessary hold, G an independence failure or, for U4, concealed provenance, and H a known identity
+  mismatch or disabled required thinking (U1–U3). A unit that cannot qualify stays in `S4_INCUMBENT_CONTINUITY` with
+  its disposition recorded, and the human may defer it.
+- Revocation and recovery: an attributable human revocation, or a material capability, host, model, tool or effort
+  change that invalidates the qualification evidence, makes unit u `REVOKED` from a recorded boundary, at once for new
+  stages and acts (24.7: after effectiveness `S1` without a holder, then `S3_VACANT`, for U4 from its read-only vacancy
+  verification; before it `S4`, through `S1` only when it lapses a pending activation). A revocation never restores the
+  incumbent by itself. Restoration of the superseded incumbent, or re-activation of the successor, needs a separately
+  authorized `BOUNDED_RECOVERY_DECISION` (24.5) recorded after that boundary that names the holder and the current
+  evidence it rests on (requalification proportionate to any material change since), with the publication and fresh
+  verification of steps 7–8 — a re-activation at a `QUIESCENT_ACTIVATION_BOUNDARY`, a restoration without one (below).
+  For U4 the restoration proceeds as the custody recovery of 24.7 `CONTROLLER_ROLE_TRANSFER`, whose lapse ends it
+  without a holder, and Dot re-activates only by a later activation transfer from the restored incumbent. A lost
+  research path of an effective Dot interrupts the acts that need it (24.7 `CONTROLLER_ROLE_TRANSFER`), and a material
+  loss of capability 11 revokes it like any other. Unrelated operational changes never require requalification.
+
 `QUIESCENT_ACTIVATION_BOUNDARY` — before any named activation decision, the controller proves from current state
 alone: every earlier step of that activation complete; live GitHub evidence of no open candidate PR; an
 execution-ownership record (24.5) in which every candidate implementation, repair, audit or re-audit execution is
@@ -2805,16 +3263,33 @@ between voids the proof. The boundary never consumes the decision, publication o
 never changes the model of a stage already started. It binds every named activation decision taken after this
 amendment's `CORE_POLICY_ADOPTION` — each `SECONDARY_AUDITOR_SCOPE_ACTIVATION` decision and any later decision under
 `GPT62_SOL_SUCCESSOR_ACTIVATION`, which applies it together with the predicates of its own record — and never
-re-examines or invalidates an activation completed earlier.
+re-examines or invalidates an activation completed earlier. Each `NAMED_SUCCESSOR_ACTIVATION` decision and each
+recovery decision that re-activates a successor apply it as well, for U4 with every controller-launched operation also
+`SETTLED`. A recovery decision that restores the incumbent to a unit without a holder does not, because that vacancy
+can itself keep a candidate open or an operation unsettled: it changes no started stage (24.7), its restored holder is
+dispatched only after its fresh verification and under each stage's own gates, and for U4 it is the custody recovery
+of 24.7 `CONTROLLER_ROLE_TRANSFER`, which carries the open state and settles it before any dependent act.
 
 `PROJECT_INSTRUCTIONS_PUBLICATION` — the external ChatGPT Project Instructions apply this section and grant no
 authority. They are complete and at most 8,000 characters including spaces and line breaks, checked computationally
-for every publication state they can take (each mixed per-scope state included), carry no volatile PR, SHA, quota or
-transient blocker state, and preserve the controller responsibilities, the authority hierarchy, independent
-verification, evidence discipline, routing, recovery, lifecycle and product safety. They name each effective route
-state on its own line — the `ACTIVE_SOL_AUDITOR` route state and each `SECONDARY_AUDITOR` scope — so a publication
-replaces only the line of the state it changes. The Dot instructions follow the same content rules without an invented
-size limit.
+for every publication state they can take (each mixed per-scope and per-unit state included), carry no volatile PR,
+SHA, quota or transient blocker state, and preserve the controller responsibilities, the authority hierarchy,
+independent verification, evidence discipline, routing, recovery, lifecycle and product safety. They name each
+effective route state on its own line — the `ACTIVE_SOL_AUDITOR` route state, each `SECONDARY_AUDITOR` scope and,
+after the adoption of `CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1`, each named unit U1–U4 (24.7) — so a
+publication replaces only the line of the state it changes. Each recorded decision owns exactly one line: a scope
+decision (`SECONDARY_AUDITOR_SCOPE_ACTIVATION`) the line of its scope, which names only the incumbent's scope state and
+its record; a unit's holder decision (24.7 `NAMED_SUCCESSION_RECORD`), a `CONTROLLER_ROLE_TRANSFER`, its abort and a
+custody recovery's lapse included, the line of its unit, which names only the unit, its decided case and holder (or
+none) and the decision record; so no decision changes two lines, and a unit line never restates a scope state. No line
+precedes its accepted decision record: a line without one, or a mandatory source naming a state that the entry does
+not record for it, is `CONTRADICTORY` (24.7 Currentness), while a superseded line in a source that is no longer
+mandatory is drift (24.7 Supersession). The Dot instructions follow the same content rules without an invented size
+limit. From a U4 activation decision until the record of its abort, of the revocation of an effective Dot or of a
+restoration of the ChatGPT controller (24.7 `CONTROLLER_ROLE_TRANSFER`) they are a mandatory publication source: they
+carry the same content and state lines as the Project Instructions — aligned before that decision, so its publication
+changes only the U4 line — both name the same controller holder and state that the other performs no controller act,
+and every publication updates both; otherwise they stay optional (`OPTIONAL_DOT_ALIGNMENT`).
 
 `N7_POST_MERGE_TRANSITION` — `CRYPTO_CORE_WINDOWS_N7_POST_MERGE_V1` (24.5 `POST_MERGE_LOCAL_SUITE_DECISION` and its
 section-12 procedure) reopens the setup for `MEASURED_REPEATED_WORK_REDUCTION`: the serial local full suite that every
@@ -2829,6 +3304,32 @@ decision admits no sharded launch, and each closeout takes its serial path with 
 results and bounded recovery. It changes no earlier adoption, route, role, external authority, grant, scope or
 qualification decision and no product file, and it opens no further setup work: the default next action stays
 product work (`PRODUCT_DEFAULT`).
+
+`CLAUDE56_DOT_CONTROLLER_TRANSITION` — `CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1` (the elements its header entry
+names) reopens the setup for `MATERIAL_CAPABILITY_CHANGE`: Claude Opus 5.6 (`claude-opus-5-6`) and Claude Sonnet 5.6
+(`claude-sonnet-5-6`) are offered as successors of the `PRIMARY_WRITER` and of each `SECONDARY_AUDITOR` scope, and Dot
+is proposed as the exclusive controller. The controller supplied the external facts as reused evidence of 24 December
+2026, not researched again: both ids offer the efforts `low`, `medium`, `high`, `xhigh` and `max`, use adaptive,
+always-on thinking with default effort `medium`, and are supported in Claude Code from v2.1.354
+(<https://platform.claude.com/docs/en/models/opus-5-6/overview>,
+<https://platform.claude.com/docs/en/models/sonnet-5-6/overview>,
+<https://platform.claude.com/docs/en/build-with-claude/effort>, <https://code.claude.com/docs/en/model-config>). They
+are selection context only: each successor's host availability, served model, thinking, effort and capability, and Dot's
+tool access, stay unproven until that unit's own qualification, and Dot's backend identity may stay `UNKNOWN`. It
+activates nothing, qualifies nothing and transfers no controller ownership. Its introduction is governed by
+accepted-base section 24 and its adapters as they stand on accepted main and by the direct human approval recorded with
+it (24.5 `APPROVAL_SOURCE_PACKET`): the candidate is implemented by the incumbent `PRIMARY_WRITER` `claude-opus-5-5` on
+`PATH_A` and accepted only through an eligible protected route of that base. No successor participates — neither 5.6 id
+nor Dot authors, audits or adjudicates it — `claude-sonnet-5-5` is no audit route for it (a model never accepts its own
+successor), and none of its own rules applies to its own lifecycle, so it grants itself no exception. Its adoption
+completes through the steps of `ADOPTION_SEQUENCE` applied to its own merge, with external instruction drafts that name
+every unit `S4_INCUMBENT_CONTINUITY`; step 6's fresh controller verification records each unit's initial
+`NAMED_SUCCESSION_RECORD` entry (`DORMANT`, no decision). From its merge until that adoption completes no new candidate
+stage starts; governance, the adoption steps and authorized administrative operations proceed. It binds prospectively
+only: it credits no earlier qualification, activation, execution, audit or acceptance to any successor; it changes no
+earlier adoption, route, scope, grant, N7, repair, validation, budget or product rule and no product file; and
+`PRODUCT_DEFAULT` stays the default next action. The closed, unmerged PR #473 lends it no authority, text, validation or
+credit: its history is negative operational evidence only.
 
 **`ACTIVE_POLICY_LOAD_BOUNDARY` — the routine load (24.7) ends here.** The transition records below are HISTORICAL and
 retained byte for byte for authority and provenance. They route nothing; an active rule above that cites one of their
@@ -3405,3 +3906,33 @@ the single qualification effort owner (24.12); the evidence states, `ADOPTION_SE
 host verification, per-scope `SECONDARY_AUDITOR_SCOPE_ACTIVATION` and the operation-aware
 `QUIESCENT_ACTIVATION_BOUNDARY` (24.14). The transition records moved byte for byte after the 24.14 load boundary. Its
 own introduction stays under accepted-base rules. Docs/setup only.*
+
+*v6.7 (2026-12-24; prospective, binding only after its 24.14 `CLAUDE56_DOT_CONTROLLER_TRANSITION` adoption):
+`CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1`, reopened for `MATERIAL_CAPABILITY_CHANGE` and constructed
+independently from accepted main; the closed, unmerged PR #473 is negative operational evidence only and lends no text,
+authority, validation or credit. It defines four independent named succession units (24.7 `NAMED_SUCCESSION_UNITS`):
+Claude Opus 5.6 (`claude-opus-5-6`) for the `PRIMARY_WRITER`, Claude Sonnet 5.6 (`claude-sonnet-5-6`) for each
+`SECONDARY_AUDITOR` scope separately, and Dot as the exclusive `CONTROLLER`. Each unit's holder is resolved only by the
+total, disjoint `ROLE_SUCCESSION_RESOLUTION` or `CONTROLLER_ROLE_RESOLUTION` from its `NAMED_SUCCESSION_RECORD` entry
+(24.7) and carried through `ACTIVE_PRIMARY_WRITER`, `ACTIVE_SECONDARY_AUDITOR` and `ACTIVE_CONTROLLER` (24.1, 24.3); a
+pending holder decision stays current and leaves a Claude unit with its verified incumbent until its fresh
+verification, and each decision owns one external line (a Sonnet succession never rewrites the incumbent's scope
+record). Controller
+ownership moves only by `CONTROLLER_ROLE_TRANSFER` (24.7) — a quiescent activation transfer with a bounded,
+human-authorized abort and rollback, or a custody recovery that restores the ChatGPT controller with the open state,
+reconciles its carried operations' attributable effects against an unamended snapshot and ends at a terminal lapse
+when its authority does, a holder-less U4 being verified read-only as vacant — which preserves grants, counts,
+budgets, exact state, operations and accepted decisions. A requested unit upgrade keeps `SETUP_STATUS` `PENDING` and
+honest but never holds product routing, every earlier closure and product-routing term unchanged (24.14). Each
+successor activates only
+through `NAMED_SUCCESSOR_ACTIVATION` (24.14): its own grant, bounded qualification against a frozen rubric (for Dot the
+eleven-capability `CONTROLLER_CAPABILITY_RUBRIC`, research orchestration included), independent adjudication,
+activation authority, a quiescent decision, publication and fresh verification. Related changes: the ChatGPT-only
+`NON_PROTECTED_AUDIT_FALLBACK`, Dot's authorship and the
+dispatch-issuer contradiction (24.4); the dispatch, grant and recovery inputs (24.5); record fields (24.6); the
+controller's research ownership (24.9 and `docs/crypto_core/deep_research_protocol.md`); the
+controller runtime row, request-side metadata and the successor effort owners (24.12); rows 0, 1, 18 and 19 of
+`DECISION_COMPOSITION` (24.13). External facts reused from the controller's evidence of 2026-12-24 (both ids offer
+`low` to `max`, adaptive always-on thinking, default `medium`, Claude Code v2.1.354 or later) are selection context,
+never runtime proof. It activates nothing and changes no N7, repair, validation, budget or product rule. Docs/setup
+only.*

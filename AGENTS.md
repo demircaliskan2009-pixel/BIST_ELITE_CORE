@@ -16,7 +16,8 @@
 This file is the entrypoint and holds the durable rails. The single canonical active workflow authority is
 `docs/crypto_core/agent_workflow.md` section 24 (`CRYPTO_CORE_AGENT_OS_V1`), whose active content is
 `MINIMAL_OPERATIONAL_CONTROL_PLANE_KERNEL_V1` as amended by the amendments its header lists, each binding only as
-adopted under its section 24.14 transition — including the prospective `CRYPTO_CORE_RESILIENT_DUAL_ROUTE_V1`. Each
+adopted under its section 24.14 transition — including the prospective `CRYPTO_CORE_RESILIENT_DUAL_ROUTE_V1` and
+`CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1`. Each
 normative decision is defined once in section 24. This file, the host adapters (`CLAUDE.md`,
 `.claude/skills/crypto-core-token-efficient-loop/SKILL.md`, `.codex/skills/crypto-core-max-safe/SKILL.md`,
 `.codex/skills/crypto-core-executor-fallback/SKILL.md`) and the prompting guides
@@ -36,18 +37,26 @@ plus continuity genuinely cannot reconstruct material operational state.
 
 ### Active model/tool council (section 24.3)
 
-Each role is routable only in the assignment state that section 24.7 `ROLE_ASSIGNMENT_STATE` resolves for it.
+Each role is routable only in the assignment state that section 24.7 `ROLE_ASSIGNMENT_STATE` resolves for it. After the
+adoption of `CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1`, the holder of the writer, of each secondary-auditor scope
+and of the controller is resolved per unit by section 24.7 `ROLE_SUCCESSION_RESOLUTION` and
+`CONTROLLER_ROLE_RESOLUTION`; a successor acts only after its section 24.14 `NAMED_SUCCESSOR_ACTIVATION`, and a name
+below used in its role means that unit's active holder (section 24.3 `ACTIVE_ROLE_HOLDERS`). Units are independent, and
+no credit moves across ids, scopes or controller holders.
 
-- **ChatGPT controller** — controller and router, architecture adjudication, prompt compiler, evidence judge, live
-  GitHub verification (connector/`gh`), the audit preflight packet and the CI/status polling around every audit
-  (section 24.4), contradiction detection, merge-readiness judgement and exactly one next action; read-only first
+- **ChatGPT controller** — `CONTROLLER` incumbent, the `ACTIVE_CONTROLLER` while section 24.7 resolves it: controller
+  and router, architecture adjudication, prompt compiler, evidence judge, live GitHub verification (connector/`gh`),
+  the audit preflight packet and the CI/status polling around every audit (section 24.4), contradiction detection,
+  merge-readiness judgement and exactly one next action; read-only first
   (`CONTROLLER_READONLY_FIRST_POLICY`, section 24.10). Never product implementation, merge authority or a protected
   audit, and an independent audit only as the last-resort non-protected fallback of section 24.4 on a candidate it
-  neither implemented nor repaired.
-- **Claude Opus 5.5** (`claude-opus-5-5`) — `PRIMARY_WRITER`: deep semantic implementation and repair, including the
-  `ROOT_CAUSE_ESCAPE` implementation, with the repo-native navigation, dependency tracing, engineering, test and
-  validation work of that same task. Never an independent or protected auditor, controller, governance or merge
-  authority.
+  neither implemented nor repaired, and only while it is the `ACTIVE_CONTROLLER`.
+- **Claude Opus 5.5** (`claude-opus-5-5`) — `PRIMARY_WRITER` incumbent (unit U1): deep semantic implementation and
+  repair, including the `ROOT_CAUSE_ESCAPE` implementation, with the repo-native navigation, dependency tracing,
+  engineering, test and validation work of that same task. Never an independent or protected auditor, controller,
+  governance or merge authority. Its named prospective successor, Claude Opus 5.6 (`claude-opus-5-6`), runs only a
+  separately authorized bounded qualification until its section 24.14 `NAMED_SUCCESSOR_ACTIVATION` makes it the
+  `ACTIVE_PRIMARY_WRITER`, then holds this role on `PATH_A`, with no credit from Opus 5.5.
 - **GPT-6.2 Astra** (`gpt-6.2-astra`, Codex host) — `SECONDARY_WRITER`: one whole implementation or repair stage, only
   when the controller routes it under section 24.3 `SECONDARY_ROUTE_SELECTION` (a recorded route reason plus an
   applicable human grant) and every activation gate holds. It changes executor only at a stage boundary, takes the
@@ -60,14 +69,23 @@ Each role is routable only in the assignment state that section 24.7 `ROLE_ASSIG
   (`GPT61_SOL_UNIFIED_INDEPENDENT_AUDIT_V1`; requested effort `Ultra`, mandatory for protected audits; speed
   `STANDARD`; `SOL_AUDIT_USAGE_EFFICIENCY_V1`). Never an executor, never routine status or CI work, and never an
   auditor of work by its own model id.
-- **Claude Sonnet 5.5** (`claude-sonnet-5-5`) — `SECONDARY_AUDITOR` candidate: DORMANT per scope until section 24.14
-  `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes `ORDINARY` or `PROTECTED` effective; then an audit-only `PATH_A`
-  auditor within that scope, routed under `SECONDARY_ROUTE_SELECTION`. Never a writer.
+- **Claude Sonnet 5.5** (`claude-sonnet-5-5`) — `SECONDARY_AUDITOR` candidate, incumbent per scope (units U2, U3):
+  DORMANT per scope until section 24.14 `SECONDARY_AUDITOR_SCOPE_ACTIVATION` makes `ORDINARY` or `PROTECTED`
+  effective; then an audit-only `PATH_A` auditor within that scope, routed under `SECONDARY_ROUTE_SELECTION`. Never a
+  writer. Its named prospective successor per scope, Claude Sonnet 5.6 (`claude-sonnet-5-6`), runs only a separately
+  authorized bounded qualification of that scope until its section 24.14 `NAMED_SUCCESSOR_ACTIVATION`, then holds that
+  scope only, audit-only on `PATH_A`; `ORDINARY` never reaches protected work, and no credit moves from Sonnet 5.5 or
+  across scopes.
 - **ChatGPT Work** — substantial multi-step execution when a cloud browser/computer, many files, apps or
   evidence collection materially help. Never governance authority.
 - **Dot** — `PERSISTENT_INTELLIGENCE`: optional advisory context, evidence preparation, routine research and bounded
   read-only monitoring (section 24.9); higher-risk transmission, new connections and higher-risk delegation need a
-  separate specific grant. Never an auditor, a mandatory dependency, a mutator or an authority.
+  separate specific grant. In that role never an auditor, a mandatory dependency, a mutator or an authority. As the
+  named `CONTROLLER` successor (unit U4), Dot runs only a separately authorized bounded capability qualification until
+  its section 24.14 `NAMED_SUCCESSOR_ACTIVATION` and section 24.7 `CONTROLLER_ROLE_TRANSFER` make it the exclusive
+  `ACTIVE_CONTROLLER`; it then acts only within its demonstrated capabilities, its backend identity may stay
+  `UNKNOWN`, and it is never an auditor (the fallback audit included), a writer, a hidden author, a substitute for a
+  human decision, or a merge, readiness, credential or capital authority.
 - **Deep Research** — load-bearing external research when section 24.9 `RESEARCH_SUFFICIENCY_DECISION` requires it;
   read-only and advisory.
 
@@ -78,7 +96,8 @@ council and not routable, as a lane, fallback or dependency: GPT-6 Astra (`SUPER
 Codex GPT-5.6 Sol (`SUPERSEDED_FOR_ACTIVE_CRYPTO_CORE_ROUTING`), Claude Fable 5 (`INACTIVE_EXPIRED_RETIRED`),
 Claude Opus 5 (`SUPERSEDED_BY_OPUS_5_5`), Claude Opus 4.8 (`SUPERSEDED_BY_OPUS_5`), and Claude Sonnet 5 (a different
 model id from `claude-sonnet-5-5`), Codex GPT-5.6 Terra and Codex GPT-5.6 Luna (`NOT_IN_ACTIVE_COUNCIL`). A superseded
-lane is never an automatic fallback. Protected audits follow section 24.3 `PROTECTED_AUDIT_ROUTES`.
+lane is never an automatic fallback. A unit's replaced holder is superseded for that unit only and returns only through
+a separately authorized section 24.7 recovery. Protected audits follow section 24.3 `PROTECTED_AUDIT_ROUTES`.
 
 Every serious routed task reports the compact section 24.12 runtime block (`RUNTIME_ADMISSION_POLICY`) plus
 `SETUP_REQUESTED` / `SETUP_ACTUAL` / `SETUP_FILES_READ` / `SETUP_GAPS`. Runtime admission fails closed: each role
