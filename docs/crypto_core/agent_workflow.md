@@ -2325,12 +2325,14 @@ condition, its revocation or its supersession counts for nothing. In order:
   lapse is recorded as U4's holder decision with that boundary and its cause; the transfer record, every carried
   operation with its disposition as last proven, every partial publication and each source's last line stay as
   evidence; the ChatGPT controller is not restored; and the lapse's publication replaces the U4 line in the Project
-  Instructions with the holder-less state, so no line names a holder. The lapse decides `S3_VACANT` for a recovery that
-  started from `S3_VACANT` or carried a revocation or an earlier lapse, completed by the vacancy verification below; for
-  one that started from `S0`, U4 stays `S0` on the reason the recovery's record carries, and its line resolves
-  nothing. A later custody recovery needs a new applicable decision that names the lapse, or the `S3_VACANT` its
-  vacancy verification recorded, as the state it starts from; it may start at once, carrying the lapse while that is
-  pending, and its own record re-records the open state and the carried operations as live evidence then shows them.
+  Instructions with the holder-less state, so no line names a holder. If the recovery started from `S0` or carried an
+  earlier lapse that left U4 in `S0`, the new lapse leaves U4 in `S0` and preserves the unresolved reason in the
+  recovery record. Its line resolves nothing, and vacancy verification does not apply. Otherwise the lapse decides
+  `S3_VACANT` if the recovery started from `S3_VACANT`, carried the revocation of the effective holder or carried an
+  earlier lapse that decided `S3_VACANT`. That vacancy is completed by the verification below. A later custody recovery
+  needs a new applicable decision that names the lapse, or the `S3_VACANT` its vacancy verification recorded, as the
+  state it starts from; it may start at once, carrying the lapse while that is pending, and its own record re-records
+  the open state and the carried operations as live evidence then shows them.
   An unavailable source or verification interrupts a recovery whose authority is current (24.8
   `OPERATIONAL_INTERRUPTION`); neither that nor a failed verification is a lapse, and none restores either holder.
 - Vacancy verification: a U4 holder decision whose decided state names no holder — the revocation of its effective
