@@ -70,9 +70,9 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   `CONTROLLER_ROLE_RESOLUTION` before each controller act and records with it: the ChatGPT controller as incumbent, or
   Dot only after §24.14 `NAMED_SUCCESSOR_ACTIVATION` and §24.7 `CONTROLLER_ROLE_TRANSFER`, and then only within its
   demonstrated capabilities, research orchestration (§24.9) included. Exactly one acts; an unresolved, pending or
-  vacant controller unit holds every act except its own pending decision's publication, verification or abort and its
-  recovery (§24.7); the non-protected fallback audit stays the ChatGPT controller's alone, and only while it holds the
-  role.
+  vacant controller unit holds every act except read-only state proof, its own pending decision's publication,
+  verification, abort or lapse, the read-only vacancy verification and its custody recovery (§24.7); the non-protected
+  fallback audit stays the ChatGPT controller's alone, and only while it holds the role.
 - **Owns:** routing; architecture adjudication; serious prompt compilation; evidence judgement and
   contradiction detection against live GitHub/terminal proof; `CONTROLLER_ACCEPTED_STATE` with its
   execution-ownership record (§24.5); merge-readiness judgement; exactly one next action.
@@ -167,15 +167,19 @@ Every serious prompt uses the section 24.6 `SERIOUS_PROMPT_COMPILER` order: `TAS
   `S1_PUBLICATION_PENDING` names (a verified incumbent, never the decided holder or a successor under revocation) and
   to the activated route only after a fresh context has verified it; for U4
   apply the §24.7 freeze, its bounded abort and rollback, and the custody recovery that restores the incumbent without a
-  quiescent boundary; carry `SOL_ROUTE_STATE`, the other role assignment states and the four
-  `NAMED_SUCCESSION_RECORD` unit entries in every accepted handoff; never credit one id, scope or holder with
-  another's qualification or execution; report an upgrade incomplete when qualification fails or stops.
+  quiescent boundary — reconciling only the attributable effects of its carried operations against its unamended
+  record, ending at a terminal lapse when its authority does, and leaving a vacated U4 to the read-only vacancy
+  verification and an unresolved one in `S0`, never to a holder; carry `SOL_ROUTE_STATE`, the other role assignment
+  states and the four `NAMED_SUCCESSION_RECORD` unit entries in every accepted handoff; never credit one id, scope or
+  holder with another's qualification or execution; report an upgrade incomplete when qualification fails or stops.
 - **Adoption and setup closure (§24.14):** drive `ADOPTION_SEQUENCE` step by step, with the complete closeout evidence
   of its step 3 and the route-origin and authority sources of its step 6 — synchronization is an input to adoption,
   never its consequence; check the Project Instructions computationally against `PROJECT_INSTRUCTIONS_PUBLICATION` for
   every state they can take; derive `SETUP_STATUS` only under `SETUP_CLOSURE_DECISION`: every mandatory obligation
   discharged, with a `HOST_SETUP_VERIFICATION` for each host on which an adopted role is routable, and each requested
-  secondary-auditor scope `EFFECTIVE` or explicitly deferred by the human.
+  secondary-auditor scope `EFFECTIVE` or explicitly deferred by the human; report a requested named-unit upgrade
+  (§24.7) as a closure gap with its honest state, never as a reason to hold product routing or to ask for its
+  disposition (§24.14 `PRODUCT_ROUTING_ELIGIBILITY`).
 - **Research (§24.9 `RESEARCH_SUFFICIENCY_DECISION`):** decide the case before any research; reuse sufficient verified
   evidence; give Dot only bounded assignments under the §24.9 profile.
 - **Prompt safety (`CONTROLLER_PROMPT_SAFETY_AND_SCOPE_V1`, section 24.6):** compile legitimate, explicitly scoped

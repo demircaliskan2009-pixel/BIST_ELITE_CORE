@@ -809,9 +809,9 @@ The prospective `CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1` amendment cove
 the controller-bound audit fallback, authorship and admission inputs (24.4), dispatch, grant and recovery inputs (24.5),
 record fields (24.6), unit records, holder resolution and controller transfer (24.7), the controller's research
 ownership (24.9, with `docs/crypto_core/deep_research_protocol.md`), the controller's read-only rule (24.10), the
-controller runtime row and successor effort owners (24.12), rows 0, 1 and 19 of 24.13
-`DECISION_COMPOSITION`, and `NAMED_SUCCESSOR_ACTIVATION` (24.14), subject to its own 24.14 transition
-(`CLAUDE56_DOT_CONTROLLER_TRANSITION`).
+controller runtime row and successor effort owners (24.12), rows 0, 1, 18 and 19 of 24.13
+`DECISION_COMPOSITION`, and `NAMED_SUCCESSOR_ACTIVATION` with the unit terms of setup closure, product routing,
+quiescence and publication (24.14), subject to its own 24.14 transition (`CLAUDE56_DOT_CONTROLLER_TRANSITION`).
 This section governs how crypto_core development work is routed, sized, audited, repaired, stopped and resumed.
 Sections 1-19 bind where they agree with it; on any conflict this section wins, and between safety rules the
 stricter rule wins. Sections 20-23 and the transition records after the 24.14 `ACTIVE_POLICY_LOAD_BOUNDARY` are
@@ -2165,11 +2165,13 @@ description or memory stands in for a unit entry.
   `PROJECT_INSTRUCTIONS_PUBLICATION`) and its fresh verification; and the accepted policy revision. A holder decision
   is an activation (24.14 step 6), the revocation of an `EFFECTIVE` successor, a recovery decision that restores the
   incumbent or re-activates the successor, or the recorded lapse of a pending activation's or recovery's authority
-  (24.14). It is pending from its record until it is published in every mandatory source and a fresh context has
-  verified it from the published sources alone and recorded that verification — for U1–U3 a context of the
-  `ACTIVE_CONTROLLER`, for U4 one of the holder its decided state names. At most one holder decision per unit is
-  pending: a revocation or lapse that supersedes a pending decision becomes the pending one, and a U4 custody recovery
-  carries its holder's pending revocation into its own publication (`CONTROLLER_ROLE_TRANSFER` below). Qualification
+  (24.14; for U4 `CONTROLLER_ROLE_TRANSFER` below). It is pending from its record until it is published in every
+  mandatory source and a fresh context has verified it from the published sources alone and recorded that verification
+  — for U1–U3 a context of the `ACTIVE_CONTROLLER`; for U4 one of the holder its decided state names or, when that state
+  names none, the read-only vacancy verification of `CONTROLLER_ROLE_TRANSFER` below, which names no holder. At most
+  one holder decision per unit is pending: a revocation or lapse that supersedes a pending decision becomes the pending
+  one, and a U4 custody recovery carries the pending decision that left U4 without a holder — its holder's revocation or
+  an earlier custody recovery's lapse — into its own publication (`CONTROLLER_ROLE_TRANSFER` below). Qualification
   progress, a deferral and the revocation of a successor that is neither `EFFECTIVE` nor the subject of a pending
   holder decision change no holder, publish no line and are recorded in the entry alone. The adoption's fresh
   controller verification (24.14 `CLAUDE56_DOT_CONTROLLER_TRANSITION`) is the origin of each initial entry —
@@ -2199,8 +2201,9 @@ description or memory stands in for a unit entry.
   without a repeated recovery loop, until new attributable evidence arrives. For U4 the attempt is read-only and the
   resolution is the human's (`CONTROLLER_ROLE_TRANSFER` below).
 - Supersession. A statement that a later recorded decision supersedes is stale and authorizes nothing; in an external
-  source that is no longer a mandatory publication source — the Dot instructions after an aborted U4 activation or a
-  restoration of the ChatGPT controller — it is drift to correct, never `CONTRADICTORY`. A verified
+  source that is no longer a mandatory publication source — the Dot instructions after an aborted U4 activation, the
+  revocation of an effective Dot or a restoration of the ChatGPT controller — it is drift to correct, never
+  `CONTRADICTORY`. A verified
   `S2_SUCCESSOR_EFFECTIVE` is never reverted by a stale or inconsistent incumbent statement. Nothing restores a
   superseded holder automatically: a successor that stops being `EFFECTIVE` leaves its unit without a holder until a
   recovery decision completes.
@@ -2243,21 +2246,26 @@ and never resolve it. The rows are tested in order and the first that applies de
   controller act — a dispatch, an acceptance, a route, lifecycle or unit decision, a compiled prompt or an authorized
   operation — and records the case with the act. Only the holder that `S2` or `S4` names acts; in `S0`, `S1` and `S3`
   no controller acts except read-only state proof, the Recovery above and the steps of a `CONTROLLER_ROLE_TRANSFER`
-  below — its publication, fresh verification, abort or custody recovery — that its own decision or an applicable
-  human decision names. Two records naming different holders are `CONTRADICTORY` (`S0`), so two controllers never act
-  at once and neither acts until the human resolves the conflict. A controller act without its resolution is void and
-  never enters accepted state. Dot's `PERSISTENT_INTELLIGENCE` work (24.9) is never a controller act, and holding U4
-  gives that advisory work no authority.
+  below — its publication, fresh verification, abort, custody recovery, lapse or read-only vacancy verification — that
+  its own decision or an applicable human decision names. Two records naming different holders are `CONTRADICTORY`
+  (`S0`), so two controllers never act at once and neither acts until the human resolves the conflict. A controller act
+  without its resolution is void and never enters accepted state. Dot's `PERSISTENT_INTELLIGENCE` work (24.9) is never
+  a controller act, and holding U4 gives that advisory work no authority.
 
 `CONTROLLER_ROLE_TRANSFER` — the only way controller ownership moves between holders. It has two kinds, each started
 only by an attributable human decision `APPLICABLE` under 24.5 `GRANT_APPLICABILITY` or `BOUNDED_RECOVERY_DECISION`: an
 activation transfer, by which the acting ChatGPT controller hands U4 to Dot under 24.14 `NAMED_SUCCESSOR_ACTIVATION`
 at a `QUIESCENT_ACTIVATION_BOUNDARY`; and a custody recovery, by which the ChatGPT controller is restored to a U4
-without a holder — `S3_VACANT`, `S1` on a pending revocation of its effective holder, or `S0` after the one bounded
-Recovery above — without that boundary. Dot re-activates only by a later activation transfer from the restored
-incumbent. No transfer starts while another U4 decision is pending, except a custody recovery that carries its
-holder's pending revocation. A capability claim, availability, silence, a timeout, memory, a product description or a
-model's self-description transfers nothing, and nothing transfers implicitly. In order:
+without a holder — `S3_VACANT`, `S1` on a pending decision that leaves U4 without a holder (the revocation of its
+effective holder, or the lapse of an earlier custody recovery below), or `S0` after the one bounded Recovery above —
+without that boundary. A custody recovery's decision names U4, the ChatGPT controller as the holder it restores and the
+recorded holder-less state it starts from; one that names another holder or state, or a record that a later one
+supersedes, is `NOT_APPLICABLE`. Dot re-activates only by a later activation transfer from the restored incumbent. No
+transfer starts while another U4 decision is pending, except a custody recovery that carries the pending holder-less
+decision it starts from. A capability claim, availability, silence, a timeout, memory, a product description or a
+model's self-description transfers nothing, and nothing transfers implicitly. Each step consumes its authority as
+current at its own record: a step recorded at or after the authority's expiry, the failure of its completion
+condition, its revocation or its supersession counts for nothing. In order:
 
 1. Freeze — from the recorded decision U4 is `S1_PUBLICATION_PENDING`: the outgoing holder, if any, dispatches no
    stage, accepts nothing and launches no operation except this transfer's publication or its abort, and the incoming
@@ -2267,21 +2275,37 @@ model's self-description transfers nothing, and nothing transfers implicitly. In
    disposition (handing over, interrupted, revoked or none); the designated accepted handoff chain and policy revision;
    for every open lifecycle its exact state (base, branch, head, tree, PR, stage), its execution-ownership record (24.5)
    with the cumulative counts and remaining legal stages, and its blocker inventory; every candidate and
-   controller-launched operation with its `OPERATION_DISPOSITION`; every grant, authorization and approval source with
-   its recorded applicability, expiry and revocation; every budget quantity, reserve and extension; every accepted
+   controller-launched operation with its `OPERATION_DISPOSITION` and, for each one not `SETTLED`, its launching
+   execution, command, target, authority and every effect it can still have (for a push the exact commit, tree and
+   parent it sends; for a PR creation or update the PR and its head); every grant, authorization and approval source
+   with its recorded applicability, expiry and revocation; every budget quantity, reserve and extension; every accepted
    decision, verdict, route, scope and unit entry; the pending human decisions; and the outstanding next safe action.
+   The record is never amended: a later observation is recorded beside it.
 3. Settlement — an activation transfer needs `CANDIDATE_OPERATIONS_SETTLED` and every controller-launched operation
    `SETTLED` at its `QUIESCENT_ACTIVATION_BOUNDARY` (24.14). A custody recovery needs neither: its record carries each
    open lifecycle with its exact state and execution-ownership record, each `PENDING` or `UNKNOWN` candidate or
-   controller-launched operation by name, and each route, scope or unit decision whose publication is unfinished. The
-   incoming holder's first acts after step 4 settle each carried operation from local and live evidence (24.5) without
-   re-launching it and complete each carried publication; until then it dispatches no stage, accepts nothing and takes
-   no PR publication, route, scope or unit decision or activation that depends on them, a started specialist stage
-   runs to its own handoff and waits there, and an ended or unavailable holder never makes its operations terminal.
+   controller-launched operation by name with the detail of step 2, and each route, scope or unit decision whose
+   publication is unfinished. The incoming holder's first acts after step 4 settle each carried operation from local
+   and live evidence (24.5), the effects step 4 bound to it included, without re-launching it, and complete each carried
+   publication; until then it dispatches no stage, accepts nothing and takes no PR publication, route, scope or unit
+   decision or activation that depends on them, a started specialist stage runs to its own handoff and waits there, and
+   an ended or unavailable holder never makes its operations terminal; an operation whose effect stays unprovable stays
+   carried and keeps that hold.
 4. Publication and fresh verification — the transfer record and the changed U4 line are published in every mandatory
    source (24.14 `PROJECT_INSTRUCTIONS_PUBLICATION`; a custody recovery needs nothing from the Dot instructions), and a
    fresh context of the incoming holder verifies U4 from the published sources alone, re-proves the exact state of
-   step 2 against live evidence and records it; from that record on it is the `ACTIVE_CONTROLLER`.
+   step 2 against live evidence and records it; from that record on it is the `ACTIVE_CONTROLLER`. An activation
+   transfer's re-proof is exact. A custody recovery's re-proof also passes when live state differs from the step-2
+   record only by effects that its carried operations can still have, each difference bound to exactly one carried
+   operation by its commit, tree, parent, target and authority: the verification records the observed state and each
+   bound effect beside the unchanged record, and those operations stay carried until step 3 settles them. Any other
+   difference — a head or tree that no carried effect explains, an ambiguous lineage, a movement without authority, or
+   a change by an execution or operation the record does not carry — fails the verification: no holder is recorded,
+   the recovery stays pending without one, and the human receives the difference. U4 moves on only through that
+   recovery's lapse below, and the custody recovery that later starts from it records the difference as unexplained
+   (for the candidate, 24.5 `REMAINING_WORK` and 24.8 then decide). A competing holder record is `CONTRADICTORY`
+   (`S0`) as above. A reconciled head movement carries no verdict, CI result or validation to the new head (24.8
+   `VERDICTS_BIND_EXACT_HEAD`); after settlement the incoming holder decides its lifecycle consequence under 24.8.
 
 - Abort and rollback (activation transfer only): the freeze lasts at most until the activation authority (24.14 step
   5) expires or reaches its completion condition unmet, or until the human revokes or supersedes it. When that
@@ -2295,6 +2319,30 @@ model's self-description transfers nothing, and nothing transfers implicitly. In
   U4 activation decision. A material contradiction instead leaves U4 in `S0` for the human to resolve. An unavailable
   publication source or Dot verification interrupts the transfer (24.8 `OPERATIONAL_INTERRUPTION`) and is reported to
   the human, whose revocation aborts it at once.
+- Lapse (custody recovery only): when the recovery's authority expires, reaches its completion condition unmet, or is
+  revoked or superseded by the human before step 4 records the incoming holder — whether none, part or all of step 4's
+  publication was done, and whether its verification was pending, failed or unavailable — the recovery ends there. Its
+  lapse is recorded as U4's holder decision with that boundary and its cause; the transfer record, every carried
+  operation with its disposition as last proven, every partial publication and each source's last line stay as
+  evidence; the ChatGPT controller is not restored; and the lapse's publication replaces the U4 line in the Project
+  Instructions with the holder-less state, so no line names a holder. The lapse decides `S3_VACANT` for a recovery that
+  started from `S3_VACANT` or carried a revocation or an earlier lapse, completed by the vacancy verification below; for
+  one that started from `S0`, U4 stays `S0` on the reason the recovery's record carries, and its line resolves
+  nothing. A later custody recovery needs a new applicable decision that names the lapse, or the `S3_VACANT` its
+  vacancy verification recorded, as the state it starts from; it may start at once, carrying the lapse while that is
+  pending, and its own record re-records the open state and the carried operations as live evidence then shows them.
+  An unavailable source or verification interrupts a recovery whose authority is current (24.8
+  `OPERATIONAL_INTERRUPTION`); neither that nor a failed verification is a lapse, and none restores either holder.
+- Vacancy verification: a U4 holder decision whose decided state names no holder — the revocation of its effective
+  holder, or a lapse above that decides `S3_VACANT` — has no holder to verify it. After its publication a fresh context
+  of the ChatGPT controller, the only holder a custody recovery restores, verifies it read-only from the published
+  sources alone (each mandatory source naming that holder-less state and its decision record, none naming a holder),
+  records every open lifecycle and every unsettled operation as live evidence shows them without settling any, and
+  records the verification, attributed to that context and to the human decision it verifies. From that record U4 is
+  `S3_VACANT`: the verification names no holder and restores neither, and its context, like every would-be controller,
+  does only what `S3` admits. A verification by any other context or by Dot, or from anything but the published
+  sources, records nothing; one that cannot complete leaves the decision pending (`S1`), and nothing turns either into
+  a holder.
 - Preservation: a transfer resets nothing and re-dispatches nothing. Counts, budgets, accepted evidence, verdicts,
   specialist executions and their runtime proofs, route, scope and unit states stay as recorded, and a specialist result
   accepted under the outgoing holder stays accepted. Each grant carries over unchanged, and its applicability to the
@@ -2306,8 +2354,9 @@ model's self-description transfers nothing, and nothing transfers implicitly. In
   and the same holder resumes only after re-proving its state and resolution. A holder that detects an unavailable
   capability stops the affected acts with a recorded stop and never fills the gap (24.14 `CONTROLLER_CAPABILITY_RUBRIC`
   capability 10). A human revocation, or a material capability loss that invalidates its qualification evidence,
-  revokes it (24.14): U4 has no holder from that boundary (`S1`, then `S3_VACANT`), and the human's restoration of the
-  ChatGPT controller proceeds as a custody recovery that needs nothing from the revoked holder.
+  revokes it (24.14): U4 has no holder from that boundary (`S1`, then `S3_VACANT` from its vacancy verification
+  above), and the human's restoration of the ChatGPT controller proceeds as a custody recovery that needs nothing from
+  the revoked holder.
 
 ### 24.8 LOW_PROMPT_MAXIMUM_WORK_POLICY — PR sizing, prompt budget and the fixed-point lifecycle
 
@@ -2838,7 +2887,7 @@ onward only as recorded evidence for a new instance.
 
 | Row | Owner | Consumes | Produces |
 |---|---|---|---|
-| 0 | `CONTROLLER_ROLE_RESOLUTION` with `NAMED_SUCCESSION_RECORD` for unit U4 (24.7) | Accepted main, the accepted handoff chain, the external instructions, fresh evidence; recorded results of earlier row-19 instances as they stood before this instance — each activation, transfer or abort decision with its publication and verification progress, pending or complete (`CONTROLLER_ROLE_TRANSFER`) | The `ACTIVE_CONTROLLER` or none, recorded with every later row's controller act |
+| 0 | `CONTROLLER_ROLE_RESOLUTION` with `NAMED_SUCCESSION_RECORD` for unit U4 (24.7) | Accepted main, the accepted handoff chain, the external instructions, fresh evidence; recorded results of earlier row-19 instances as they stood before this instance — each activation, transfer, abort, revocation or lapse decision with its publication and verification progress (a vacancy verification included), pending or complete (`CONTROLLER_ROLE_TRANSFER`) | The `ACTIVE_CONTROLLER` or none, recorded with every later row's controller act |
 | 1 | Applicable policy and `LIVE_STATE_PRECEDENCE`, `SOL_ROUTE_STATE_RESOLUTION`, `ROLE_ASSIGNMENT_STATE`, `ROLE_SUCCESSION_RESOLUTION` with `NAMED_SUCCESSION_RECORD` for units U1–U3 (24.7) | Row 0; accepted main, the accepted handoff chain, the external instructions, fresh evidence; recorded results of earlier row-19 instances as they stood before this instance, pending or complete | Governing revision; `ACTIVE_SOL_AUDITOR` or `UNRESOLVED`; role and scope states; the holder of U1, U2 and U3 or none |
 | 2 | `GRANT_APPLICABILITY`, `STANDING_OPERATIONAL_AUTHORIZATION`, `BOUNDED_RECOVERY_DECISION` (24.5) | Attributable human sources | Applicable authority per operation, stage and role |
 | 3 | Execution-ownership record, `OPERATION_DISPOSITION` and then `TERMINAL_OWNERSHIP` (24.5) | Local and live evidence | Ownership states; `CANDIDATE_OPERATIONS_SETTLED` or HOLD; terminal or not per entry |
@@ -2856,7 +2905,7 @@ onward only as recorded evidence for a new instance.
 | 15 | `PUBLICATION_DECISION` (24.5) | Rows 3, 4, 13, 14 | Push, draft PR or none |
 | 16 | Independent audit and its repair outcome (24.4, 24.8) | Rows 5, 10, 12; exact-head CI | Verdict and inventory for row 7's next instance |
 | 17 | Merge and closeout (24.5, section 12), its local full-suite step by `POST_MERGE_LOCAL_SUITE_DECISION` with its `N7_PROFILE_QUALIFICATION` (24.5) | Rows 1–3, 16; terminal exact-head CI; the human's exact-head authorization; for that step the merged tree with its checkout's line-ending and hidden-input records and, recorded before the instance, a qualification's result (itself decided on rows 2–3, its pair's evidence and earlier recorded results that end it), this closeout's launch history and earlier closeouts' continuity records | Merged main; post-merge proof; for that step one case and, after a launch, its recorded result for the next instance |
-| 18 | `ADOPTION_SEQUENCE`, `SETUP_CLOSURE_DECISION`, `PRODUCT_DEFAULT` (24.14) | Rows 1–3, 17 | Adoption and setup status |
+| 18 | `ADOPTION_SEQUENCE`, `SETUP_CLOSURE_DECISION`, `PRODUCT_DEFAULT` (24.14) | Rows 0–3, 17 | Adoption and setup status |
 | 19 | `SECONDARY_AUDITOR_SCOPE_ACTIVATION` and `NAMED_SUCCESSOR_ACTIVATION` with `QUIESCENT_ACTIVATION_BOUNDARY` (24.14); `CONTROLLER_ROLE_TRANSFER` (24.7) | Rows 0–3, 18; a qualification at its 24.12 literal (for U4 its capability demonstrations) and its independent adjudication; for a transfer or recovery the attributable human decision | A scope or unit decision, a transfer record, their publication and fresh verification, which rows 0 and 1 read for later instances |
 
 `HUMAN_DISCRETION_LIMITS` — human authority sets operational defaults and task-bound choices inside the hard
@@ -2927,7 +2976,7 @@ predecessor events and none depends on a later one:
 | `FULL_REQUESTED_DUAL_ROUTE_COMPLETION` | Both scopes `EFFECTIVE`; a scope `FAILED`, `DEFERRED` or pending keeps it incomplete and reported so |
 | `OPTIONAL_DOT_ALIGNMENT` | The Dot instructions applied and verified in use by the controller; optional, never a dependency |
 | `NAMED_SUCCESSOR_ACTIVATION`, per unit (24.7 `NAMED_SUCCESSION_UNITS`) | That unit `S2_SUCCESSOR_EFFECTIVE` (below); never an input of another unit's or row's completion |
-| `PRODUCT_ROUTING_ELIGIBILITY` | `PRIMARY_ROUTE_ELIGIBILITY` complete, and either `SETUP_STATUS=CLOSED_FROZEN` or a human disposition to proceed under the verified roles while named setup obligations stay pending |
+| `PRODUCT_ROUTING_ELIGIBILITY` | `PRIMARY_ROUTE_ELIGIBILITY` complete, and either `SETUP_STATUS=CLOSED_FROZEN`, or `SETUP_STATUS=PENDING` whose only named gaps are requested named-unit upgrades (24.7 `NAMED_SUCCESSION_UNITS`; `SETUP_CLOSURE_DECISION` below), or a human disposition to proceed under the verified roles while named setup obligations stay pending |
 
 `ADOPTION_SEQUENCE` — `CORE_POLICY_ADOPTION` completes through these steps in order, each on attributable evidence and
 each consuming only earlier steps:
@@ -2967,9 +3016,16 @@ complete or explicitly deferred:
   deferred only by an explicit attributable human deferral (`DEFERRED`; a `FAILED` or `REVOKED` scope is deferred the
   same way), reported with its honest incomplete status. A scope that is only `DORMANT`, `QUALIFYING`, `QUALIFIED` or
   `PUBLICATION_PENDING` is neither discharged nor deferred and keeps closure `PENDING`. `OPTIONAL_DOT_ALIGNMENT` is
-  never a closure dependency, and a named unit of 24.7 is a closure dependency only after the human requests its
-  upgrade, disposed in the same way; no unit ever blocks `CORE_POLICY_ADOPTION`, `PRODUCT_ROUTING_ELIGIBILITY` or
-  `PRODUCT_DEFAULT`.
+  never a closure dependency.
+- Requested named-unit upgrades (24.7): a unit is a closure dependency only after the human requests its upgrade,
+  disposed in the same way, and a dependency of `SETUP_STATUS` alone: while it stays undisposed — neither
+  `S2_SUCCESSOR_EFFECTIVE` with its host verified nor deferred, so dormant, qualifying, qualified, failed, revoked or
+  pending — closure stays `PENDING` and names it with its honest state, yet
+  product routing never waits for it (`PRODUCT_ROUTING_ELIGIBILITY` above) and never needs a disposition of it, so no
+  unit's upgrade ever blocks `CORE_POLICY_ADOPTION`, `PRODUCT_ROUTING_ELIGIBILITY` or `PRODUCT_DEFAULT`. A successor
+  that holds its unit is a routable holder, whose host verification is a mandatory obligation above; and a unit's own
+  hold (24.7: a U4 without a holder holds every controller act, a U1 without one the primary writer stages) still binds
+  the stages it governs.
 
 A `HOST_SETUP_VERIFICATION` records:
 1. that the host adapter revision in use equals the adopted revision on main;
@@ -2989,7 +3045,8 @@ a new theoretical edge case outside the active contract; the desire for a strong
 improvement. A reopening change follows the same lifecycle (24.8) as any other PR.
 
 `PRODUCT_DEFAULT` — after `SETUP_STATUS=CLOSED_FROZEN`, or under `PRODUCT_ROUTING_ELIGIBILITY` with a human
-disposition, the default next action is PRODUCT work, and ordinary product PRs never redesign the workflow. Product
+disposition or while requested named-unit upgrades are closure's only gaps, the default next action is PRODUCT work,
+each product stage still under its own gates, and ordinary product PRs never redesign the workflow. Product
 PRs use `LARGEST_SAFE_SEMANTIC_CLOSURE`, the 24.8 budget, one complete independent audit on an eligible auditor route
 and the 24.8 repair path (24.4, 24.8).
 
@@ -3181,16 +3238,16 @@ attributable evidence and each consuming only earlier steps:
   its disposition recorded, and the human may defer it.
 - Revocation and recovery: an attributable human revocation, or a material capability, host, model, tool or effort
   change that invalidates the qualification evidence, makes unit u `REVOKED` from a recorded boundary, at once for new
-  stages and acts (24.7: after effectiveness `S1` without a holder, then `S3_VACANT`; before it `S4`, through `S1`
-  only when it lapses a pending activation). A revocation never restores the incumbent by itself. Restoration of the
-  superseded incumbent, or re-activation of the successor, needs a separately authorized `BOUNDED_RECOVERY_DECISION`
-  (24.5) recorded after that boundary that names the holder and the current evidence it rests on (requalification
-  proportionate to any material change since), with the publication and fresh verification of steps 7–8 — a
-  re-activation at a `QUIESCENT_ACTIVATION_BOUNDARY`, a restoration without one (below). For U4 the restoration proceeds
-  as the custody recovery of 24.7 `CONTROLLER_ROLE_TRANSFER`, and Dot re-activates only by a later activation transfer
-  from the restored incumbent. A lost research path of an effective Dot interrupts the acts that need it (24.7
-  `CONTROLLER_ROLE_TRANSFER`), and a material loss of capability 11 revokes it like any other. Unrelated operational
-  changes never require requalification.
+  stages and acts (24.7: after effectiveness `S1` without a holder, then `S3_VACANT`, for U4 from its read-only vacancy
+  verification; before it `S4`, through `S1` only when it lapses a pending activation). A revocation never restores the
+  incumbent by itself. Restoration of the superseded incumbent, or re-activation of the successor, needs a separately
+  authorized `BOUNDED_RECOVERY_DECISION` (24.5) recorded after that boundary that names the holder and the current
+  evidence it rests on (requalification proportionate to any material change since), with the publication and fresh
+  verification of steps 7–8 — a re-activation at a `QUIESCENT_ACTIVATION_BOUNDARY`, a restoration without one (below).
+  For U4 the restoration proceeds as the custody recovery of 24.7 `CONTROLLER_ROLE_TRANSFER`, whose lapse ends it
+  without a holder, and Dot re-activates only by a later activation transfer from the restored incumbent. A lost
+  research path of an effective Dot interrupts the acts that need it (24.7 `CONTROLLER_ROLE_TRANSFER`), and a material
+  loss of capability 11 revokes it like any other. Unrelated operational changes never require requalification.
 
 `QUIESCENT_ACTIVATION_BOUNDARY` — before any named activation decision, the controller proves from current state
 alone: every earlier step of that activation complete; live GitHub evidence of no open candidate PR; an
@@ -3220,17 +3277,17 @@ effective route state on its own line — the `ACTIVE_SOL_AUDITOR` route state, 
 after the adoption of `CRYPTO_CORE_CLAUDE56_DOT_CONTROLLER_ADOPTION_V1`, each named unit U1–U4 (24.7) — so a
 publication replaces only the line of the state it changes. Each recorded decision owns exactly one line: a scope
 decision (`SECONDARY_AUDITOR_SCOPE_ACTIVATION`) the line of its scope, which names only the incumbent's scope state and
-its record; a unit's holder decision (24.7 `NAMED_SUCCESSION_RECORD`), a `CONTROLLER_ROLE_TRANSFER` and its abort
-included, the line of its unit, which names only the unit, its decided case and holder and the decision record; so no
-decision changes two lines, and a unit line never restates a scope state. No line precedes its accepted decision
-record: a line without one, or a mandatory source naming a state that the entry does not record for it, is
-`CONTRADICTORY` (24.7 Currentness), while a superseded line in a source that is no longer mandatory is drift (24.7
-Supersession). The Dot instructions follow the same content rules without an invented size limit. From a U4
-activation decision until the record of its abort or of a restoration of the ChatGPT controller (24.7
-`CONTROLLER_ROLE_TRANSFER`) they are a mandatory publication source: they carry the same content and state lines as
-the Project Instructions — aligned before that decision, so its publication changes only the U4 line — both name the
-same controller holder and state that the other performs no controller act, and every publication updates both;
-otherwise they stay optional (`OPTIONAL_DOT_ALIGNMENT`).
+its record; a unit's holder decision (24.7 `NAMED_SUCCESSION_RECORD`), a `CONTROLLER_ROLE_TRANSFER`, its abort and a
+custody recovery's lapse included, the line of its unit, which names only the unit, its decided case and holder (or
+none) and the decision record; so no decision changes two lines, and a unit line never restates a scope state. No line
+precedes its accepted decision record: a line without one, or a mandatory source naming a state that the entry does
+not record for it, is `CONTRADICTORY` (24.7 Currentness), while a superseded line in a source that is no longer
+mandatory is drift (24.7 Supersession). The Dot instructions follow the same content rules without an invented size
+limit. From a U4 activation decision until the record of its abort, of the revocation of an effective Dot or of a
+restoration of the ChatGPT controller (24.7 `CONTROLLER_ROLE_TRANSFER`) they are a mandatory publication source: they
+carry the same content and state lines as the Project Instructions — aligned before that decision, so its publication
+changes only the U4 line — both name the same controller holder and state that the other performs no controller act,
+and every publication updates both; otherwise they stay optional (`OPTIONAL_DOT_ALIGNMENT`).
 
 `N7_POST_MERGE_TRANSITION` — `CRYPTO_CORE_WINDOWS_N7_POST_MERGE_V1` (24.5 `POST_MERGE_LOCAL_SUITE_DECISION` and its
 section-12 procedure) reopens the setup for `MEASURED_REPEATED_WORK_REDUCTION`: the serial local full suite that every
@@ -3860,15 +3917,19 @@ pending holder decision stays current and leaves a Claude unit with its verified
 verification, and each decision owns one external line (a Sonnet succession never rewrites the incumbent's scope
 record). Controller
 ownership moves only by `CONTROLLER_ROLE_TRANSFER` (24.7) — a quiescent activation transfer with a bounded,
-human-authorized abort and rollback, or a custody recovery that restores the ChatGPT controller with the open state —
-which preserves grants, counts, budgets, exact state, operations and accepted decisions. Each successor activates only
+human-authorized abort and rollback, or a custody recovery that restores the ChatGPT controller with the open state,
+reconciles its carried operations' attributable effects against an unamended snapshot and ends at a terminal lapse
+when its authority does, a holder-less U4 being verified read-only as vacant — which preserves grants, counts,
+budgets, exact state, operations and accepted decisions. A requested unit upgrade keeps `SETUP_STATUS` `PENDING` and
+honest but never holds product routing, every earlier closure and product-routing term unchanged (24.14). Each
+successor activates only
 through `NAMED_SUCCESSOR_ACTIVATION` (24.14): its own grant, bounded qualification against a frozen rubric (for Dot the
 eleven-capability `CONTROLLER_CAPABILITY_RUBRIC`, research orchestration included), independent adjudication,
 activation authority, a quiescent decision, publication and fresh verification. Related changes: the ChatGPT-only
 `NON_PROTECTED_AUDIT_FALLBACK`, Dot's authorship and the
 dispatch-issuer contradiction (24.4); the dispatch, grant and recovery inputs (24.5); record fields (24.6); the
 controller's research ownership (24.9 and `docs/crypto_core/deep_research_protocol.md`); the
-controller runtime row, request-side metadata and the successor effort owners (24.12); rows 0, 1 and 19 of
+controller runtime row, request-side metadata and the successor effort owners (24.12); rows 0, 1, 18 and 19 of
 `DECISION_COMPOSITION` (24.13). External facts reused from the controller's evidence of 2026-12-24 (both ids offer
 `low` to `max`, adaptive always-on thinking, default `medium`, Claude Code v2.1.354 or later) are selection context,
 never runtime proof. It activates nothing and changes no N7, repair, validation, budget or product rule. Docs/setup

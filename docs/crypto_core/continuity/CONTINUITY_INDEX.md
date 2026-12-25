@@ -59,7 +59,8 @@ setup load, the disposition of material local or user-level instruction conflict
 evidence origin) — and each requested `SECONDARY_AUDITOR` scope is `EFFECTIVE` or explicitly deferred by the human with
 its honest incomplete status. A mandatory obligation is never deferred, and a merely dormant scope is neither
 discharged nor deferred. Until then it is `PENDING` with named gaps; product routing may proceed earlier only under
-`PRODUCT_ROUTING_ELIGIBILITY` by human disposition, which is neither closure nor full dual-route completion. While frozen, the setup reopens only for a
+`PRODUCT_ROUTING_ELIGIBILITY` — by human disposition, or without one while requested named-unit upgrades (section 24.7)
+are the only gaps — which is neither closure nor full dual-route completion. While frozen, the setup reopens only for a
 legal reopen reason, and the default next action is product work.
 
 ## Archives
