@@ -861,3 +861,27 @@ unchanged. Section 25 stays true of its date; A1 restates its open item on INTRA
 DEC-1, the participation, depth and CTR sources, a compliant splitting construction, venue-native cancellation, the
 successor's causal order and verifier, C1–C9 and every production approval remain open. No entry is admitted by this
 record. REAL_PAPER_EXECUTION and Stage-4 remain blocked.
+
+## 27. S1 unified protective doctrine amendment A2 (EX-9, EX-10) — doctrine adoption candidate (recorded 2026-12-26)
+
+Amendment A2 of the [S1 unified protective doctrine adoption record](s1_unified_protective_doctrine_adoption_v2.md)
+adopts the human decision `S1_PROTECTIVE_EX9_EX10_METHOD_DECISION_V1`, revision r1, as methodology, in place in that
+record. It settles two points that A1 had left with the construction:
+
+- EX-9, which exits the strict request bound of 2% of depth within 5 bps and its CTR reading gate. They gate every
+  KS-2, SS-2, KS-3 and SS-3 child, at decision and again at execution; equality fails, a missing reading refuses, and a
+  refused request is not resized. They do not gate a STOP, trailing or not, or a MAX_HOLD, which keep asking for the
+  whole remaining position, nor a proven `KS4_FLATTEN` or `SS4_FLATTEN`, as A1 already said. The fill model's depth cap
+  bounds what fills in every class.
+- EX-10, which reason a deadline missed behind the INTRADAY splitting gate records in a successor:
+  `ENGINE_UNREPRESENTABLE` where the gate is proven to apply and no compliant splitting construction is proven,
+  `CAP_UNPROVEN` where the gate itself is unproven. The accepted reasons keep their order, and each record shows the
+  gate's result. The record admits, fills and discharges nothing; the obligation and its demand stay open.
+
+The record's section 0.5 governs when A2 takes effect. Nothing is built: the accepted engine, stop policy and ledger,
+the ledger's reasons and their order included, are unchanged. No splitting method is adopted, and whether the splitting
+duty reaches STOP or MAX_HOLD stays undecided. Sections 25 and 26 stay true of their dates. As long as no CTR source is
+qualified, no KS-2, SS-2, KS-3 or SS-3 child passes the strict bound. HC-05d, DEC-1, the participation, depth and CTR
+sources, a compliant splitting construction, venue-native cancellation, the successor's causal order and verifier, C1–C9
+and every production approval remain open. No entry is admitted by this record. REAL_PAPER_EXECUTION and Stage-4 remain
+blocked.
