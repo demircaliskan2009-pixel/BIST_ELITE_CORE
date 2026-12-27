@@ -160,7 +160,8 @@ construction and that a construction cannot answer for itself:
   the construction to find an existing reason that is true, and to stop if there is none. A2 names
   `ENGINE_UNREPRESENTABLE` for a gate that is proven to apply while no compliant splitting construction is proven, and
   `CAP_UNPROVEN` for a gate that is itself unproven. Every accepted reason keeps its place in the accepted order, and
-  the gate hides no other cause: a cap that is proven to bind stays on the record beside it.
+  the gate hides no other cause: a cap that is proven to bind stays on the record beside it. A KS-4 or SS-4 that is open
+  hides none either, because its exemption from the caps is its own.
 
 On the splitting gate the human also decided that nothing is simulated where splitting is required and not supported.
 A1's gate kept a nonurgent child from being derived, but it did not reach a child that was sent before the gate's
@@ -182,10 +183,10 @@ say there, and PRDV4 has no such exception.
 | Header; 0.2, 0.3, 0.5; 1.2; rows "v1 obligations" and "Conditional arithmetic" of section 2 | Reading rules, evidence, the one STOP class, and what is not conditional | — |
 | EX-6, first two rows; EX-8; EX-9; EX-12; PI-8 | Which classes limits (a) and (b) of EX-9 gate, and at which instants | EX-9 |
 | EX-10, first row of its table, unproven and blocked gate and the child in flight; FC-3; EX-9, one class per attempt; EX-12; EX-17 | The gate of a reference that starts while a nonurgent child is in flight binds that child's execution | EX-10 |
-| EX-10, last sentence on v1, Consequence, Record and what follows it; PI-5, last bullet; OB-2, last bullet | The reason of a miss behind the splitting gate, its place among the others, and the causes that stay beside it | EX-10 |
+| EX-10, last sentence on v1, Consequence, Record and what follows it; PI-5, last bullet; OB-2, last bullet; EX-9, one class per attempt; EX-17 | The reason of a miss behind the splitting gate, its place among the others, and the causes that stay beside it, also while a KS-4 or SS-4 is open | EX-10 |
 | VV-1, VV-3, VV-6 | Version, rebuild and acceptance of the amended rules | EX-9, EX-10 |
 | 11.2; OD-3, OD-4, OD-5; NA-4 | Effect on accepted text; open dependencies | EX-9, EX-10 |
-| 13.3, last paragraph; 13.6, last two points; 13.8 with WC-56 to WC-86; WC-20, WC-21, WC-41, WC-45, WC-47 | Points left to the construction; worked consequences | EX-9, EX-10 |
+| 13.3, last paragraph; 13.6, last two points; 13.8 with WC-56 to WC-95; WC-20, WC-21, WC-41, WC-45, WC-47 | Points left to the construction; worked consequences | EX-9, EX-10 |
 | Rows of 14.1 to 14.3 marked (A2) or (A1, A2); 14.5; 15.5 | Trace, dispositions and provenance | — |
 
 **What it supersedes,** inside this document only:
@@ -337,7 +338,7 @@ the approved meaning:
   still binds, and a proven KS-4 or SS-4 stays a case of its own.
 
 In eight points the text of A2 says more than the two replies and what they answer. The first seven follow from accepted
-text or from the approval itself, and the controller's instructions for this construction and its repair also ask for
+text or from the approval itself, and the controller's instructions for this construction and its repairs also ask for
 them. The eighth is this construction's own conclusion:
 
 - limits (a) and (b) hold at decision and again at execution (companion 552 and 1004; EX-12);
@@ -347,7 +348,8 @@ them. The eighth is this construction's own conclusion:
 - a gate does not explain a deadline that passed before its reference started, because a reason must be true of its miss
   (EX-10 as A1 left it);
 - the gate hides no other cause: a cap that is proven to bind a missed deadline stays true of it, although no child is
-  derived behind the gate (companion 663–664; 13.3);
+  derived behind the gate (companion 663–664; 13.3). An open KS-4 or SS-4 hides none either: IR-5 exempts its own walk,
+  while class and caps belong to each obligation (companion 595, 599 and 703);
 - a record shows the gate results beside its reason, because one name then has two causes (VV-3 as A1 left it);
 - a nonurgent child that is in flight when a reference starts meets the gate of that reference at its execution, because
   the approval lets no execution be simulated where splitting is due and unsupported;
@@ -366,8 +368,8 @@ What this evidence does not prove:
   byte is not known; the meaning is the same.
 - The human approved two methods and a narrow exception, not the text of this document or of PRDV4. Where a rule marked
   (A2) or the exception differs in meaning from what was approved, section 0.2 applies.
-- Separate human decisions authorized this candidate's construction, its ordinary repair and its draft publication. They
-  are operational authority for this change, not doctrine, and they approve no rule. Dot held the controller role by the
+- Separate human decisions authorized this candidate's construction, its two repairs and its draft publication. They are
+  operational authority for this change, not doctrine, and they approve no rule. Dot held the controller role by the
   human's operational assignment; this document claims no canonical activation of that role.
 
 | Decision part | Rules |
@@ -774,7 +776,8 @@ they limit, and the class of the obligation that an attempt serves (EX-4) decide
 - **One class per attempt (A2).** An attempt keeps the class of the obligation it serves until its outcome is known. An
   open KS-3 puts neither limit on a STOP attempt. A STOP or a proven KS-4 that arrives while a nonurgent child is in
   flight does not free that child, which meets (a) and (b) at its own execution; it governs the attempt that comes next
-  (EX-17). If the arrival starts a reference, the child also meets the splitting gate of that reference there (EX-10).
+  (EX-17). Nor does it free the missed deadline of the obligation which that child serves (EX-10). If the arrival starts
+  a reference, the child also meets the splitting gate of that reference there (EX-10).
 - **Left to the construction (A2).** Which component proves depth within 5 bps and CTR, to which consumer and at which
   coordinate (CO-6, OD-4). If that cannot be done without changing an accepted v1 or integrity-class rule, work stops
   before construction.
@@ -884,8 +887,22 @@ deadline, a successor takes from the gate:
   It assumes no child and no fill, so it is not conditional arithmetic, and it holds whether or not the gate blocks.
 - **When it does not.** A cap that is proven not to apply, or that allows enough, is no cause. An unproven operand gives
   `CAP_UNPROVEN` and is never read as zero; an allowance proven to be zero does bind. The 1/20 test decides whether P-B
-  applies and answers nothing for the gate. While a proven KS-4 or SS-4 is open, the whole demand of the schedule is
-  free of these caps (IR-5, EX-9), and none of them binds.
+  applies and answers nothing for the gate.
+- **While a KS-4 or SS-4 is open.** The class of the obligation whose deadline was missed decides which causes are asked
+  about, not whether a KS-4 or SS-4 is open beside it. A proven KS-4 or SS-4 is exempt for itself: for the whole Rem(t)
+  it demands, for its attempts, and for its own missed deadline, of which no participation cap, impact pause, limit (a)
+  or limit (b) is ever a cause (IR-5, EX-9). It hands this exemption to no other obligation. A nonurgent one that is
+  open beside it keeps its class and its caps (companion 595 and 599), just as a child sent for it does (EX-9). Its own
+  missed deadline is therefore tested for the same causes as on a schedule without a KS-4 or SS-4, `CAP_UNPROVEN`,
+  `CAP_BINDING` and `IMPACT_PAUSE` included, over all the fills that happened (RD-6, PI-4). A cap that binds that miss
+  still limits no attempt for the KS-4 or SS-4.
+- **What the open KS-4 or SS-4 does not settle.** Beside it no further nonurgent child is derived (HD-04 record 462).
+  Like the block of the gate, that says what may be sent, not what a cap left at the deadline. Nor is the open
+  obligation evidence for a cap: the three questions decide, and they are asked as of the deadline. Its join by itself
+  adds no cause; a reference that it starts can, through its gate and caps, from that start on and like any other (FC-3,
+  PI-2). A join after the deadline changes nothing about the miss, even if it comes before the miss is tested. Where the
+  order between the start of a reference and the deadline cannot be proven, none is picked (CO-5): that reference gives
+  the miss no cause, and every cause that does not depend on it stays.
 - **Which cause is named.** The order above chooses among its seven reasons and strikes no other cause from the record.
   `CAP_BINDING` and `IMPACT_PAUSE`, which the accepted build never records, have no place in it yet. Where they enter is
   left to the construction, as HC-11 record 371 already leaves the second, and they move none of the seven. One thing is
@@ -954,7 +971,8 @@ integrity halt the duties to refuse exposure, cancel orders and disable engines 
 represented or proven is recorded as such and fails closed. An offline record never proves that a venue cancelled
 anything. No later trigger resets an anchor, F(t) or a missed deadline. (A2) An arrival that starts a reference brings
 its splitting gate to the execution admission of a nonurgent child in flight (EX-10). A refusal there is the child's
-real outcome; the arrival itself neither cancels nor replaces the child.
+real outcome; the arrival itself neither cancels nor replaces the child. The obligation that the child serves keeps its
+class as well, and no arrival takes a cause out of its missed deadline (EX-10).
 
 **EX-18 — Authority.** Every newly built governed protective attempt, and every fill of one, needs DEC-1 authority
 independently verified for its instant, under the accepted half-open windows and forward-effective revocation. An entry
@@ -993,7 +1011,8 @@ it, never by another obligation's target.
   whatever D_ss2 showed. No miss is withdrawn or rewritten. After D_ss2 the target stays Q0 / 2 (RD-4) and the remaining
   demand continues under the same caps. `KS2_REDUCE` has no deadline to test.
 - (A2) EX-10 says which causes are true of a missed deadline of either kind where the splitting gate stood in the way or
-  a cap binds, which of them the record names, and that it keeps the others.
+  a cap binds, which of them the record names, and that it keeps the others. A KS-4 or SS-4 that is open beside the
+  obligation which owns the deadline takes none of them away.
 
 **OB-3 — Satisfied is not discharged.** `DISCHARGED` needs an independently verified zero position. While exposure
 remains, the schedule stays attached to the excursion. When only satisfied reductions are left, no further reduction
@@ -1060,9 +1079,9 @@ and the reach of the EX-10 gate: nonurgent derivation and integrity-class admiss
 and digest. A1 changes no accepted policy, schedule or rule-set version and none of their digests, so a build that
 applies A1 needs new versions and digests of its own (VV-2). (A2) The same holds for A2. The successor's rule content
 states which classes limits (a) and (b) gate and at which instants, that the EX-10 gate also reaches the execution
-admission of a nonurgent child, what each reason it can record means, when a cap binds a missed deadline, and the
-complete order of the reasons, with the places of `CAP_UNPROVEN` for the integrity class and of `CAP_BINDING` and
-`IMPACT_PAUSE`.
+admission of a nonurgent child, what each reason it can record means, when a cap binds a missed deadline, that the class
+of the obligation which owns the deadline decides which caps are asked about, and the complete order of the reasons,
+with the places of `CAP_UNPROVEN` for the integrity class and of `CAP_BINDING` and `IMPACT_PAUSE`.
 
 **VV-2 — History keeps its bytes.** Every accepted policy, schedule, rule set, outcome, evidence and seal identity stays
 byte-identical, and nothing sealed is reread under a new meaning.
@@ -1081,12 +1100,14 @@ byte-identical, and nothing sealed is reread under a new meaning.
 - (A1) for an integrity-class attempt: the IR-2 proof that brings the exemption, the requested quantity against Rem(t),
   the splitting-gate result of each reference its admission depends on, the admission or its refusal, and the realized
   fill against the fill model's depth cap, kept as separate values;
-- (A2) for a nonurgent child: at decision and again at execution, the book, the depth within 5 bps, the CTR reading and
-  its source's qualification, the exact bound and the result of the test; and at execution every reference that had
-  started by then, its proven order against the fill and its gate result;
-- (A2) for a missed deadline: every cause that is true of it, each with its evidence, and for a cap its operands, the
-  fills counted against it, the most it allowed and what was still owed; the one named as the reason; and the gate
-  result of each reference that EX-10 asks for.
+- (A2) for a nonurgent child: the obligation it serves and its class; at decision and again at execution, the book, the
+  depth within 5 bps, the CTR reading and its source's qualification, the exact bound and the result of the test; and at
+  execution every reference that had started by then, its proven order against the fill and its gate result. If several
+  of these tests fail, the result of each is kept;
+- (A2) for a missed deadline: the obligation that owns it and its class, and every KS-4 or SS-4 that was open there,
+  with the coordinate where it opened; every cause that is true of the miss, each with its evidence, and for a cap its
+  operands, the fills counted against it, the most it allowed and what was still owed; the one named as the reason; and
+  the gate result of each reference that EX-10 asks for.
 
 **VV-4 — What proves nothing.** An executor output that agrees with itself, or a digest that recomputes, is not enough.
 
@@ -1099,7 +1120,7 @@ supported positive and negative exit path (E-38). (A1, A2) They are read as amen
 supported positive path is one that every mandatory gate allows. A nonurgent or proven integrity-class path whose
 parent quantity exceeds ADV / 100, which includes every path where P-B applies, becomes a positive path only once a
 compliant splitting construction exists; until then its acceptance evidence is the refusal together with the
-conditional arithmetic. The paths of WC-36 to WC-55 belong to the acceptance set. (A2) So do those of WC-56 to WC-86. A
+conditional arithmetic. The paths of WC-36 to WC-55 belong to the acceptance set. (A2) So do those of WC-56 to WC-95. A
 nonurgent path is positive only where limits (a) and (b) of EX-9 pass as well, at decision and at execution. The
 readings of a synthetic path are synthetic and qualify no source.
 
@@ -1170,15 +1191,17 @@ A2 adoption merge it is read as stated. Where a row of section 11.1 names the sa
 | Companion 116 (section 0.5) | The CTR depth cap is BLOCKED, and FAIL at or above 2% of the unadjusted depth, because no source is qualified | Still true. Among protective exits it reaches the four nonurgent kinds and no other class, so none of their children passes until a source is qualified (OD-4) |
 | Companion 538–540, 552 and 554–560 (section 5); 1004 (T-CTR-09) | The strict 2% limit scaled by α_CTR, with FAIL, PASS and BLOCKED; one reading at the decision instant and another at the fill instant; a failing reading at the fill refuses the fill | Applies as written to every nonurgent child, at both instants, and never gates a STOP, MAX_HOLD or proven integrity-class request (EX-9). It still qualifies no source |
 | Companion 575–576 (section 6.1) and 676–681 (section 6.4) | v1 STOP and MAX_HOLD stay byte-identical, keep precedence and are never subject to v2 caps; a v1 attempt is the whole open position | Unchanged. EX-9 puts no strict bound and no CTR reading on that request |
+| Companion 595 and 599 (section 6.2), 673–675 (section 6.4), 703 (IR-5) and 710–712 (section 6.6) | Class and caps are fields of each obligation. While a proven KS-4 or SS-4 is open the schedule demands Rem(t), and that walk is exempt from pacing, participation and the impact pause. Each original record stays when another obligation joins | Unchanged, and read as section 11.1 says. The exemption is that obligation's own. A nonurgent obligation open beside it keeps its class and its caps, and its own missed deadline is asked about them (EX-10) |
 | Companion 632–635 (section 6.3) | A missed deadline records its remaining exposure and one of nine reasons | The nine stay, and none is added. EX-10 says which of them the splitting gate supplies in a successor, and that its record keeps every other proven cause beside the one it names; OB-2 governs D_ss2 |
 | Companion 663–664 (section 6.4) | A binding cap is recorded `CAP_BINDING`; an unproven cap sends nothing (`CAP_UNPROVEN`) | Unchanged. For a nonurgent child the strict bound with its CTR reading is such a cap. While the splitting gate blocks, no child is sent for a cap to cut; a cap that is proven to allow less than was still owed at a missed deadline binds all the same, and `CAP_BINDING` is true of the miss (EX-10) |
 | Companion 666–668 (section 6.4), 1049 and 1050 (T-PROT-26, T-PROT-27); HC-11 record 571 and 572 (PN-07, PN-08) | A child in flight when an obligation joins counts nothing until its fill is attributed; at an equal instant the fill comes first; the join records the child and changes no earlier event | Unchanged. A join that starts a reference also brings its splitting gate to that child's execution admission (EX-10). A fill that came first stands, and the join itself rejects and cancels nothing |
 | Companion 770 (section 7.2) | A non-normative reading of the depth cap for every order | Still non-normative; EX-9 decides for all eight classes |
 | Companion 881–884 (section 9.2) | The fixed refusal codes, those for CTR and depth and the nine reasons among them | No code is added, neither for a missed deadline nor for a child that limit (a), limit (b) or the splitting gate refuses at its execution |
 | Companion 195–196 (section 1) and 926 (section 10.1) | The change that added the CTR rule to PRDV4 §1.2 A.4 tightened it, and apart from its deviations R1 to R5 that change relaxed no protective limit | True of that change, whose passages keep their text. The exception of A2 does relax the hard cap of §1.12 Mechanism 2, for the one request it names and by the human's decision (section 1.2) |
+| HC-11 record 330 (section 2.2) and 370 (section 3.2); HD-04 record 462 (section 2.2) | Once a proven KS-4 or SS-4 is open, TARGET does not pace the walk, no nonurgent child is derived and an impact block has nothing left to stop | Unchanged. That says what may still be sent. What caused the miss of a nonurgent obligation is asked by that obligation's own class (EX-10) |
 | HC-11 record 371 (section 3.2) | The accepted order decides between several reasons; where `IMPACT_PAUSE` enters it is a construction mapping | Unchanged. EX-10 fixes only the places it names |
 | HD-04 record 467 (section 2.2) | The existing depth limits apply as accepted | Unchanged: for the nonurgent path they are limits (a), (b) and (c) of EX-9 |
-| `governed_paper_protective_ledger.py:47–53` and 550–558 | The accepted meaning and order of the reasons, with `CAP_UNPROVEN` for nonurgent obligations only and `ENGINE_UNREPRESENTABLE` last | Unchanged for the accepted build and for every record it sealed (VV-2). A successor states its own meanings and order under new versions (VV-1) |
+| `governed_paper_protective_ledger.py:47–53`, 550–558 and 1073–1074 | The accepted meaning and order of the reasons, with `CAP_UNPROVEN` for nonurgent obligations only and `ENGINE_UNREPRESENTABLE` last. A nonurgent obligation gets `CAP_UNPROVEN` by its own class, whether or not a KS-4 or SS-4 is open beside it | Unchanged for the accepted build and for every record it sealed (VV-2). A successor states its own meanings and order under new versions (VV-1) |
 | `historical_execution_economics.py:159–164` and 211–217 | A v1 attempt is the whole open position under the unchanged fill model; the schedule v5 depth cap reaches no protective close-only fill | Unchanged, and in agreement with EX-9 |
 | Phase map 840–863 (section 26) | Section 26 records A1 | True of its date. Section 27 records A2 |
 | PRDV4 §0.3 and §3, INV-002 and INV-006 (41, 45, 1946 and 1950), and §8.6 (2211) | Missing or invalid data, a data gap and an unknown state give HOLD; the cold-start exception of §0.3 is the only one | Text unchanged and still governing, with no further exception. The request of a STOP or MAX_HOLD uses no CTR reading, as the exception of §1.12 Mechanism 2 says, so an unknown CTR leaves nothing missing there. A reading that an exit does use must still be proven |
@@ -1321,8 +1344,9 @@ the start-up effect is conditional arithmetic.
 (A1) Every figure of this subsection assumes that the splitting gate passes. In the example Q0 = 10 and Q_full = 5 do
 not exceed ADV / 100 = 48, so it stands as written. Where a parent quantity exceeds its frozen ADV / 100, no nonurgent
 child is derived and no integrity-class attempt is admitted while the gate blocks, and the figures are conditional
-arithmetic. (A2) They are so as permissions. That a proven cap allows less than was still owed at a missed deadline is a
-fact behind the gate as well, and a cause of the miss (EX-10; WC-81).
+arithmetic. (A2) They are so as permissions. That a proven cap allows less than was still owed at the missed deadline of
+a nonurgent obligation is a fact behind the gate and beside an open KS-4 or SS-4 as well, and a cause of that miss
+(EX-10; WC-81, WC-87).
 
 ### 13.4 Grid
 
@@ -1385,7 +1409,7 @@ The records do not settle these, and this document does not choose:
   (b) refused at execution (EX-9). The accepted 30 seconds belong to a missing book and to a proven outage (EX-16), not
   to this case. After a refusal by the splitting gate no new child follows while the gate blocks (EX-10).
 - **Two reasons without a place (A2).** Where `CAP_BINDING` and `IMPACT_PAUSE` enter the successor's order, within what
-  EX-10 fixes, and so which cause is named when a cap binds behind a gate that is proven to apply (WC-81).
+  EX-10 fixes, and so which cause is named when a cap binds behind a gate that is proven to apply (WC-81, WC-87).
 
 ### 13.7 Amendment A1
 
@@ -1443,7 +1467,8 @@ OD-2, OD-3 and OD-4 are open as well.
 
 A reason in a result is the first true one of the seven in the order of EX-10. Where a cap is proven to bind the miss as
 well, the result says so: `CAP_BINDING` is then true beside that reason, and which of the two the record names is open
-(13.6).
+(13.6). A KS-4 or SS-4 is proven unless the case says otherwise, and each missed deadline has a record of its own. From
+WC-87 on, SS-4 in the place of KS-4 gives the same result.
 
 | Id | Case | Result | Requirements |
 |---|---|---|---|
@@ -1478,6 +1503,15 @@ well, the result says so: `CAP_BINDING` is then true beside that reason, and whi
 | WC-84 | WC-81, but ADV_full is unproven | The gate and the P-A cap of the full-closure reference are unproven: `CAP_UNPROVEN`. The shared P-A cap is proven and leaves exactly nothing at minute 30, 2 against F = 2. That is a cap that binds, not an unproven one, and it stays on the record. The unproven cap is not read as zero, nor the proven zero as unproven | E-25, E-34, R-15 |
 | WC-85 | SS-2 alone opens a schedule with ADV = 4,800, and nothing fills by D_ss2: (i) Q0 = 240, and the market volume is unproven; (ii) Q0 = 240 + 10^-18, and the volume since t_anchor is unproven, 300, 6,000 or 6,001 | (i) P-B does not apply at equality and needs no volume: the gate is the only cause, `ENGINE_UNREPRESENTABLE`. (ii) P-B applies. With the volume unproven: `CAP_UNPROVEN`. 300 allows 6, and 6,000 allows 120, half a grid unit less than the 120 + 10^-18 / 2 still owed: `ENGINE_UNREPRESENTABLE`, and P-B binds as well. 6,001 allows 120.02, which is enough: the gate alone | E-25, E-34, R-14, R-15 |
 | WC-86 | (i) of WC-82, and in turn at the deadlines: the position does not verify; a v1 STOP is outstanding; no qualified CTR reading exists; no DEC-1 window covers the instant; the last child before the join was rejected for want of an admissible book | `POSITION_UNPROVEN`, `V1_PRECEDENCE`, `CAP_UNPROVEN`, `AUTHORITY_UNPROVEN` and `BOOK_UNAVAILABLE`, each before the `ENGINE_UNREPRESENTABLE` of the gate, which stays on the record beside it. If verified zero follows, it discharges the obligations, and each miss keeps its reason and its causes | E-32, E-34 |
+| WC-87 | SS-2 opens a schedule at minute 0 with Q0 = 40 and ADV = 4,800, and nothing fills. A child of 0.01 is sent validly at minute 28. KS-4 joins at minute 29 with Q_full = 40 and ADV_full = 3,600. The first eligible book comes 1 ns before minute 30, with depth 0.4 and CTR 5, and both readings still hold at minute 30. LONG or SHORT | The child serves SS-2 and keeps its limits. It fails two tests, each proven on its own: 0.01 is not below 0.008, and 40 > 36, so the gate that KS-4 started applies. It is refused: no fill, no fee, no smaller request, C(t) = F(t) = 0. SS-2 misses at minute 30 with 20 unsatisfied, and two causes are true of that miss: `ENGINE_UNREPRESENTABLE` from the gate, and `CAP_BINDING`, because limit (a) allows 0.007999999999999999 at most. The open KS-4 takes neither away and adds no cap: there is no P-A without KS-3, and 40 ≤ 180 leaves P-B out. KS-4 misses its own deadline at minute 29 with 40 remaining; the gate is a cause of that miss, and none of these caps is | E-07, E-10, E-16, E-21, E-25, E-32, E-34, R-19, R-22 |
+| WC-88 | WC-87 goes on after minute 30, with ADV_full (i) 3,600 as there, or (ii) 4,000. The next attempt serves KS-4. Its book shows depth 400 and no qualified CTR reading, and the fill model's depth cap on it is 16 | The attempt asks for the whole 40. Neither 2% of depth, which is 8, nor the unknown CTR cuts or refuses it (EX-9), and no participation cap binds it (IR-5). (i) The gate refuses its admission, so nothing fills. (ii) 40 ≤ 40, so no gate applies: the attempt is admitted subject to every other gate and fills 16; the other 24 are cancelled in the model and stay demanded. Here limit (a) alone had refused the child, and it alone binds the SS-2 miss: `CAP_BINDING` is the reason. The later fill counts in C(t) and F(t) and changes nothing in that record | E-10, E-11, E-12, E-32, E-34, R-19, R-22 |
+| WC-89 | KS-3 opens a schedule at minute 0 with Q0 = 48 and ADV = 4,800, and v2 children fill 1 by minute 27. A child of 0.01 that serves KS-3 is in flight when KS-4 joins at minute 29. Its first eligible book comes before minute 30, with depth 0.4 and CTR 5, and both readings still hold at minute 30 | KS-3 had already started full closure, so the join starts no reference, and 48 ≤ 48 leaves the gate out. The child still serves KS-3, and limit (a) alone refuses it. KS-3 misses at minute 30 with 47 remaining. The P-A cap allows 2 and leaves 1 after F = 1; limit (a) allows less than that. Both bind, and `CAP_BINDING` is the reason. The miss of KS-4 at minute 29, also with 47 remaining, has `ENGINE_UNREPRESENTABLE` in its accepted sense and no cap. The next attempt asks for the whole 47, and neither cap binds it | E-10, E-21, E-25, E-32, R-13, R-22 |
+| WC-90 | (i) WC-81, with KS-4 proven too, at minute 25. (ii) SS-3 opens a schedule at minute 0 with Q0 = 48 and ADV = 4,800, and SS-4 joins at minute 14, when no child is in flight. Nothing fills, and at minute 15 the CTR is 5 and depth is 0.4, or 4,000. (iii) WC-87 with KS-2 in the place of SS-2. (iv) KS-4 opens a schedule at minute 0 with Q0 = 48 and ADV = 4,800, KS-3 joins at minute 5, and nothing fills | (i) KS-4 starts no reference, and the gate refuses its attempts as well. The misses of SS-2 and KS-3 keep both causes, as in WC-81. (ii) The gate does not apply, and without KS-3 there is no P-A. On depth 0.4 limit (a) binds the SS-3 miss, with 48 remaining, and `CAP_BINDING` is the reason. That no child was in flight does not matter, just as in WC-63 (i). On depth 4,000 it allows 79.999999999999999999, which is enough: no cap is a cause, although SS-4 is open, and `ENGINE_UNREPRESENTABLE` is what is left. (iii) The child fails the same two tests. KS-2 has no deadline, so the one miss recorded is that of KS-4, with the gate as its cause. (iv) The order does not matter either. KS-3 misses at minute 35 with 48 remaining, and the P-A cap that it brings allows 7/3: `CAP_BINDING` is the reason, although KS-4 was there first and no child for KS-3 was ever derived. The miss of KS-4 at minute 0 has no cap | E-21, E-25, E-32, E-34, R-19, R-22 |
+| WC-91 | As WC-87, but the eligible book of the child comes at minute 29, and the child passes limits (a) and (b) on it. At minute 30 depth is 0.4 and the CTR 5. KS-4 joins (i) at minute 29 too, proven to follow the fill, proven to precede it, or in an order that cannot be proven; (ii) at minute 30; (iii) at minute 31, the next injected instant; (iv) at a coordinate that cannot be proven to lie before or after minute 30 | (i) After the fill: the 0.01 stands, and 39.99 > 36. Before it: the gate refuses the child. Without a proven order nothing is admitted (CO-5). Each time the gate had started by minute 30, so SS-2 misses with 19.99 or 20 unsatisfied, and both causes are true. In (ii) to (iv) the child has filled, and 19.99 is unsatisfied. (ii) At one instant triggers are handled before deadlines (`governed_paper_protective_ledger.py:540–547`), so here too the gate had started: both causes. (iii) The gate started after the deadline and does not explain the miss. Limit (a) binds it and is the reason, `CAP_BINDING`; that KS-4 is open when the deadline is tested exempts nothing. (iv) The gate is not proven to be a cause of the miss. Limit (a) is one in either order, so the reason is `CAP_BINDING` | E-32, E-33, E-34, R-13, R-19, R-26 |
+| WC-92 | WC-87, but the book of the child and the readings at minute 30 show (i) depth 2,000 and CTR 5; (ii) depth 1,000, or 1,000 + 5 · 10^-17, and CTR 5; (iii) depth 1 and no qualified CTR reading; (iv) a proven depth of 0 | (i) The child passes limits (a) and (b), and the gate alone refuses it. Limit (a) allows 39.999999999999999999, enough for the 20 still owed: it is no cause, although KS-4 is open, and `ENGINE_UNREPRESENTABLE` stands alone. (ii) It allows 19.999999999999999999, one grid unit too little, and binds; or exactly 20, which is enough. (iii) The child is BLOCKED. At the deadline limit (a) is unproven, which is not zero: `CAP_UNPROVEN` goes first, and the gate's cause stays beside it. (iv) Limit (a) is proven to allow 0: the child fails it too, and it binds | E-10, E-11, E-32, E-34, R-19 |
+| WC-93 | WC-92 (i), where limit (a) is no cause, with (i) ADV_full = 800, or 700, and a market volume of 100 since minute 29; (ii) ADV_full = 700, and that volume unproven; (iii) ADV_full unproven. (iv) KS-3 opens a schedule at minute 0 with Q0 = 48 and ADV = 4,800, KS-4 joins at minute 10, one attempt for it fills 20 at minute 12, and nothing else fills by minute 30 | (i) The gate applies to both. At 800 P-B does not, because 40 ≤ 40, and the gate stays the only cause. At 700 it does, because 40 > 35: the reference that KS-4 started brings it to SS-2, as any other would, and it allows 2 of the 20. SS-2 has both causes, KS-4 the gate's alone (IR-5). (ii) An unproven volume is not a volume of zero: `CAP_UNPROVEN` for SS-2, with the gate's cause beside it. (iii) The gate and P-B of that reference are unproven: `CAP_UNPROVEN` for SS-2, and for KS-4 from the gate alone. (iv) 48 ≤ 48, so no gate applies. The P-A cap, 4/5 at minute 12, did not limit that fill (IR-5), but the fill counts in F(t) (PI-4), so at minute 30 the cap of 2 leaves nothing. KS-3 misses with 28 remaining, and `CAP_BINDING` is the reason | E-25, E-32, E-34, R-13, R-14, R-15, R-19, R-22 |
+| WC-94 | (i) WC-87, but a close-only decision exit has closed 20 by minute 28, so no child is in flight and KS-4 joins with Q_full = 20. (ii) WC-88 (ii), until later attempts for KS-4 close the position | (i) D_ss2 is met: no miss and no reason, whatever limit (a) would allow and although KS-4 is open. 20 ≤ 36, so the gate does not stop the attempt for KS-4, which asks for the whole 20; the miss of KS-4 at minute 29 is recorded all the same. (ii) The half target is reached after minute 30 and never counts as on time (OB-2). Verified zero discharges both obligations, and both misses stay as recorded: SS-2 with 20 unsatisfied and `CAP_BINDING`, KS-4 with 40 remaining and no cap | E-32, E-34, R-19, R-22 |
+| WC-95 | WC-87, and in turn: (i) a v1 STOP is outstanding at minute 30; (ii) no DEC-1 window covers minute 30; (iii) the only book there comes from the component that KS-4 proves to be threatened; (iv) the child filled at minute 29, just before KS-4 joined, with m = 1/50 | (i) and (ii) `V1_PRECEDENCE` and `AUTHORITY_UNPROVEN` go before the `ENGINE_UNREPRESENTABLE` of the gate, as the accepted order has it. That cause stays on the record, and so does the cap that binds. (iii) A threatened component proves no depth independently, so limit (a) is unproven for SS-2: its miss records `CAP_UNPROVEN`, and the gate's cause stays. KS-4 gets no fill from that book either (WC-46). (iv) The impact pause runs until minute 34 (PI-7). `IMPACT_PAUSE` is true of the SS-2 miss as well, with 19.99 unsatisfied, and the pause stops no attempt for KS-4 (IR-5) | E-11, E-32, E-34, R-19, R-22 |
 
 ## 14. Trace
 
@@ -1566,20 +1600,20 @@ well, the result says so: `CAP_BINDING` is then true beside that reason, and whi
 | R-10 | FC-4, FC-7, OB-2; WC-34 | Full-closure deadlines keep binding and keep their own test | OD-8 | TEST | NONE |
 | R-11 | FC-2, FC-5; 13.2; WC-08 | With no earlier reduction the result is HC-11c exactly | OD-8 | TEST | NONE |
 | R-12 (A1, A2) | PI-4, PI-5, EX-10; WC-41, WC-42, WC-52, WC-74, WC-76 | Two references never make two budgets, and the gate of each holds from its own start | OD-3 | TEST | NONE |
-| R-13 (A1, A2) | PI-4, PI-5, EX-10; 13.3; WC-17, WC-41, WC-77, WC-81, WC-83 | Earlier consumption keeps counting, also in what a cap leaves at a missed deadline | OD-3 | TEST | NONE |
-| R-14 (A1, A2) | PI-3, EX-10; WC-10, WC-36 to WC-40, WC-79, WC-85 | Strict 1/20 test on the parent; splitting does not avoid it | OD-3, OD-5 | TEST | NONE |
-| R-15 (A1, A2) | PI-1, PI-5, EX-10; WC-11, WC-43, WC-53, WC-63, WC-65, WC-68, WC-75, WC-84, WC-85 | Any missing participation evidence refuses the child, a missing gate operand also one that is in flight, and a miss it explains records `CAP_UNPROVEN` | OD-3 | TEST | NONE |
+| R-13 (A1, A2) | PI-4, PI-5, EX-10; 13.3; WC-17, WC-41, WC-77, WC-81, WC-83, WC-89, WC-91, WC-93 | Earlier consumption keeps counting, also in what a cap leaves at a missed deadline | OD-3 | TEST | NONE |
+| R-14 (A1, A2) | PI-3, EX-10; WC-10, WC-36 to WC-40, WC-79, WC-85, WC-93 | Strict 1/20 test on the parent; splitting does not avoid it | OD-3, OD-5 | TEST | NONE |
+| R-15 (A1, A2) | PI-1, PI-5, EX-10; WC-11, WC-43, WC-53, WC-63, WC-65, WC-68, WC-75, WC-84, WC-85, WC-93 | Any missing participation evidence refuses the child, a missing gate operand also one that is in flight, and a miss it explains records `CAP_UNPROVEN` | OD-3 | TEST | NONE |
 | R-16 | PI-6, PI-7; WC-12, WC-13 | Halved rate; exact pause bounds | OD-3 | TEST | NONE |
 | R-17 (A2) | EX-7, EX-8, EX-9, EX-16, EX-18; WC-45, WC-58 to WC-60, WC-73 | Accepted authority, depth, retry and single attempt; the strict depth and CTR limits at decision and at execution | OD-2, OD-4 | TEST | NONE |
 | R-18 | OB-1, OB-2, OB-3; WC-31, WC-35 | Exact satisfaction without discharge | OD-8 | TEST | NONE |
-| R-19 (A2) | OB-2, EX-10; WC-15, WC-31, WC-32, WC-33, WC-34, WC-63, WC-69, WC-70, WC-81 | A missed SS-2 deadline, judged by its half target, stays on record with a reason that is true of it and every other proven cause | OD-8 | TEST | NONE |
+| R-19 (A2) | OB-2, EX-10; WC-15, WC-31, WC-32, WC-33, WC-34, WC-63, WC-69, WC-70, WC-81, WC-87, WC-88, WC-90 to WC-95 | A missed SS-2 deadline, judged by its half target, stays on record with a reason that is true of it and every other proven cause, beside an open KS-4 or SS-4 too | OD-8 | TEST | NONE |
 | R-20 | OB-2; WC-15, WC-32 | A late fill is never on time | OD-8 | TEST | NONE |
 | R-21 | FC-2, FC-8, CO-4; WC-16, WC-29, WC-30 | v1 goes first; a reduction proven under it is covered | OD-8 | TEST | BASE |
-| R-22 (A1, A2) | FC-8, PI-8, EX-9, EX-10, EX-19; WC-17, WC-44, WC-48 to WC-52, WC-54, WC-65, WC-66, WC-78 | The proven integrity class goes first and keeps IR-5 | OD-1, OD-2, OD-5 | TEST | BASE |
+| R-22 (A1, A2) | FC-8, PI-8, EX-9, EX-10, EX-19; WC-17, WC-44, WC-48 to WC-52, WC-54, WC-65, WC-66, WC-78, WC-87 to WC-90, WC-93 to WC-95 | The proven integrity class goes first and keeps IR-5 for itself | OD-1, OD-2, OD-5 | TEST | BASE |
 | R-23 | OB-4, OB-5; WC-26 | Recovery erases nothing and restores nothing | OD-8 | TEST | NONE |
 | R-24 | ST-1, OB-6 | Partial fills leave opening and trailing inputs alone | OD-8 | TEST | NONE |
 | R-25 | RD-7; WC-25 | Missing or contradictory history fails closed | `POSITION_UNPROVEN` | TEST | NONE |
-| R-26 (A2) | CO-2, CO-3, CO-4, EX-10; WC-04, WC-08, WC-30, WC-77 | Causal order; no trigger acts backwards | OD-7 | TEST | NONE |
+| R-26 (A2) | CO-2, CO-3, CO-4, EX-10; WC-04, WC-08, WC-30, WC-77, WC-91 | Causal order; no trigger acts backwards | OD-7 | TEST | NONE |
 | R-27 | VV-5 | Restart, day boundary and prefix stay stable | OD-7, OD-8 | TEST | NONE |
 | R-28 | VV-3 | Engine and independent verifier agree | OD-7 | TEST | NONE |
 | R-29 | RD-6, VV-4; WC-27 | Forged, duplicated or rehashed evidence is rejected | OD-7 | TEST | NONE |
@@ -1605,7 +1639,7 @@ well, the result says so: `CAP_BINDING` is then true beside that reason, and whi
 | E.I | EX-5, EX-14, OB-3 | Five outcomes; only verified fills count | Pending proves nothing | RULE | NONE |
 | E.J | EX-15 | One book per attempt; the simulated remainder is cancelled at once | PRDV4 §7.7 is not implemented; OD-6 | RULE | NONE |
 | E.K | EX-16 | One attempt; 30 s after a missing book or proven outage, not a general gap | No scheduler, no universal spacing | RULE | NONE |
-| E.L (A2) | EX-17, CO-4, EX-10 | Stronger arrivals wait for the real outcome of the attempt in flight; the gate of a reference they start can make that outcome a refusal | OD-10; unrepresentable cancellation fails closed | RULE | NONE |
+| E.L (A2) | EX-17, CO-4, EX-10 | Stronger arrivals wait for the real outcome of the attempt in flight; the gate of a reference they start can make that outcome a refusal, and they take no cause out of a missed deadline | OD-10; unrepresentable cancellation fails closed | RULE | NONE |
 | E.M (A1) | PI-1, PI-2, PI-3, PI-4, PI-5, PI-6, PI-7, PI-8 | Adopted participation and impact rules, with record R's extension | OD-3; IR-5 is not widened, the EX-9 request rule reaches only the class IR-5 reaches, and no class is exempt from the EX-10 gate | RULE | NONE |
 | E.N (A1, A2) | EX-6, EX-10, EX-12, EX-17, PI-2, PI-3 | The 1% splitting rule is separate from the 5% rule: the 1/100 gate on the parent quantity and frozen ADV of each reference, implied wherever the 1/20 test applies, binding nonurgent derivation, nonurgent execution and integrity-class admission alike | Blocked until constructible, and a miss behind it records the reason EX-10 names, with every other proven cause beside it; OD-3, OD-5 | RULE | NONE |
 | E.O | EX-18, EX-19 | DEC-1 for every attempt and fill; integrity evidence on top | OD-2; no production authority | RULE | NONE |
@@ -1619,38 +1653,38 @@ well, the result says so: `CAP_BINDING` is then true beside that reason, and whi
 | E-04 | EX-3, OB-4 | No increase and no reversal | OD-8 | TEST | NONE |
 | E-05 | RD-3, EX-11; WC-05 | A demand due at once still fills only through an eligible book | OD-8 | TEST | NONE |
 | E-06 | EX-11 | Exact latency and book eligibility bounds | OD-7, OD-8 | TEST | BASE |
-| E-07 (A2) | EX-9, EX-10, EX-12; WC-20, WC-59, WC-60, WC-74 | Both books bound by identity, each with its own depth and CTR test for a nonurgent child, and the splitting gate asked again at execution | OD-4, OD-8 | TEST | NONE |
+| E-07 (A2) | EX-9, EX-10, EX-12; WC-20, WC-59, WC-60, WC-74, WC-87 | Both books bound by identity, each with its own depth and CTR test for a nonurgent child, and the splitting gate asked again at execution | OD-4, OD-8 | TEST | NONE |
 | E-08 (A2) | EX-9, EX-12, EX-13, EX-19; WC-46, WC-72 | A missing, invalid, crossed or unauthenticated book is refused, for a STOP or MAX_HOLD too | OD-3 | TEST | BASE |
 | E-09 (A2) | EX-9, EX-13; WC-72 | The accepted spread limit holds at its bound, for a STOP or MAX_HOLD too | OD-8 | TEST | BASE |
-| E-10 (A1, A2) | EX-7, EX-8, EX-9; 13.4; WC-20, WC-44, WC-45, WC-56 to WC-59, WC-61, WC-62, WC-72, WC-73 | Every nonurgent request stays strictly inside the size bound, at decision and at execution; equality fails. The bound does not apply to the request of a STOP, MAX_HOLD or proven integrity-class attempt | OD-4 | TEST | NONE |
-| E-11 (A1, A2) | EX-8, EX-9; WC-44, WC-45, WC-56 to WC-58, WC-60, WC-62, WC-64, WC-72, WC-73 | CTR evidence for every nonurgent request, at decision and at execution; no substitute for depth. It does not apply to the request of a STOP, MAX_HOLD or proven integrity-class attempt | OD-4 | TEST | NONE |
-| E-12 (A1, A2) | EX-8, EX-9, EX-13; WC-44, WC-48, WC-56, WC-72 | The fill model's depth cap is enforced on its own, on every class's fill | OD-8 | TEST | BASE |
+| E-10 (A1, A2) | EX-7, EX-8, EX-9; 13.4; WC-20, WC-44, WC-45, WC-56 to WC-59, WC-61, WC-62, WC-72, WC-73, WC-87 to WC-89, WC-92 | Every nonurgent request stays strictly inside the size bound, at decision and at execution; equality fails. The bound does not apply to the request of a STOP, MAX_HOLD or proven integrity-class attempt | OD-4 | TEST | NONE |
+| E-11 (A1, A2) | EX-8, EX-9; WC-44, WC-45, WC-56 to WC-58, WC-60, WC-62, WC-64, WC-72, WC-73, WC-88, WC-92, WC-95 | CTR evidence for every nonurgent request, at decision and at execution; no substitute for depth. It does not apply to the request of a STOP, MAX_HOLD or proven integrity-class attempt | OD-4 | TEST | NONE |
+| E-12 (A1, A2) | EX-8, EX-9, EX-13; WC-44, WC-48, WC-56, WC-72, WC-88 | The fill model's depth cap is enforced on its own, on every class's fill | OD-8 | TEST | BASE |
 | E-13 | EX-13 | Slippage, price and fee are rebuilt exactly | OD-8 | TEST | BASE |
 | E-14 | EX-14, RD-6 | A full fill is attributed correctly | OD-8 | TEST | NONE |
 | E-15 (A1) | EX-6, EX-14, EX-15; WC-18, WC-44 | A partial fill and its cancelled remainder are recorded | OD-6 for any venue meaning | TEST | BASE |
-| E-16 (A2) | EX-10, EX-14; WC-72, WC-74 | Rejected and unfilled attempts create no fill | OD-8 | TEST | BASE |
+| E-16 (A2) | EX-10, EX-14; WC-72, WC-74, WC-87 | Rejected and unfilled attempts create no fill | OD-8 | TEST | BASE |
 | E-17 (A2) | EX-10, EX-14, EX-16; WC-28, WC-80 | A pending attempt carries over unchanged, across the start of a reference too | OD-8 | TEST | BASE |
 | E-18 | EX-16; WC-19 | Exact 30-second bounds where the wait applies | OD-8 | TEST | BASE |
 | E-19 | EX-16; WC-18 | The wait is never a universal spacing | OD-8 | TEST | NONE |
 | E-20 | FC-1, EX-16; WC-21 | Never two attempts in flight | OD-8 | TEST | BASE |
-| E-21 (A2) | EX-9, EX-10, EX-17; WC-21, WC-61, WC-74 to WC-76, WC-78 | A stronger trigger during an attempt is handled without loss; the attempt keeps the limits of its own class and meets the gate of a reference that the trigger starts | OD-7, OD-10 | TEST | NONE |
+| E-21 (A2) | EX-9, EX-10, EX-17; WC-21, WC-61, WC-74 to WC-76, WC-78, WC-87, WC-89, WC-90 | A stronger trigger during an attempt is handled without loss; the attempt keeps the limits of its own class and meets the gate of a reference that the trigger starts, and the obligation it serves keeps the causes of its own miss | OD-7, OD-10 | TEST | NONE |
 | E-22 (A2) | EX-6, EX-9, EX-16, FC-8; WC-16, WC-29, WC-47, WC-56, WC-57, WC-72, WC-78 | v1 precedence, its whole-position request and its historical retry are unchanged | OD-8 | TEST | BASE |
 | E-23 (A2) | EX-18; WC-22, WC-72 | DEC-1 validity, expiry and revocation bind | OD-2 | TEST | BASE |
 | E-24 (A1, A2) | PI-8, EX-9, EX-19; WC-23, WC-46, WC-55, WC-62, WC-73 | IR-5 applies only with integrity proof | OD-1, OD-2 | TEST | BASE |
-| E-25 (A1, A2) | PI-3, PI-4, PI-5, EX-10; WC-17, WC-37, WC-38, WC-51, WC-67, WC-81 to WC-85 | Shared consumption and exact applicability; a proven cap that binds a missed deadline is a cause of it, behind the splitting gate too | OD-3 | TEST | NONE |
+| E-25 (A1, A2) | PI-3, PI-4, PI-5, EX-10; WC-17, WC-37, WC-38, WC-51, WC-67, WC-81 to WC-85, WC-87, WC-89, WC-90, WC-93 | Shared consumption and exact applicability; a proven cap that binds a missed deadline is a cause of it, behind the splitting gate and beside an open KS-4 or SS-4 too | OD-3 | TEST | NONE |
 | E-26 | PI-7; WC-12 | Below, at and above 1% impact | OD-3 | TEST | NONE |
 | E-27 | PI-7; WC-13 | The pause ends exactly at 300 s | OD-8 | TEST | NONE |
 | E-28 | PI-7; WC-14 | Missing impact evidence keeps blocking | No inferred expiry | TEST | NONE |
 | E-29 | EX-7, OB-7; 13.4 | Exact truncation and a visible remainder | OD-8 | TEST | NONE |
 | E-30 | OB-1, OB-3; WC-31, WC-35 | Satisfied is not discharged | OD-8 | TEST | NONE |
 | E-31 | ST-1, RD-2, FC-3, OB-6 | Stop and reduction anchors never move | OD-8 | TEST | NONE |
-| E-32 (A2) | OB-2, EX-10; WC-15, WC-33, WC-63, WC-65, WC-66, WC-69 to WC-71, WC-81 to WC-83, WC-86 | A missed deadline is permanent, with a reason that is true of it and every other proven cause | OD-8 | TEST | NONE |
-| E-33 (A2) | CO-1, CO-3, CO-4, EX-10; WC-04, WC-30, WC-77 | Causal precedence at one instant | OD-7 | TEST | NONE |
-| E-34 (A1, A2) | EX-6, EX-10, EX-12, EX-17, PI-2; WC-10, WC-24, WC-36 to WC-43, WC-48 to WC-54, WC-63 to WC-68, WC-70, WC-71, WC-74 to WC-82, WC-84 to WC-86 | Further splitting duties stay enforced: the strict 1/100 gate on the parent quantity and frozen ADV of each reference, fixed for the reference and never avoided, on nonurgent derivation, nonurgent execution and integrity-class admission alike; a miss behind the gate records the reason EX-10 names, with every other proven cause beside it | OD-3, OD-5 | TEST | NONE |
+| E-32 (A2) | OB-2, EX-10; WC-15, WC-33, WC-63, WC-65, WC-66, WC-69 to WC-71, WC-81 to WC-83, WC-86 to WC-95 | A missed deadline is permanent, with a reason that is true of it and every other proven cause | OD-8 | TEST | NONE |
+| E-33 (A2) | CO-1, CO-3, CO-4, EX-10; WC-04, WC-30, WC-77, WC-91 | Causal precedence at one instant | OD-7 | TEST | NONE |
+| E-34 (A1, A2) | EX-6, EX-10, EX-12, EX-17, PI-2; WC-10, WC-24, WC-36 to WC-43, WC-48 to WC-54, WC-63 to WC-68, WC-70, WC-71, WC-74 to WC-82, WC-84 to WC-88, WC-90 to WC-95 | Further splitting duties stay enforced: the strict 1/100 gate on the parent quantity and frozen ADV of each reference, fixed for the reference and never avoided, on nonurgent derivation, nonurgent execution and integrity-class admission alike; a miss behind the gate records the reason EX-10 names, with every other proven cause beside it | OD-3, OD-5 | TEST | NONE |
 | E-35 | VV-3, VV-4; WC-27 | The independent verifier rejects altered evidence | OD-7 | TEST | NONE |
 | E-36 | VV-5 | Deterministic replay and stable prefixes over several days | OD-7, OD-8 | TEST | NONE |
 | E-37 | VV-2 | Accepted bytes unchanged | Any change to them is refused | TEST | BASE |
-| E-38 (A1, A2) | VV-6; WC-36 to WC-86 | Complete supported synthetic paths, positive and negative | Only under an authorized construction; OD-8; positive only where every gate passes, OD-5, limits (a) and (b) of EX-9 included for a nonurgent child, OD-4 | TEST | NONE |
+| E-38 (A1, A2) | VV-6; WC-36 to WC-95 | Complete supported synthetic paths, positive and negative | Only under an authorized construction; OD-8; positive only where every gate passes, OD-5, limits (a) and (b) of EX-9 included for a nonurgent child, OD-4 | TEST | NONE |
 | E-39 | EX-2, EX-15, EX-17 | No invented venue capability or acknowledgment | OD-6 | TEST | N/A |
 | E-40 | NA-2, NA-3, NA-6 | No production admission, authority or readiness | OD-2, OD-11, OD-12 | TEST | N/A |
 
@@ -1694,34 +1728,34 @@ construction must also show. `UNCHANGED` is untouched by A2.
 
 | Id | Disposition | What the construction must show from the A2 adoption merge | Witnesses |
 |---|---|---|---|
-| E-10 | AMENDED_EX9 | Every nonurgent request lies strictly inside the bound at decision and again at execution, and a request that fails at execution is refused, not resized. A STOP or MAX_HOLD request is the whole remaining position, under the scoped exception of PRDV4 §1.12 Mechanism 2, and a proven integrity-class request the whole Rem(t); the bound neither cuts nor refuses either | WC-58, WC-59, WC-61, WC-62 and WC-73 against WC-56, WC-57, WC-72 and WC-44 |
-| E-11 | AMENDED_EX9 | A qualified CTR reading for every nonurgent request at both instants; without one the request does not pass. A missing or failing reading refuses no STOP, MAX_HOLD or proven integrity-class request | WC-58, WC-60, WC-62, WC-64 and WC-73 against WC-56, WC-57, WC-72 and WC-44 |
-| E-34 | AMENDED_EX10 | The gate as A1 has it, which now also binds the execution admission of a nonurgent child that is in flight when a reference starts. A miss behind it has `ENGINE_UNREPRESENTABLE` as a cause where it is proven to apply and no compliant construction is proven, and `CAP_UNPROVEN` where it is unproven, in the order of EX-10, with the gate result of each reference and every other proven cause bound to the record | WC-63 to WC-68, WC-70, WC-71, WC-74 to WC-82, WC-84 to WC-86 |
+| E-10 | AMENDED_EX9 | Every nonurgent request lies strictly inside the bound at decision and again at execution, and a request that fails at execution is refused, not resized. A STOP or MAX_HOLD request is the whole remaining position, under the scoped exception of PRDV4 §1.12 Mechanism 2, and a proven integrity-class request the whole Rem(t); the bound neither cuts nor refuses either | WC-58, WC-59, WC-61, WC-62, WC-73, WC-87, WC-89 and WC-92 against WC-56, WC-57, WC-72, WC-88 and WC-44 |
+| E-11 | AMENDED_EX9 | A qualified CTR reading for every nonurgent request at both instants; without one the request does not pass. A missing or failing reading refuses no STOP, MAX_HOLD or proven integrity-class request | WC-58, WC-60, WC-62, WC-64, WC-73, WC-92 and WC-95 against WC-56, WC-57, WC-72, WC-88 and WC-44 |
+| E-34 | AMENDED_EX10 | The gate as A1 has it, which now also binds the execution admission of a nonurgent child that is in flight when a reference starts. A miss behind it has `ENGINE_UNREPRESENTABLE` as a cause where it is proven to apply and no compliant construction is proven, and `CAP_UNPROVEN` where it is unproven, in the order of EX-10, with the gate result of each reference and every other proven cause bound to the record | WC-63 to WC-68, WC-70, WC-71, WC-74 to WC-82, WC-84 to WC-88, WC-90 to WC-95 |
 | T-26 | CLARIFIED | The supported STOP paths include one on a book too thin for the whole request | WC-56 |
 | R-12 | CLARIFIED | The gate of a second reference holds from that reference's own start, for a child in flight as well, and makes no budget | WC-74, WC-76 |
-| R-13 | CLARIFIED | A fill that precedes the start of a reference stands and keeps counting, behind that reference's gate and in what a cap leaves at a missed deadline | WC-77, WC-81, WC-83 |
-| R-14 | CLARIFIED | Both tests stay on the parent quantity, strict at equality, when a child is in flight and when a cap is judged at a deadline | WC-79, WC-85 |
-| R-15 | CLARIFIED | A miss that missing ADV, volume, unit or conversion evidence explains records `CAP_UNPROVEN`, for the integrity class where the gate is what is unproven. A gate that such evidence leaves unproven also refuses a child in flight, and an unproven allowance is never read as zero | WC-63, WC-65, WC-68, WC-75, WC-84, WC-85 |
+| R-13 | CLARIFIED | A fill that precedes the start of a reference stands and keeps counting, behind that reference's gate and in what a cap leaves at a missed deadline | WC-77, WC-81, WC-83, WC-89, WC-91, WC-93 |
+| R-14 | CLARIFIED | Both tests stay on the parent quantity, strict at equality, when a child is in flight and when a cap is judged at a deadline | WC-79, WC-85, WC-93 |
+| R-15 | CLARIFIED | A miss that missing ADV, volume, unit or conversion evidence explains records `CAP_UNPROVEN`, for the integrity class where the gate is what is unproven. A gate that such evidence leaves unproven also refuses a child in flight, and an unproven allowance is never read as zero | WC-63, WC-65, WC-68, WC-75, WC-84, WC-85, WC-93 |
 | R-17 | CLARIFIED | The accepted depth behaviour of a reduction child includes the strict bound and its CTR reading, at decision and at execution, whatever a STOP may ask for on the same book | WC-45, WC-58 to WC-60, WC-73 |
-| R-19 | CLARIFIED | The reason of an SS-2 miss was true by D_ss2: a gate or cap that starts later does not explain it, one that stood by then does, and a deadline that is met takes no reason | WC-63, WC-69, WC-70, WC-81 |
-| R-22 | CLARIFIED | A miss of the proven integrity class can record `CAP_UNPROVEN`, for an unproven gate only and after every accepted reason but the last. It brings the class no participation cap. A trigger of the class that starts a reference brings that reference's gate to a nonurgent child in flight | WC-65, WC-66, WC-78 |
-| R-26 | CLARIFIED | A reference binds from its own start: it withdraws no fill that precedes it, and where the order of the two cannot be proven nothing is admitted | WC-77 |
+| R-19 | CLARIFIED | The reason of an SS-2 miss was true by D_ss2: a gate or cap that starts later does not explain it, one that stood by then does, and a deadline that is met takes no reason. A KS-4 or SS-4 that is open takes no cause out of that miss | WC-63, WC-69, WC-70, WC-81, WC-87, WC-88, WC-90 to WC-95 |
+| R-22 | CLARIFIED | A miss of the proven integrity class can record `CAP_UNPROVEN`, for an unproven gate only and after every accepted reason but the last. It brings the class no participation cap. A trigger of the class that starts a reference brings that reference's gate to a nonurgent child in flight. The exemption of the class covers its own demand, attempts and misses, and nothing of a nonurgent obligation open beside it | WC-65, WC-66, WC-78, WC-87 to WC-90, WC-93 to WC-95 |
+| R-26 | CLARIFIED | A reference binds from its own start: it withdraws no fill that precedes it, and where the order of the two cannot be proven nothing is admitted | WC-77, WC-91 |
 | R-31 | CLARIFIED | A positive synthetic path also passes limits (a) and (b) at decision and at execution, on synthetic readings that qualify no source | VV-6 |
 | E-01 | CLARIFIED | Each class exits under the depth limits that EX-9 gives it | WC-56, WC-57 |
-| E-07 | CLARIFIED | The depth and CTR tests of a nonurgent child are bound to the decision book and, separately, to the execution book. At execution the gate of every reference that has started by then is asked as well | WC-59, WC-60, WC-74 |
+| E-07 | CLARIFIED | The depth and CTR tests of a nonurgent child are bound to the decision book and, separately, to the execution book. At execution the gate of every reference that has started by then is asked as well | WC-59, WC-60, WC-74, WC-87 |
 | E-08 | CLARIFIED | The exception for a STOP or MAX_HOLD request lifts no condition on the book | WC-72 |
 | E-09 | CLARIFIED | The spread limit binds an attempt whose request the exception covers | WC-72 |
-| E-12 | CLARIFIED | For STOP and MAX_HOLD, whose requests limits (a) and (b) do not reach, the fill model's depth cap still bounds the fill | WC-56, WC-72 |
-| E-16 | CLARIFIED | A child that a gate refuses at its execution creates no fill and no fee, like any refused attempt | WC-72, WC-74 |
+| E-12 | CLARIFIED | For STOP and MAX_HOLD, whose requests limits (a) and (b) do not reach, the fill model's depth cap still bounds the fill, as it does for the proven integrity class | WC-56, WC-72, WC-88 |
+| E-16 | CLARIFIED | A child that a gate refuses at its execution creates no fill and no fee, like any refused attempt | WC-72, WC-74, WC-87 |
 | E-17 | CLARIFIED | The start of a reference neither rejects nor cancels a pending child; its gate is asked when the child would execute | WC-80 |
-| E-21 | CLARIFIED | A child in flight keeps the limits of its own class when a stronger obligation arrives; only the next attempt changes class. If the arrival starts a reference, the child also needs that reference's gate to pass at its execution | WC-61, WC-74 to WC-76, WC-78 |
+| E-21 | CLARIFIED | A child in flight keeps the limits of its own class when a stronger obligation arrives; only the next attempt changes class. If the arrival starts a reference, the child also needs that reference's gate to pass at its execution. The missed deadline of the obligation it serves keeps its own causes | WC-61, WC-74 to WC-76, WC-78, WC-87, WC-89, WC-90 |
 | E-22 | CLARIFIED | The accepted whole-position request and retry of v1 hold on a thin book and without a CTR reading. A v1 trigger starts no reference and brings no gate | WC-47, WC-56, WC-57, WC-72, WC-78 |
 | E-23 | CLARIFIED | DEC-1 binds an attempt whose request the exception covers | WC-72 |
 | E-24 | CLARIFIED | An unproven integrity trigger leaves a nonurgent attempt under limits (a) and (b). It can use neither A1's exemption nor the exception for a STOP | WC-62, WC-73 |
-| E-25 | CLARIFIED | The applicability of P-A and P-B decides which of them can be a cause at all. A proven one that allows less than was still owed at a missed deadline is a cause, behind the gate too; missing evidence gives `CAP_UNPROVEN` instead; and an allowance behind the gate still permits no child | WC-67, WC-81 to WC-85 |
-| E-32 | CLARIFIED | The permanent record names one true reason as EX-10 orders them, keeps every other proven cause beside it, and keeps all of them after a later discharge | WC-63, WC-65, WC-66, WC-69 to WC-71, WC-81 to WC-83, WC-86 |
-| E-33 | CLARIFIED | At one timestamp the proven order of a fill and the start of a reference decides whether the gate binds the child | WC-77 |
-| E-38 | CLARIFIED | The supported paths include WC-56 to WC-86 | VV-6 |
+| E-25 | CLARIFIED | The applicability of P-A and P-B decides which of them can be a cause at all. A proven one that allows less than was still owed at a missed deadline is a cause, behind the gate and beside an open KS-4 or SS-4 too; missing evidence gives `CAP_UNPROVEN` instead; and an allowance behind the gate still permits no child | WC-67, WC-81 to WC-85, WC-87, WC-89, WC-90, WC-93 |
+| E-32 | CLARIFIED | The permanent record names one true reason as EX-10 orders them, keeps every other proven cause beside it, and keeps all of them after a later discharge | WC-63, WC-65, WC-66, WC-69 to WC-71, WC-81 to WC-83, WC-86 to WC-95 |
+| E-33 | CLARIFIED | At one timestamp the proven order of a fill and the start of a reference decides whether the gate binds the child | WC-77, WC-91 |
+| E-38 | CLARIFIED | The supported paths include WC-56 to WC-95 | VV-6 |
 
 `UNCHANGED`, 75 requirements:
 
@@ -1825,15 +1859,19 @@ numbers into them read the same at both bases.
 ### 15.5 Amendment A2: authorship, base and checks
 
 - **Author.** The text of A2, of its exception in PRDV4 and of phase map section 27 was written by Claude Code writer
-  sessions running `claude-opus-5-6`, with no subagent: the construction session, and one repair session after the first
-  independent audit. That model is the only material author of A2's text. The human decided the methods (section 1.2).
-- **Sources.** Both sessions worked from the decision of section 1.2, the controller's task and validation demands, the
-  records of section 1, and accepted text and source at the base. The repair took the audit's three findings, as the
-  controller relayed them, and the human's clarification as requirements and wrote its own correction: the exception in
-  PRDV4, the gate on a child in flight, and the causes that stay beside the gate, with the effects listed in section
-  0.5. These are requirement evidence; none of their prose was copied as doctrine. Identifiers, state and reason names,
-  formulas and constants are shared with them on purpose, and so are the figures of the audit's own examples, which
-  WC-56, WC-74 and WC-81 use. No rejected candidate and no other auditor text was used.
+  sessions running `claude-opus-5-6`, with no subagent: the construction session, and two repair sessions, one after
+  each of the first two independent audits. That model is the only material author of A2's text. The human decided the
+  methods (section 1.2).
+- **Sources.** All three sessions worked from the decision of section 1.2, the controller's task and validation demands,
+  the records of section 1, and accepted text and source at the base. The first repair took the first audit's three
+  findings, as the controller relayed them, and the human's clarification as requirements and wrote its own correction:
+  the exception in PRDV4, the gate on a child in flight, and the causes that stay beside the gate. The second repair
+  took the one blocking finding of the second audit and its remark on phase map section 27, both read in that audit's
+  report, and wrote its own correction too: the exemption of a KS-4 or SS-4 is its own and leaves the miss of another
+  obligation its causes (EX-10). Section 0.5 lists the effects of both. These are requirement evidence; none of their
+  prose was copied as doctrine. Identifiers, state and reason names, formulas and constants are shared with them on
+  purpose, and so are the figures of the audits' own examples, which WC-56, WC-74, WC-81 and WC-87 use. No rejected
+  candidate and no other auditor text was used.
 - **Self-review.** The author's own checks are not an independent audit.
 
 Base of A2: `main` 64605d95ba636cd12b216b4c8242b2d1d63d1fe0 (tree a9ba54e225bf3d447eab6ce2ca7959fd7e339d1c).
@@ -1856,15 +1894,15 @@ added above them.
 | Id | Check | Required result |
 |---|---|---|
 | V-A2-01 | Decision evidence | The digests of section 1.2 recompute: those of the two replies from the words quoted there, those of the proposal and of the later question from the relayed texts |
-| V-A2-02 | Dispositions | Section 14.5 places each of the 103 requirements exactly once, and its amended and clarified ids are exactly those that WC-56 to WC-86 and VV-6 bear on |
+| V-A2-02 | Dispositions | Section 14.5 places each of the 103 requirements exactly once, and its amended and clarified ids are exactly those that WC-56 to WC-95 and VV-6 bear on |
 | V-A2-03 | Values | The bounds, remainders, allowances and thresholds of 13.8 recompute by exact rational arithmetic, equality included |
 | V-A2-04 | Class scope | Every passage gives each of the eight classes the same answer for limits (a) to (d) as the table of EX-9, and the text of PRDV4 gives a STOP or MAX_HOLD request the same answer |
 | V-A2-05 | Order of reasons | The seven accepted reasons keep their order; `CAP_UNPROVEN` for the integrity class takes only cases that would otherwise record the last one |
 | V-A2-06 | No competing reading | No passage that section 0.5 supersedes is still stated as binding elsewhere in this document or in phase map section 27 |
 | V-A2-07 | Citations | Every line that A2 cites exists at the base and says what is cited |
-| V-A2-08 | Direct reuse | No shared prose with the proposal or the controller's task beyond what the sources above name. This check supports the claim of independent wording; it does not prove it |
+| V-A2-08 | Direct reuse | No shared prose with the proposal, the controller's tasks or the second audit's report beyond what the sources above name. This check supports the claim of independent wording; it does not prove it |
 | V-A2-09 | Changed paths, phase map and PRDV4 | This document, the phase map and PRDV4 only; the base bytes of the phase map are an exact prefix of the new file; PRDV4 keeps every base line in order |
 | V-A2-10 | Format | `git diff --check` is clean, tables keep their columns and relative links resolve |
 | V-A2-11 | Exact-head CI and independent audit | As section 0.5 requires; no self-review replaces them |
 | V-A2-12 | Child in flight | No passage lets a nonurgent child execute while the gate of a reference that has started applies without a compliant construction or is unproven, and none withdraws an earlier fill or invents a cancellation |
-| V-A2-13 | Concurrent causes | No passage denies a proven cause because another one is true, and none calls a cap binding on an assumed child or an unproven operand |
+| V-A2-13 | Concurrent causes | No passage denies a proven cause because another one is true or because a KS-4 or SS-4 is open, none lets a participation cap, limit (a) or limit (b) bind an attempt or a miss of the integrity class, and none calls a cap binding on an assumed child or an unproven operand |

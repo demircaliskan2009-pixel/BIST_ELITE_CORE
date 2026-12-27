@@ -877,9 +877,12 @@ adopts the human decision `S1_PROTECTIVE_EX9_EX10_METHOD_DECISION_V1`, revision 
 - EX-10, which reason a deadline missed behind the INTRADAY splitting gate records in a successor:
   `ENGINE_UNREPRESENTABLE` where the gate is proven to apply and no compliant splitting construction is proven,
   `CAP_UNPROVEN` where the gate itself is unproven. The accepted reasons keep their order. Each record shows the gate's
-  result and keeps every other proven cause, a participation cap that binds included. It admits, fills and discharges
-  nothing; the obligation and its demand stay open. The gate also binds the execution of a nonurgent child that is in
-  flight when a reference starts: the child is refused there, while a fill that came before the start stands.
+  result and keeps every other proven cause, a participation cap or a size bound that binds included. This holds for a
+  missed SS-2, KS-3 or SS-3 deadline while a proven `KS4_FLATTEN` or `SS4_FLATTEN` is open as well, because the
+  exemption of that class is its own. The record admits, fills and discharges nothing; the obligation and its demand
+  stay open. The gate also binds the execution of a nonurgent child that is in flight when a reference starts: unless
+  that gate is proven not to apply, as at equality, or a proven compliant construction answers it, the child is refused
+  there. A fill that came before the start stands.
 
 The record's section 0.5 governs when A2 takes effect, its exception in PRDV4 included. Nothing is built: the accepted
 engine, stop policy and ledger, the ledger's reasons and their order included, are unchanged. No splitting method is
