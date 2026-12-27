@@ -248,6 +248,9 @@ changes or from a model never qualify. Without a qualified reading, or with $N_{
 order passes the depth cap of §1.12 Mechanism 2 and §7.2, and an order at or above 2% of the unadjusted visible
 depth at 5 bps is refused, because $\alpha_{CTR} \leq 1$ can only lower that cap.
 
+This rule does not reach the request of an S1 paper STOP or MAX_HOLD, as far as the scoped exception of §1.12 Mechanism
+2 covers it.
+
 #### A.5 — Hidden Liquidity / Iceberg Detection
 
 Detection: trade executes at a price level where visible depth was less than trade size → hidden liquidity present.
@@ -765,6 +768,26 @@ Six mechanisms ensure execution quality is a measurable alpha contributor.
 - Order size ≤ 2% of visible depth at 5 bps from mid (hard cap)
 - If order size > depth at 5 bps → split into child orders or reduce size
 - Depth trust: scale by $\alpha_{CTR}$ (§1.2 A.4) when CTR > 5.0
+
+**Scoped exception (the request of an S1 paper STOP or MAX_HOLD only).** This exception authorizes nothing by itself. On
+the governed paper path of `LIMITED_S1_PAPER_V1` (§1.20), in a successor version that adopts it, a close-only attempt
+that serves a STOP, trailing or not, or a MAX_HOLD of an open S1 INTRADAY position asks for everything that is left of
+that position. The three items above set no limit on that request: it is not held to 2% of depth or scaled by
+$\alpha_{CTR}$, and it is not split or reduced for exceeding the depth at 5 bps. CTR, known or not, is no condition of
+it (§1.2 A.4). The request uses no CTR reading, so an unknown CTR leaves it with no missing input and no unknown state,
+and INV-002 and INV-006 (§0.3, §8.6) need no exception for it. They hold as written for everything the attempt does use.
+
+- Still binding on such an attempt: a verified position, an authenticated book, the spread limit, latency, the quantity
+  grid, authority to close, the retry rule, and every other risk rule that binds it without this exception. The fill
+  model's own cap on visible depth limits what is filled, and whatever is not filled stays an open obligation.
+- Not covered: an entry or any other increase in exposure (§7.2 stands as written); an attempt that serves KS-2, SS-2,
+  KS-3 or SS-3, even one that is in flight when a STOP or MAX_HOLD triggers; an integrity trigger that is not proven.
+  How the proven flatten of §1.19 KS-4 and §1.29 SS-4 is sized neither follows from this exception nor is changed by it.
+- Not decided here: whether splitting by ADV (§1.14, §1.25, §1.27, §7.8) is due for these requests.
+- The exception is for the paper simulation of this one strategy path. It does not reach shadow, live or capital, or
+  another strategy, family, horizon or market, and it qualifies no depth or CTR source. It looks forward only, from the
+  A2 adoption merge (`docs/crypto_core/s1_unified_protective_doctrine_adoption_v2.md`, section 0.5). Accepted versions,
+  their results and sealed records keep their bytes and their meaning.
 
 #### Mechanism 3: Latency Budget Enforcement
 
@@ -2356,6 +2379,8 @@ The following assumptions are FORBIDDEN in any backtest:
 3. No zero-slippage (minimum 5 bps)
 4. No zero-latency (minimum tier latency applied)
 5. No infinite depth (order size capped at 2% visible depth)
+   - The request that the scoped exception of §1.12 Mechanism 2 covers is not capped this way. Its book still has finite
+     depth, and that depth bounds what the request can fill.
 6. No static spread (time-varying spread required)
 
 ### §12.3 — Walk-Forward Framework
