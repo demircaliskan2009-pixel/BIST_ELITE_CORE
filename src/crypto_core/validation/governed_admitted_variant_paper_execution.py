@@ -184,6 +184,32 @@ Unified temporal incubation authority lineage (``S1_TEMPORAL_AUTHORITY_UNIFIED_C
   previous seal's). The production table admits no row, basis, policy or C2 horizon, so no production record is ever
   ACTIVE. Without an incubation context every Kelly seal and evidence is exactly the accepted v12 artifact, and no v2-v12
   payload carries a seal v13 field.
+
+Protective lifecycle lineage (``S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1``, seal v15 and evidence v15; no v14 exists on the
+accepted line).
+* An incubation lineage whose authority carries a position-management policy v3 and whose protection inputs carry a
+  protective lifecycle context is one on every day from day 0, and never switches; neither exists without the other. The
+  context is the market-volume source, or none: the same qualification on every day, its revocations append-only and
+  effective inside the day that adds them, and its capture complete through ``E_{k+1}`` and, across the lineage, append-only
+  and never backfilled. The integrity proofs and the CTR source stay in the contexts that already carry them.
+* Its schedule is the engine's schedule v11: schedule v9 with the protective plan (``governed_paper_protective_plan``): the
+  proven triggers and risk states, the ADV each reference freezes and the strict request bounds. A plan rests on the ladder
+  and the system-state readings of its own re-run, so the replay settles the one causal fixed point of the refusals, the
+  incubation bounds and the plan together. Its entry gate evaluates rule set v14, whose PROTECTIVE-LEDGER reads the
+  lifecycle ledger (``governed_paper_protective_lifecycle_ledger``), the independent reconstruction of that re-run.
+* The seal binds the market-volume qualification, revocation and capture digests, the lifecycle evidence digest and its
+  prefix before ``E_k`` and before ``E_{k+1}`` (X1 for the lifecycle: the prefix before ``E_k`` must equal the previous
+  seal's), and requires that ledger to be the one of the sealed re-run, over a plan that is the derived one. No v2 ledger
+  exists in such a lineage, and its seals carry no digest of one; the count of open obligations is the lifecycle ledger's.
+* A child of the linear path is cut to the scale-18 grid, so its exact realized PnL can need more decimals than the
+  engine's rendering keeps. X4 therefore compares the generic chain with the exact product over the engine's own factors,
+  and the engine's rendering must be that product's. Seals v2 to v13 keep refusing such a fill. B4 is unchanged: a funding
+  amount that is not exact at scale 18 blocks the day, for the accepted funding evidence carries no longer one.
+* Its incubation prefix is the run-independent form of ``governed_paper_incubation_prefix_digest``, so the lineage goes on
+  after an entry decided with a known closed trade, where a seal v13 lineage ends, fail-closed.
+* No human approved a policy v3, so no production authority over one is AUTHORIZED and every production day of such a
+  lineage is BLOCKED. Without the context every incubation seal and evidence is exactly the accepted v13 artifact, and no
+  v2-v13 payload carries a seal v15 field.
 """
 
 from __future__ import annotations
@@ -250,6 +276,10 @@ from crypto_core.validation.governed_paper_incubation_authority import (
 )
 from crypto_core.validation.governed_paper_kelly_reading import governed_paper_kelly_prefix_digest
 from crypto_core.validation.governed_paper_kill_switch import governed_paper_kill_switch_prefix_digest
+from crypto_core.validation.governed_paper_market_volume import (
+    GovernedPaperMarketVolumeError,
+    governed_paper_market_volume_canonical_context,
+)
 from crypto_core.validation.governed_paper_protective_authority import (
     GovernedPaperProtectiveAuthority,
     GovernedPaperProtectiveAuthorityError,
@@ -266,6 +296,15 @@ from crypto_core.validation.governed_paper_protective_ledger import (
     governed_paper_protective_ledger_canonical_context,
     governed_paper_protective_ledger_prefix_digest,
     governed_paper_protective_ledger_schedule_bounds,
+)
+from crypto_core.validation.governed_paper_protective_lifecycle_ledger import (
+    governed_paper_protective_lifecycle_prefix_digest,
+)
+from crypto_core.validation.governed_paper_protective_plan import (
+    GovernedPaperProtectiveLifecycleContext,
+    GovernedPaperProtectivePlanError,
+    GovernedPaperProtectiveSources,
+    derive_governed_paper_protective_plan,
 )
 from crypto_core.validation.governed_paper_regime_state import (
     governed_paper_regime_prefix_digest,
@@ -300,6 +339,7 @@ from crypto_core.validation.historical_execution_economics import (
     HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_PROTECTIVE_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_PROTECTIVE_LEDGER_ADMISSION_SCHEDULE_SCHEMA_VERSION,
+    HISTORICAL_EXECUTION_PROTECTIVE_PLAN_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_RISK_MEASUREMENT_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_SIZING_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HistoricalExecutionAdmissionSchedule,
@@ -310,8 +350,11 @@ from crypto_core.validation.historical_execution_economics import (
     HistoricalExecutionGovernedPaperOutcome,
     HistoricalExecutionIncubationWindow,
     HistoricalExecutionPositionManagementInputs,
+    HistoricalExecutionPositionTransition,
     HistoricalExecutionProtectiveObligationStatus,
+    HistoricalExecutionProtectivePlan,
     HistoricalExecutionProtectiveWindow,
+    HistoricalExecutionScheduleChild,
     HistoricalExecutionSide,
     HistoricalExecutionTransitionKind,
     build_historical_execution_economics,
@@ -322,7 +365,10 @@ from crypto_core.validation.historical_execution_economics import (
     historical_execution_latest_visible_mark,
     simulate_historical_execution_governed_paper,
 )
-from crypto_core.validation.historical_execution_economics_policy import historical_execution_wire_int_is_valid
+from crypto_core.validation.historical_execution_economics_policy import (
+    historical_execution_render_amount,
+    historical_execution_wire_int_is_valid,
+)
 from crypto_core.validation.historical_ohlc_bar_archive import (
     HistoricalOhlcBar,
     HistoricalOhlcBarArchive,
@@ -330,6 +376,9 @@ from crypto_core.validation.historical_ohlc_bar_archive import (
     verify_historical_ohlc_bar_archive,
 )
 from crypto_core.validation.historical_pit_dataset import HistoricalPitDataset, verify_historical_pit_dataset
+from crypto_core.validation.historical_position_management_policy import (
+    historical_position_management_protective_method,
+)
 from crypto_core.validation.paper_capacity_gate import PaperCapacityGateStatus, evaluate_paper_capacity_gate
 from crypto_core.validation.paper_end_to_end_episode import PaperEndToEndEpisodeStatus, build_paper_end_to_end_episode
 from crypto_core.validation.paper_episode_runner import PaperEpisodeRunStatus, run_paper_episode
@@ -385,6 +434,7 @@ _PROTECTIVE_LEDGER_SEAL_SCHEMA_VERSION = "governed-paper-day-seal.v10"
 _RISK_SEAL_SCHEMA_VERSION = "governed-paper-day-seal.v11"
 _KELLY_SEAL_SCHEMA_VERSION = "governed-paper-day-seal.v12"
 _INCUBATION_SEAL_SCHEMA_VERSION = "governed-paper-day-seal.v13"
+_LIFECYCLE_SEAL_SCHEMA_VERSION = "governed-paper-day-seal.v15"
 _EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v2"
 _PROTECTIVE_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v3"
 _PORTFOLIO_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v4"
@@ -397,7 +447,9 @@ _PROTECTIVE_LEDGER_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.
 _RISK_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v11"
 _KELLY_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v12"
 _INCUBATION_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v13"
-_KELLY_SEALS = (_KELLY_SEAL_SCHEMA_VERSION, _INCUBATION_SEAL_SCHEMA_VERSION)
+_LIFECYCLE_EVIDENCE_SCHEMA_VERSION = "governed-paper-execution-evidence.v15"
+_INCUBATION_SEALS = (_INCUBATION_SEAL_SCHEMA_VERSION, _LIFECYCLE_SEAL_SCHEMA_VERSION)
+_KELLY_SEALS = (_KELLY_SEAL_SCHEMA_VERSION, *_INCUBATION_SEALS)
 _RISK_SEALS = (_RISK_SEAL_SCHEMA_VERSION, *_KELLY_SEALS)
 _PROTECTIVE_LEDGER_SEALS = (_PROTECTIVE_LEDGER_SEAL_SCHEMA_VERSION, *_RISK_SEALS)
 _SIZING_CHAIN_SEALS = (_SIZING_CHAIN_SEAL_SCHEMA_VERSION, *_PROTECTIVE_LEDGER_SEALS)
@@ -557,8 +609,8 @@ class GovernedPaperDaySeal:
     ctr_revocation_digests: tuple[str, ...] = ()
     ctr_capture_digest: str = ""
     ctr_capture_record_count: int = 0
-    # Seal v10 only (a protective ledger v2 lineage, S1_PROTECTIVE_OBLIGATION_LEDGER_V2_ENGINE_CONSTRUCTION_V1): no v2-v9
-    # payload carries these.
+    # Seal v10 on (a protective ledger v2 lineage, S1_PROTECTIVE_OBLIGATION_LEDGER_V2_ENGINE_CONSTRUCTION_V1): no v2-v9
+    # payload carries these. A seal v15 carries the last three, over the lifecycle ledger, and none of the v2 ledger's own.
     protective_ledger_evidence_digest: str = ""
     protective_ledger_prefix_digest_open: str = ""
     protective_ledger_prefix_digest_close: str = ""
@@ -577,7 +629,7 @@ class GovernedPaperDaySeal:
     kelly_evidence_digest: str = ""
     kelly_prefix_digest_open: str = ""
     kelly_prefix_digest_close: str = ""
-    # Seal v13 only (an incubation authority lineage, S1_TEMPORAL_AUTHORITY_UNIFIED_CONSTRUCTION_V1): no v2-v12 payload
+    # Seal v13 on (an incubation authority lineage, S1_TEMPORAL_AUTHORITY_UNIFIED_CONSTRUCTION_V1): no v2-v12 payload
     # carries these.
     incubation_policy_digest: str = ""
     incubation_row_digests: tuple[str, ...] = ()
@@ -586,6 +638,25 @@ class GovernedPaperDaySeal:
     incubation_prefix_digest_open: str = ""
     incubation_prefix_digest_close: str = ""
     incubation_attempt_count: int = 0
+    # Seal v15 only (a protective lifecycle lineage, S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1): no v2-v13 payload carries these.
+    market_volume_qualification_digest: str = ""
+    market_volume_revocation_digests: tuple[str, ...] = ()
+    market_volume_capture_digest: str = ""
+    market_volume_capture_record_count: int = 0
+    protective_lifecycle_evidence_digest: str = ""
+    protective_lifecycle_prefix_digest_open: str = ""
+    protective_lifecycle_prefix_digest_close: str = ""
+
+
+_SEAL_V15_FIELDS = (
+    "market_volume_qualification_digest",
+    "market_volume_revocation_digests",
+    "market_volume_capture_digest",
+    "market_volume_capture_record_count",
+    "protective_lifecycle_evidence_digest",
+    "protective_lifecycle_prefix_digest_open",
+    "protective_lifecycle_prefix_digest_close",
+)
 
 
 _SEAL_V13_FIELDS = (
@@ -614,10 +685,13 @@ _SEAL_V11_FIELDS = (
     "risk_prefix_digest_open",
     "risk_prefix_digest_close",
 )
-_SEAL_V10_FIELDS = (
+_V2_LEDGER_FIELDS = (
     "protective_ledger_evidence_digest",
     "protective_ledger_prefix_digest_open",
     "protective_ledger_prefix_digest_close",
+)
+_SEAL_V10_FIELDS = (
+    *_V2_LEDGER_FIELDS,
     "integrity_proof_digests",
     "pending_protective_child_time_ns",
     "open_protective_ledger_obligation_count",
@@ -678,7 +752,9 @@ class GovernedPaperDayProtectionInputs:
     its approval and the policy's MARK bar archive known at ``E_{k+1}``. ``kelly`` (only with ``risk``) selects the RECORD A
     Kelly reading lineage (seal v12, entry rule set v11, schedule v8); it needs no further input. ``incubation`` (only with
     ``kelly``) is the incubation authority lineage's context (seal v13, entry rule set v12, schedule v9): the policy, the
-    registry rows and the A3-A6 bases known at ``E_{k+1}``.
+    registry rows and the A3-A6 bases known at ``E_{k+1}``. ``protective_lifecycle`` (only with ``incubation`` and an
+    authority over a policy v3) is the protective lifecycle lineage's context (seal v15, entry rule set v14, schedule v11):
+    the market-volume source known at ``E_{k+1}`` (qualification, revocations, capture complete through ``E_{k+1}``) or none.
     """
 
     authority_inputs: GovernedPaperProtectiveAuthorityInputs
@@ -697,6 +773,7 @@ class GovernedPaperDayProtectionInputs:
     risk: GovernedPaperRiskContext | None = None
     kelly: bool = False
     incubation: GovernedPaperIncubationContext | None = None
+    protective_lifecycle: GovernedPaperProtectiveLifecycleContext | None = None
 
 
 @dataclass(frozen=True)
@@ -897,7 +974,8 @@ def _to_payload(artifact: object) -> dict[str, object]:
     return payload
 
 
-# Per artifact type: the legacy schema versions and the extension fields their payloads never carry.
+# Per artifact type: schema versions and the fields their payloads never carry (an earlier schema's extension fields, and
+# the v2 ledger's own in a seal v15, whose lineage has none).
 _LEGACY_PAYLOADS: dict[type, tuple[tuple[tuple[str, ...], tuple[str, ...]], ...]] = {
     GovernedPaperDaySeal: (
         (
@@ -969,6 +1047,24 @@ _LEGACY_PAYLOADS: dict[type, tuple[tuple[tuple[str, ...], tuple[str, ...]], ...]
             ),
             _SEAL_V13_FIELDS,
         ),
+        (
+            (
+                _SEAL_SCHEMA_VERSION,
+                _PROTECTIVE_SEAL_SCHEMA_VERSION,
+                _PORTFOLIO_SEAL_SCHEMA_VERSION,
+                _MARKET_DATA_SEAL_SCHEMA_VERSION,
+                _KILL_SWITCH_SEAL_SCHEMA_VERSION,
+                _REGIME_SEAL_SCHEMA_VERSION,
+                _SYSTEM_SAFETY_SEAL_SCHEMA_VERSION,
+                _SIZING_CHAIN_SEAL_SCHEMA_VERSION,
+                _PROTECTIVE_LEDGER_SEAL_SCHEMA_VERSION,
+                _RISK_SEAL_SCHEMA_VERSION,
+                _KELLY_SEAL_SCHEMA_VERSION,
+                _INCUBATION_SEAL_SCHEMA_VERSION,
+            ),
+            _SEAL_V15_FIELDS,
+        ),
+        ((_LIFECYCLE_SEAL_SCHEMA_VERSION,), _V2_LEDGER_FIELDS),
     ),
     GovernedPaperExecutionEvidence: (((_EVIDENCE_SCHEMA_VERSION,), _EVIDENCE_V3_FIELDS),),
 }
@@ -1085,6 +1181,26 @@ def _exact(text: object, expected: Fraction, field_name: str) -> None:
         raise _Blocked(f"projection_not_exact:{field_name}")
 
 
+def _realized_over_factors(
+    fill: HistoricalExecutionFill, transition: HistoricalExecutionPositionTransition
+) -> Fraction:
+    """The exact gross PnL a fill realizes over the engine's own scale-18 factors, which the engine rendered (seal v15).
+
+    A quantity that uses the whole grid leaves a product with more decimals than the engine's rendering keeps. The day
+    binds the exact product, which the generic chain carries, and the rendering must be that product's own. A factor off
+    the grid still blocks the day: the chain's product then differs.
+    """
+
+    closed = Fraction(transition.closed_quantity)
+    exact = Fraction(0)
+    if closed != 0:
+        gain = Fraction(fill.fill_price) - Fraction(transition.prior_average_entry_price)  # type: ignore[arg-type]
+        exact = closed * (gain if Fraction(transition.prior_quantity) > 0 else -gain)
+    if historical_execution_render_amount(exact) != transition.realized_gross_pnl:
+        raise _Blocked("projection_not_exact:realized_pnl_rendering")
+    return exact
+
+
 def _episode(
     authority: GovernedPaperGenesisAuthority,
     reservation: GovernedPaperCycleReservation,
@@ -1095,9 +1211,11 @@ def _episode(
     side: HistoricalExecutionSide,
     requested_quantity: str,
     mark_price: str,
-    transition: object,
+    transition: HistoricalExecutionPositionTransition,
+    realized: Fraction,
 ) -> PaperSleeveEpisodeEvidence:
-    """One executed engine fill projected onto the generic paper chain; ``base`` names the decision or attempt."""
+    """One executed engine fill projected onto the generic paper chain; ``base`` names the decision or attempt, and
+    ``realized`` is the gross PnL the chain must reproduce."""
 
     genesis = authority.genesis
     correlation = f"corr-{base}"
@@ -1233,8 +1351,8 @@ def _episode(
         / _BPS,  # type: ignore[arg-type]
         "fee_amount",
     )
-    _exact(new_state.signed_units, Fraction(transition.post_quantity), "post_position")  # type: ignore[attr-defined]
-    _exact(event.realized_pnl, Fraction(transition.realized_gross_pnl), "realized_pnl")  # type: ignore[attr-defined]
+    _exact(new_state.signed_units, Fraction(transition.post_quantity), "post_position")
+    _exact(event.realized_pnl, realized, "realized_pnl")
     return PaperSleeveEpisodeEvidence(
         capacity_policy=reservation.capacity_policy,
         allocator_draft=reservation.allocator_draft,
@@ -1276,6 +1394,7 @@ class _SealProof:
     risk: bool = False
     kelly: bool = False
     incubation: bool = False
+    protective_lifecycle: bool = False
 
 
 def _closing(inputs: GovernedPaperDaySealInputs, cycle: GovernedPaperCycleAuthority, sleeve_id: str, end: int):  # noqa: ANN202
@@ -1346,6 +1465,9 @@ class _DayProtection:
     incubation: GovernedPaperIncubationContext | None = (
         None  # re-proven: append-only, each new artifact inside this day
     )
+    protective_lifecycle: GovernedPaperProtectiveLifecycleContext | None = None
+    # the market-volume source binding, like the CTR source's (re-proven)
+    volume_binding: tuple[str, tuple[str, ...], str, int] = ("", (), "", 0)
 
 
 def _risk_context(
@@ -1486,6 +1608,43 @@ def _ctr_source(
     return qualification.qualification_digest, digests, capture.capture_digest, len(capture.records)
 
 
+def _market_volume_source(
+    lifecycle: GovernedPaperProtectiveLifecycleContext,
+    prior: GovernedPaperDaySeal | None,
+    *,
+    genesis: GovernedPaperGenesis,
+    start: int,
+    end: int,
+) -> tuple[str, tuple[str, ...], str, int]:
+    """Re-prove one day's market-volume source, by the rules of the CTR source: the same qualification (or none) on every
+    day of the lineage, its revocations append-only and effective inside the day that adds them, and its capture complete
+    through ``E_{k+1}``."""
+
+    source = lifecycle.market_volume_source
+    if source is None:
+        if prior is not None and prior.market_volume_qualification_digest != "":
+            raise _fail("market_volume_source_changed_inside_the_lineage")
+        return "", (), "", 0
+    try:
+        governed_paper_market_volume_canonical_context(source, instrument=genesis.instrument)
+    except GovernedPaperMarketVolumeError as exc:
+        raise _fail("market_volume_source_not_authentic") from exc
+    qualification, capture = source.qualification, source.capture
+    if prior is not None and prior.market_volume_qualification_digest != qualification.qualification_digest:
+        raise _fail("market_volume_source_changed_inside_the_lineage")
+    digests = tuple(item.revocation_digest for item in source.revocations)
+    previous = () if prior is None else prior.market_volume_revocation_digests
+    if digests[: len(previous)] != previous:
+        raise _fail("market_volume_revocations_rewritten")
+    for revocation in source.revocations[len(previous) :]:
+        if revocation.effective_from_ns > end or (prior is not None and revocation.effective_from_ns <= start):
+            raise _fail("market_volume_revocation_outside_the_sealed_day")
+    if capture.complete_through_receipt_ns != end:
+        raise _fail("market_volume_capture_not_complete_through_the_seal")
+    records = len(capture.trades) + len(capture.statements)
+    return qualification.qualification_digest, digests, capture.capture_digest, records
+
+
 def _regime_context(
     regime: GovernedPaperEntrySafetyRegimeContext,
     prior: GovernedPaperDaySeal | None,
@@ -1606,10 +1765,22 @@ def _day_protection(  # noqa: C901 - one linear proof of the protective inputs
         raise _fail("protection_inputs_malformed:incubation")
     if incubation is not None and not kelly:
         raise _fail("incubation_authority_needs_the_kelly_lineage")
-    if prior is not None and (prior.schema_version == _INCUBATION_SEAL_SCHEMA_VERSION) is not (incubation is not None):
+    if prior is not None and (prior.schema_version in _INCUBATION_SEALS) is not (incubation is not None):
         raise _fail("incubation_authority_lineage_switched")
+    lifecycle = protection.protective_lifecycle
+    if lifecycle is not None and type(lifecycle) is not GovernedPaperProtectiveLifecycleContext:
+        raise _fail("protection_inputs_malformed:protective_lifecycle")
+    if lifecycle is not None and incubation is None:
+        raise _fail("protective_lifecycle_needs_the_incubation_lineage")
+    if prior is not None and (prior.schema_version == _LIFECYCLE_SEAL_SCHEMA_VERSION) is not (lifecycle is not None):
+        raise _fail("protective_lifecycle_lineage_switched")
     if incubation is not None:
         _incubation_context(incubation, prior, start=start, end=end)
+    volume_binding = (
+        ("", (), "", 0)
+        if lifecycle is None
+        else _market_volume_source(lifecycle, prior, genesis=genesis, start=start, end=end)
+    )
     risk_digests = ("", "", "") if risk is None else _risk_context(risk, prior, genesis=genesis, end=end)
     proof_digests = () if ledger is None else _integrity_proofs(ledger, prior, genesis=genesis, start=start, end=end)
     ctr_binding = (
@@ -1625,6 +1796,9 @@ def _day_protection(  # noqa: C901 - one linear proof of the protective inputs
         raise _fail("protective_authority_not_authentic") from exc
     if authority.genesis_digest != genesis.genesis_digest:
         raise _fail("protective_authority_foreign")
+    unified = historical_position_management_protective_method(authority_inputs.position_management_policy) is not None
+    if unified is not (lifecycle is not None):  # the policy v3 and the lifecycle context exist together or not at all
+        raise _fail("protective_lifecycle_and_position_management_policy_mismatch")
     if prior is not None and authority.authority_digest != prior.protective_authority_digest:
         raise _fail("protective_authority_changed_inside_the_lineage")
 
@@ -1706,6 +1880,8 @@ def _day_protection(  # noqa: C901 - one linear proof of the protective inputs
         risk_digests=risk_digests,
         kelly=kelly,
         incubation=incubation,
+        protective_lifecycle=lifecycle,
+        volume_binding=volume_binding,
     )
 
 
@@ -1803,6 +1979,8 @@ def _seal_proof(inputs: GovernedPaperDaySealInputs) -> _SealProof:  # noqa: C901
     schedule = HistoricalExecutionAdmissionSchedule(
         schema_version=HISTORICAL_EXECUTION_ADMISSION_SCHEDULE_SCHEMA_VERSION
         if protection is None
+        else HISTORICAL_EXECUTION_PROTECTIVE_PLAN_ADMISSION_SCHEDULE_SCHEMA_VERSION
+        if protection.protective_lifecycle is not None
         else HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION
         if protection.incubation is not None
         else HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_SCHEMA_VERSION
@@ -1820,6 +1998,9 @@ def _seal_proof(inputs: GovernedPaperDaySealInputs) -> _SealProof:  # noqa: C901
         windows=windows,
         invalidated_from_ns=invalidated,
         protective_windows=() if protection is None or protection.window is None else (protection.window,),
+        protective_plan=None  # an empty plan proves nothing; the replay settles the derived one
+        if protection is None or protection.protective_lifecycle is None
+        else HistoricalExecutionProtectivePlan(),
     )
     facts: dict[str, object] = {
         "seal_id": seal_id,
@@ -1904,6 +2085,13 @@ def _seal_proof(inputs: GovernedPaperDaySealInputs) -> _SealProof:  # noqa: C901
                 incubation_row_digests=tuple(item.row_digest for item in protection.incubation.rows),
                 incubation_basis_digests=tuple(item.basis_digest for item in protection.incubation.bases),
             )
+        if protection.protective_lifecycle is not None:
+            facts.update(
+                market_volume_qualification_digest=protection.volume_binding[0],
+                market_volume_revocation_digests=protection.volume_binding[1],
+                market_volume_capture_digest=protection.volume_binding[2],
+                market_volume_capture_record_count=protection.volume_binding[3],
+            )
         empty.update(
             open_excursion_deciding_day_index=None,
             open_excursion_deciding_cycle_digest=None,
@@ -1922,6 +2110,7 @@ def _seal_proof(inputs: GovernedPaperDaySealInputs) -> _SealProof:  # noqa: C901
     risk = protection is not None and protection.risk is not None
     kelly = protection is not None and protection.kelly
     incubation = protection is not None and protection.incubation is not None
+    lifecycle = protection is not None and protection.protective_lifecycle is not None
     lineage = (
         protective,
         portfolio,
@@ -1934,6 +2123,7 @@ def _seal_proof(inputs: GovernedPaperDaySealInputs) -> _SealProof:  # noqa: C901
         risk,
         kelly,
         incubation,
+        lifecycle,
     )
     try:
         if not attested:
@@ -1959,7 +2149,7 @@ _IncubationBounds = tuple[tuple[int, ...], tuple[tuple[int, int], ...], bool]
 
 
 def _incubation_fields(bounds: _IncubationBounds | None) -> dict[str, object]:
-    """The schedule v9 fields of incubation ``bounds`` (none for every other lineage, so a v2-v8 schedule is unchanged)."""
+    """The incubation fields of a schedule v9 or v11 (none for every other lineage, so a v2-v8 schedule is unchanged)."""
 
     if bounds is None:
         return {}
@@ -1994,6 +2184,46 @@ def _incubation_fixed_point(
             return state
         state = following
     raise _fail("incubation_fixed_point_not_converged")
+
+
+_LifecycleState = tuple[tuple[int, ...], _IncubationBounds, HistoricalExecutionProtectivePlan]
+
+
+def _lifecycle_fixed_point(
+    entries: tuple[int, ...],
+    evaluated: Callable[
+        [tuple[int, ...], _IncubationBounds | None, HistoricalExecutionProtectivePlan | None],
+        GovernedPaperEntrySafetyEvidence,
+    ],
+    plan_of: Callable[[GovernedPaperEntrySafetyEvidence | None], HistoricalExecutionProtectivePlan],
+) -> _LifecycleState:
+    """The unique schedule v11 whose refusals, incubation bounds and protective plan are its own evaluation's (rule set v14).
+
+    Starting from every entry refused, no incubation bound and the plan of the integrity proofs alone, each round replaces
+    all three by those of the evaluation under them. A trigger is proven from what the re-run did before its coordinate, and
+    a decision's admission, attempt and system state read the admissions before it and the triggers up to its instant. So once
+    a state is right before a coordinate, the next one is right there too, for the plan at once and for the admission one
+    round later, and it never becomes wrong again. A state that returns without having reproduced itself shows that this order
+    was broken, and raises: no order is chosen to settle it.
+    """
+
+    state: _LifecycleState = (entries, ((), (), False), plan_of(None))
+    visited: set[_LifecycleState] = set()
+    while state not in visited:
+        visited.add(state)
+        found = evaluated(*state)
+        incubation_evidence = found.incubation_evidence
+        if incubation_evidence is None:  # pragma: no cover - rule set v14 always binds its incubation evidence
+            raise _fail("incubation_evidence_missing")
+        following = (
+            found.refused_decision_sequences,
+            governed_paper_incubation_schedule_bounds(incubation_evidence),
+            plan_of(found),
+        )
+        if following == state:
+            return state
+        state = following
+    raise _fail("protective_lifecycle_fixed_point_not_converged")
 
 
 @dataclass(frozen=True)
@@ -2108,18 +2338,25 @@ def _replay(
     evaluations: dict[tuple[object, ...], GovernedPaperEntrySafetyEvidence] = {}
 
     def evaluated(
-        refused: tuple[int, ...], bounds: _IncubationBounds | None = None
+        refused: tuple[int, ...],
+        bounds: _IncubationBounds | None = None,
+        plan: HistoricalExecutionProtectivePlan | None = None,
     ) -> GovernedPaperEntrySafetyEvidence:
-        """The gate under the schedule refusing ``refused`` (and, for rule set v12, carrying the incubation ``bounds``);
-        with a governed portfolio (rule set v3) only.
+        """The gate under the schedule refusing ``refused`` (and, from rule set v12 on, carrying the incubation ``bounds``,
+        and for rule set v14 the protective ``plan``); with a governed portfolio (rule set v3) only.
 
         Pure in its key within this replay, so each schedule is evaluated once: the fixed point's own evaluation is the
         one sealed.
         """
 
-        key = (refused, bounds)
+        key = (refused, bounds, plan)
         if key not in evaluations:
-            trial = replace(schedule, entry_refused_decision_sequences=refused, **_incubation_fields(bounds))
+            trial = replace(
+                schedule,
+                entry_refused_decision_sequences=refused,
+                protective_plan=plan,
+                **_incubation_fields(bounds),
+            )
             evaluations[key] = build_governed_paper_entry_safety_evidence(
                 authority=authority,
                 run=run,
@@ -2136,10 +2373,38 @@ def _replay(
                 risk=protection.risk,  # type: ignore[union-attr]
                 kelly=protection.kelly,  # type: ignore[union-attr]
                 incubation=protection.incubation,  # type: ignore[union-attr]
+                protective_lifecycle=protection.protective_lifecycle,  # type: ignore[union-attr]
             )
         return evaluations[key]
 
-    if protection is not None and protection.incubation is not None:
+    if protection is not None and protection.protective_lifecycle is not None:
+        try:  # the plan is derived, never accepted: from the authenticated inputs and each round's own ladder and readings
+            sources = GovernedPaperProtectiveSources(
+                genesis_digest=genesis.genesis_digest,
+                dataset=inputs.dataset,
+                economics=economics,
+                economics_policy=authority.economics_policy,
+                management_policy=protection.context.position_management_policy,  # type: ignore[union-attr]
+                ohlc_archive=protection.archive,
+                integrity=protection.protective_ledger,  # type: ignore[arg-type]
+                ctr=protection.sizing.ctr_source,  # type: ignore[union-attr]
+                market_volume=protection.protective_lifecycle.market_volume_source,
+            )
+            refused, bounds, plan = _lifecycle_fixed_point(
+                governed_paper_entry_safety_entry_sequences(run),
+                evaluated,
+                lambda found: derive_governed_paper_protective_plan(
+                    sources,
+                    ladder=None if found is None else found.kill_switch_ladder,
+                    system_states=() if found is None else found.system_state_evidence.readings,  # type: ignore[union-attr]
+                    protective_windows=schedule.protective_windows,
+                ),
+            )
+        except GovernedPaperProtectivePlanError as exc:
+            raise _fail("protective_plan_not_derivable") from exc
+        entry_safety = evaluated(refused, bounds, plan)
+        schedule = replace(schedule, protective_plan=plan, **_incubation_fields(bounds))
+    elif protection is not None and protection.incubation is not None:
         refused, bounds = _incubation_fixed_point(governed_paper_entry_safety_entry_sequences(run), evaluated)
         entry_safety = evaluated(refused, bounds)
         schedule = replace(schedule, **_incubation_fields(bounds))
@@ -2200,7 +2465,8 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
     prior_attempt = None if prior is None else prior.pending_protective_attempt_time_ns
     if pending_attempt is not None and pending_attempt != prior_attempt and not start <= pending_attempt < end:
         raise _fail("pending_protective_attempt_without_its_day")
-    # A flatten child the replay's end left in flight (outcome v4): made today, or the previous seal's own.
+    # A child the replay's end left in flight (outcome v4: a flatten child, outcome v6: a schedule child): made today, or
+    # the previous seal's own.
     pending_child = outcome.pending_protective_child_time_ns
     prior_child = None if prior is None else prior.pending_protective_child_time_ns
     if pending_child is not None and pending_child != prior_child and not start <= pending_child < end:
@@ -2281,13 +2547,18 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
         child = children.get(fill.intent_id)
         if child is not None:
             # A flatten child (schedule v6) is close-only and never bound to a cycle's direction authority (DEC-1): it is
-            # projected like a protective fill, through the reservation of the cycle that decided its excursion.
+            # projected like a protective fill, through the reservation of the cycle that decided its excursion. A schedule
+            # child (schedule v11) names that excursion itself.
             instant = fill.execution_time_ns
-            held = [
-                item
-                for item in outcome.excursion_protections
-                if item.opened_at_ns <= instant and (item.closed_at_ns is None or item.closed_at_ns >= instant)  # type: ignore[operator]
-            ]
+            held = (
+                [protections[child.protection_id]]
+                if type(child) is HistoricalExecutionScheduleChild
+                else [
+                    item
+                    for item in outcome.excursion_protections
+                    if item.opened_at_ns <= instant and (item.closed_at_ns is None or item.closed_at_ns >= instant)  # type: ignore[operator]
+                ]
+            )
             if not held:
                 raise _fail("flatten_fill_without_its_excursion")
             deciding = opening_cycle(held[-1])[2]
@@ -2352,6 +2623,7 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
             if visible is None:
                 raise _Blocked("projection_mark_unavailable")
             mark_price = visible[1]
+        transition = transitions[fill.fill_digest]
         episode = _episode(
             authority,
             deciding,
@@ -2361,7 +2633,12 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
             side=side,
             requested_quantity=requested,
             mark_price=mark_price,
-            transition=transitions[fill.fill_digest],
+            transition=transition,
+            realized=(
+                Fraction(transition.realized_gross_pnl)
+                if protection is None or protection.protective_lifecycle is None
+                else _realized_over_factors(fill, transition)
+            ),
         )
         chain.episodes.append(episode)
         chain.deciding.append(deciding.cycle.cycle_digest)
@@ -2476,7 +2753,30 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
             if sizing is None:  # pragma: no cover - rule set v8 always binds its sizing evidence
                 raise _fail("sizing_evidence_missing")
             derived.update(sizing_evidence_digest=sizing.evidence_digest)
-        if protection.protective_ledger is not None:
+        if protection.protective_lifecycle is not None:
+            # X1 for the lifecycle ledger: re-derived from G over the sealed re-run, its prefix before E_k must be the
+            # previous seal's prefix at E_{k+1}. The plan that re-run declared must be the one its own ladder, readings and
+            # sources imply; the fixed point settled exactly that, and the ledger states it independently.
+            lifecycle = replay.entry_safety.protective_lifecycle_evidence
+            if lifecycle is None:  # pragma: no cover - rule set v14 always binds its lifecycle evidence
+                raise _fail("protective_lifecycle_evidence_missing")
+            if lifecycle.governed_outcome_digest != outcome.outcome_digest:  # pragma: no cover - the fixed point's own
+                raise _fail("protective_lifecycle_not_of_the_sealed_re_run")
+            if lifecycle.plan_is_derived is not True:  # pragma: no cover - the fixed point's own plan
+                raise _fail("protective_plan_not_the_derived_plan")
+            lifecycle_open = governed_paper_protective_lifecycle_prefix_digest(lifecycle, before_ns=start)
+            if prior is not None and lifecycle_open != prior.protective_lifecycle_prefix_digest_close:
+                raise _fail("protective_lifecycle_prefix_rewritten")
+            derived.update(
+                protective_lifecycle_evidence_digest=lifecycle.evidence_digest,
+                protective_lifecycle_prefix_digest_open=lifecycle_open,
+                protective_lifecycle_prefix_digest_close=governed_paper_protective_lifecycle_prefix_digest(
+                    lifecycle, before_ns=end
+                ),
+                pending_protective_child_time_ns=pending_child,
+                open_protective_ledger_obligation_count=lifecycle.open_obligation_count,
+            )
+        elif protection.protective_ledger is not None:
             # X1 for the ledger: re-derived from G over the sealed re-run, its prefix before E_k must be the previous
             # seal's prefix at E_{k+1}; every ledger identity is a content identity, so no replay rewrites a sealed event.
             ledger = replay.entry_safety.protective_ledger_evidence
@@ -2536,14 +2836,18 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
                 replay.schedule.incubation_kelly_covered,
             ):  # pragma: no cover - the fixed point carries exactly its own evaluation's bounds
                 raise _fail("incubation_schedule_bounds_not_the_derived_bounds")
-            incubation_open = governed_paper_incubation_prefix_digest(incubation_evidence, before_ns=start)
+            # A seal v15 reads the run-independent form, so its lineage outlives an entry decided with a known closed trade.
+            stable = protection.protective_lifecycle is not None
+            incubation_open = governed_paper_incubation_prefix_digest(
+                incubation_evidence, before_ns=start, run_independent=stable
+            )
             if prior is not None and incubation_open != prior.incubation_prefix_digest_close:
                 raise _fail("incubation_prefix_rewritten")
             derived.update(
                 incubation_evidence_digest=incubation_evidence.evidence_digest,
                 incubation_prefix_digest_open=incubation_open,
                 incubation_prefix_digest_close=governed_paper_incubation_prefix_digest(
-                    incubation_evidence, before_ns=end
+                    incubation_evidence, before_ns=end, run_independent=stable
                 ),
                 incubation_attempt_count=len(incubation_evidence.attempts),
             )
@@ -2580,7 +2884,9 @@ def _derive_day(  # noqa: C901, PLR0912, PLR0915 - one linear derivation of the 
 def _assemble_seal(proof: _SealProof) -> GovernedPaperDaySeal:
     status = GovernedPaperDaySealStatus.BLOCKED if proof.blocked else GovernedPaperDaySealStatus.SEALED
     seed = GovernedPaperDaySeal(
-        schema_version=_INCUBATION_SEAL_SCHEMA_VERSION
+        schema_version=_LIFECYCLE_SEAL_SCHEMA_VERSION
+        if proof.protective_lifecycle
+        else _INCUBATION_SEAL_SCHEMA_VERSION
         if proof.incubation
         else _KELLY_SEAL_SCHEMA_VERSION
         if proof.kelly
@@ -2759,6 +3065,19 @@ def build_governed_paper_execution_evidence(inputs: GovernedPaperExecutionInputs
                         for item in current_records[len(earlier_records) :]
                     ):
                         raise _fail(f"ctr_capture_backfilled_before_the_day:{day}")
+                lifecycle = protection.protective_lifecycle
+                if lifecycle is not None and lifecycle.market_volume_source is not None:  # one source on both days
+                    earlier_lifecycle = inputs.days[day - 1].seal_inputs.protection.protective_lifecycle  # type: ignore[union-attr]
+                    earlier_capture = earlier_lifecycle.market_volume_source.capture  # type: ignore[union-attr]
+                    current_capture = lifecycle.market_volume_source.capture
+                    for sealed, received in (
+                        (earlier_capture.trades, current_capture.trades),
+                        (earlier_capture.statements, current_capture.statements),
+                    ):
+                        if received[: len(sealed)] != sealed:
+                            raise _fail(f"market_volume_capture_rewritten:{day}")
+                        if any(item.receipt_time_ns <= cycle.window_start_ns for item in received[len(sealed) :]):  # type: ignore[attr-defined]
+                            raise _fail(f"market_volume_capture_backfilled_before_the_day:{day}")
                 # The IR-2 integrity proofs need no lineage check here: each seal binds the digests of its own proofs,
                 # and the seal re-proof above already refuses a proof the previous seal bound being dropped, reordered
                 # or rewritten, and a new proof triggered before the day (``_integrity_proofs``).
@@ -2810,7 +3129,9 @@ def build_governed_paper_execution_evidence(inputs: GovernedPaperExecutionInputs
             "terminal_outstanding_protective_obligation_count": terminal.outstanding_protective_obligation_count,
         }
     seed = GovernedPaperExecutionEvidence(
-        schema_version=_INCUBATION_EVIDENCE_SCHEMA_VERSION
+        schema_version=_LIFECYCLE_EVIDENCE_SCHEMA_VERSION
+        if terminal.schema_version == _LIFECYCLE_SEAL_SCHEMA_VERSION
+        else _INCUBATION_EVIDENCE_SCHEMA_VERSION
         if terminal.schema_version == _INCUBATION_SEAL_SCHEMA_VERSION
         else _KELLY_EVIDENCE_SCHEMA_VERSION
         if terminal.schema_version == _KELLY_SEAL_SCHEMA_VERSION

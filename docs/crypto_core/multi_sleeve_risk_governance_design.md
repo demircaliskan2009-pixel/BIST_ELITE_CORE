@@ -278,8 +278,9 @@ are consumed unchanged; nothing here sizes, scales, allocates capital, routes an
      re-proven; its fill uses that cycle's derived reservation, and every window from deciding to fill must exist;
    - **X4:** each executed fill is projected through the accepted generic chain (capacity gate, request, bridge,
      admission, intent, pass-through fill, position, PnL, run, realized event, end-to-end episode); price, units, fee,
-     position and realized PnL must equal the engine exactly; a fill on a side its deciding cycle did not authorize
-     blocks the day;
+     position and realized PnL must equal the engine exactly (seal v15 compares realized PnL as the exact product, see
+     section 7 of the [S1 protective construction record](s1_unified_protective_construction_v1.md)); a fill on a side
+     its deciding cycle did not authorize blocks the day;
    - **B4:** a settlement whose rendered amount is not exactly `-q x m x r` over the engine's own factors blocks the
      day; the sealed funding events must sum exactly to the engine's cumulative funding at the day boundary.
    A blocked seal carries no history and ends the lineage.

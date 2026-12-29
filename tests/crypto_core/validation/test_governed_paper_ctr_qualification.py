@@ -31,6 +31,7 @@ from crypto_core.validation.governed_paper_ctr_qualification import (
     GovernedPaperCtrCoverageMethod,
     GovernedPaperCtrDepthStatus,
     GovernedPaperCtrError,
+    GovernedPaperCtrReadings,
     GovernedPaperCtrRecordKind,
     GovernedPaperCtrRevocationKind,
     GovernedPaperCtrSourceClass,
@@ -524,6 +525,39 @@ def test_a_malformed_capture_is_refused(rows: list, through: int, reason: str) -
             complete_through_receipt_ns=through,
             records=tuple(rows),
         )
+
+
+def test_the_readings_of_one_context_equal_the_single_readings_at_every_instant(test_only: None) -> None:
+    # coverage starts, a burst, a sequence gap, the approval, the revocation and the end of the capture
+    rows = window_events(10, 4)
+    rows += [record(15 + index, K.ORDER_CANCEL_FULL, T + SECOND // 2) for index in range(30)]
+    rows += [record(46, K.TRADE, T + 2 * SECOND)]  # 45 is missing
+    revocation = build_governed_paper_ctr_qualification_revocation(
+        revocation_id="synthetic-ctr-revocation-1",
+        qualification_digest=qualification(approval_time_ns=T - 10 * SECOND).qualification_digest,
+        kind=GovernedPaperCtrRevocationKind.REVOKED,
+        effective_from_ns=T + 3 * SECOND,
+        approval_kind=SYNTHETIC,
+        approver_reference="synthetic-test-fixture",
+    )
+    source = context(rows, through=T + 4 * SECOND, revocations=(revocation,), approval_time_ns=T - 10 * SECOND)
+    readings = GovernedPaperCtrReadings(source, instrument=INS)
+    instants = [T + step * SECOND // 2 for step in range(-30, 12)]
+    singles = [read(source, at) for at in instants]
+    assert [readings.at(at) for at in instants] == singles
+    assert [readings.at(at) for at in reversed(instants)] == singles[::-1]  # the order of the questions plays no part
+    assert {item.available for item in singles} == {True, False}
+    assert len({item.reason for item in singles}) >= 5
+    none = GovernedPaperCtrReadings(None, instrument=INS)
+    assert none.at(T) == read(None)
+    with pytest.raises(GovernedPaperCtrError, match="time_ns_invalid$"):
+        readings.at(-1)
+    with pytest.raises(GovernedPaperCtrError):
+        GovernedPaperCtrReadings(source, instrument="ETH-USDT-PERP")
+    with pytest.raises(GovernedPaperCtrError):
+        GovernedPaperCtrReadings(replace(source, capture=replace(source.capture, records=())), instrument=INS)
+    with pytest.raises(TypeError, match="ctr_readings_are_final"):
+        type("Shortcut", (GovernedPaperCtrReadings,), {})
 
 
 def test_the_reading_reads_only_the_qualified_source_never_an_order_book() -> None:
