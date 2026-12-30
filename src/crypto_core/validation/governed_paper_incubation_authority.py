@@ -68,7 +68,10 @@ stays ``HOLD`` (O1 ``UNKNOWN_CURRENTNESS``) unless an independent final event en
 
 The evidence binds the context digests, the derived authority, every entry decision's reading and the attempt ledger.
 ``governed_paper_incubation_prefix_digest`` is its knowledge-stable content before an instant, so a later seal proves it
-never rewrote an authority fact, reading or attempt known before.
+never rewrote an authority fact, reading or attempt known before. Its ``run_independent`` form
+(``S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1``, seal v15) also leaves out the digest of each decision's Kelly reading: that
+digest names the known trades by ids their own re-run derives, so the next day's re-run of the same facts names them anew,
+and a seal v13 lineage ends, fail-closed, on the day after the first entry it decides with a known closed trade.
 
 Non-claims. An ACTIVE state proves only the construction over its inputs: no authenticated approver, signature (O2),
 qualified temporal provenance (O3), complete revocation view, currentness, edge, readiness or Stage-4 eligibility.
@@ -1322,14 +1325,24 @@ def governed_paper_incubation_evidence_digest(evidence: GovernedPaperIncubationE
     return edge_payload_digest(_payload(evidence), "evidence_digest")
 
 
-def governed_paper_incubation_prefix_digest(evidence: GovernedPaperIncubationEvidence, *, before_ns: int) -> str:
+def governed_paper_incubation_prefix_digest(
+    evidence: GovernedPaperIncubationEvidence, *, before_ns: int, run_independent: bool = False
+) -> str:
     """The knowledge-stable X1 content of the evidence before ``before_ns``: the artifacts published before it, the
     authority segments and final event cut at it, and every reading and attempt before it. A fact published at or after
-    ``before_ns`` cannot change it (the module docstring's B1)."""
+    ``before_ns`` cannot change it (the module docstring's B1).
+
+    ``run_independent`` leaves out each reading's ``kelly_reading_digest`` as well (the module docstring) and names itself,
+    so the two forms never share a digest. What that Kelly reading says is bound by the Kelly prefix of the same seal
+    (``governed_paper_kelly_prefix_digest``).
+    """
 
     if type(evidence) is not GovernedPaperIncubationEvidence or not _is_int(before_ns):
         raise _fail("prefix_query_malformed")
+    if type(run_independent) is not bool:
+        raise _fail("prefix_query_malformed")
     authority = evidence.authority
+    excluded = ("reading_digest", "kelly_reading_digest") if run_independent else ("reading_digest",)
 
     def cut(intervals: tuple[GovernedPaperIncubationInterval, ...]) -> list[list[int]]:
         return [list(item) for item in _before([(x.start_ns, x.end_ns) for x in intervals], before_ns)]
@@ -1349,12 +1362,14 @@ def governed_paper_incubation_prefix_digest(evidence: GovernedPaperIncubationEvi
         if authority.final_ns is not None and authority.final_ns < before_ns
         else None,
         "readings": [
-            {key: value for key, value in _payload(item).items() if key != "reading_digest"}
+            {key: value for key, value in _payload(item).items() if key not in excluded}
             for item in evidence.readings
             if item.decision_time_ns < before_ns
         ],
         "attempts": [_payload(item) for item in evidence.attempts if item.decision_time_ns < before_ns],
     }
+    if run_independent:
+        payload["content"] = "run_independent"
     return _digest_of(payload)
 
 

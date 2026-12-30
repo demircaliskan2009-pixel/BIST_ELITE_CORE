@@ -57,6 +57,17 @@ and the nearer stop binds.
 
 A v1 policy, payload, digest and rule set stay byte-identical: a v1 payload never carries a v2 field.
 
+Policy v3 (``S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1``; ``build_historical_position_management_policy_v3``) carries the
+adopted unified protective doctrine V2 with its amendments A1 and A2
+(``docs/crypto_core/s1_unified_protective_doctrine_adoption_v2.md``): the policy v2 stop, always with the DEC-9 milestones,
+plus the trailing stop of record T, and the reduction, full-closure, participation, impact, request-depth and splitting
+values of records R and E. ``HistoricalProtectiveMethod`` holds every one of those numbers, so each lives in this one
+digest-bound artifact; the engine and the independent verifier read them from the verified policy, never from a caller.
+
+The human decided those methods, and no human approved this artifact for production (OD-11). Its method ids therefore stay
+``HUMAN_APPROVAL_REQUIRED``: a policy v3 runs only under a ``TEST_ONLY_SYNTHETIC`` approval, and a ``HUMAN_GOVERNANCE``
+approval of one never advances. v1 and v2 policies, payloads, digests and rule sets stay byte-identical.
+
 ``HistoricalPositionManagementApproval`` binds the exact policy digest, the rule-set digest, the instrument, the
 authenticated StrategySpec digest and the adopted OHLC source declaration digest. Matching is decided by the consumer
 (the economics result). Deterministic and pure: no IO, clock, randomness, network or environment. It proves no edge,
@@ -90,6 +101,8 @@ from crypto_core.validation.historical_ohlc_bar_archive import WILDER_ATR_METHOD
 _SCHEMA_VERSION = "historical-position-management-policy.v1"
 # Policy v2: the v1 policy with the PRDV4 §1.27/§8.3 INTRADAY initial stop (CL2-10, the nearer stop binds).
 _SCHEMA_VERSION_V2 = "historical-position-management-policy.v2"
+# Policy v3: policy v2 with the DEC-9 milestones always applied and the adopted unified protective method (records T, R, E).
+_SCHEMA_VERSION_V3 = "historical-position-management-policy.v3"
 _PREFIX = "historical_position_management_policy"
 _DIGEST_FIELD = "policy_digest"
 _HOUR_NS = 3_600_000_000_000
@@ -107,6 +120,10 @@ TIGHTENING_NOT_APPLIED_PENDING_DEC9 = "TIGHTENING_NOT_APPLIED_PENDING_DEC9"
 INITIAL_STOP_RULE_V1 = "PRDV4_1_27_8_3_INTRADAY_INITIAL_STOP_1_5PCT_FROM_OPENING_FILL_PRICE_V1"
 STOP_BINDING_RULE_V1 = "CL2_10_THE_NEARER_OF_THE_INITIAL_STOP_AND_THE_ATR_STOP_BINDS_V1"
 INITIAL_STOP_HORIZON = "INTRADAY"  # PRDV4 §1.27: Funding (B) is an INTRADAY edge family
+# Policy v3 only: the three human decision records the unified protective doctrine V2 (A1, A2) adopts.
+TRAILING_STOP_METHOD_V1 = "S1_TRAILING_STOP_METHOD_DECISION_V1_R1"
+PROTECTIVE_REDUCTION_METHOD_V1 = "S1_PROTECTIVE_REDUCTION_METHOD_DECISION_V1_R1"
+PROTECTIVE_EXIT_METHOD_V1 = "S1_PROTECTIVE_EXIT_METHOD_DECISION_V1_R1"
 
 # PRDV4 §1.9 doctrine values: published, never governed parameters.
 MAX_HOLD_NS = 24 * _HOUR_NS
@@ -206,8 +223,104 @@ POSITION_MANAGEMENT_V2_RULE_SET_DIGEST = edge_sha256_text(edge_canonical_json(PO
 POSITION_MANAGEMENT_V2_RULE_SET_ID = str(POSITION_MANAGEMENT_V2_RULE_SET["rule_set_id"])
 
 
+class HistoricalProtectiveObligationKind(str, Enum):
+    """The six v2 obligation kinds, in the order one protective transition processes their triggers (CO-4)."""
+
+    KS4_FLATTEN = "KS4_FLATTEN"
+    SS4_FLATTEN = "SS4_FLATTEN"
+    KS3_CLOSE = "KS3_CLOSE"
+    SS3_CLOSE = "SS3_CLOSE"
+    KS2_REDUCE = "KS2_REDUCE"
+    SS2_REDUCE = "SS2_REDUCE"
+
+
+class HistoricalProtectiveMissReason(str, Enum):
+    """Why a deadline was missed, in the order the record names one of several true causes (EX-10).
+
+    ``CAP_UNPROVEN`` has two places: the first one for a nonurgent obligation, the second one (directly before
+    ``ENGINE_UNREPRESENTABLE``) for the integrity class. ``HISTORICAL_PROTECTIVE_MISS_REASON_ORDER`` states both.
+    """
+
+    POSITION_UNPROVEN = "POSITION_UNPROVEN"
+    V1_PRECEDENCE = "V1_PRECEDENCE"
+    CAP_UNPROVEN = "CAP_UNPROVEN"
+    INTEGRITY_UNPROVEN = "INTEGRITY_UNPROVEN"
+    AUTHORITY_UNPROVEN = "AUTHORITY_UNPROVEN"
+    BOOK_UNAVAILABLE = "BOOK_UNAVAILABLE"
+    CAP_BINDING = "CAP_BINDING"
+    IMPACT_PAUSE = "IMPACT_PAUSE"
+    ENGINE_UNREPRESENTABLE = "ENGINE_UNREPRESENTABLE"
+
+
+HISTORICAL_PROTECTIVE_INTEGRITY_KINDS = (
+    HistoricalProtectiveObligationKind.KS4_FLATTEN,
+    HistoricalProtectiveObligationKind.SS4_FLATTEN,
+)
+HISTORICAL_PROTECTIVE_CLOSURE_KINDS = (
+    HistoricalProtectiveObligationKind.KS3_CLOSE,
+    HistoricalProtectiveObligationKind.SS3_CLOSE,
+)
+HISTORICAL_PROTECTIVE_REDUCTION_KINDS = (
+    HistoricalProtectiveObligationKind.KS2_REDUCE,
+    HistoricalProtectiveObligationKind.SS2_REDUCE,
+)
+HISTORICAL_PROTECTIVE_NONURGENT_KINDS = (*HISTORICAL_PROTECTIVE_CLOSURE_KINDS, *HISTORICAL_PROTECTIVE_REDUCTION_KINDS)
+# The seven accepted reasons keep their relative order (governed_paper_protective_ledger rule v2). The construction places
+# the two that the accepted build never records after a missing book and before the reason that is left when nothing else is
+# proven, so a cap that binds is named before it whether or not a gate also supplies it.
+HISTORICAL_PROTECTIVE_MISS_REASON_ORDER = (
+    "POSITION_UNPROVEN",
+    "V1_PRECEDENCE",
+    "CAP_UNPROVEN_nonurgent",
+    "INTEGRITY_UNPROVEN",
+    "AUTHORITY_UNPROVEN",
+    "BOOK_UNAVAILABLE",
+    "CAP_BINDING_nonurgent",
+    "IMPACT_PAUSE_nonurgent",
+    "CAP_UNPROVEN_integrity",
+    "ENGINE_UNREPRESENTABLE",
+)
+
+
 class HistoricalPositionManagementPolicyError(EdgeArtifactError):
     """Malformed input or a value outside the code-defined rule set: a policy is never represented over it."""
+
+
+@dataclass(frozen=True)
+class HistoricalProtectiveMethod:
+    """Every number of the adopted unified protective doctrine (policy v3 only), code-defined and digest-bound.
+
+    Ratios are exact decimals and instants integer nanoseconds. Every comparison with ``splitting_parent_ratio``,
+    ``market_volume_parent_ratio``, ``request_depth_fraction`` and ``impact_pause_ratio`` is strict.
+    """
+
+    trailing_method_id: str
+    reduction_method_id: str
+    exit_method_id: str
+    # record T: the milestones of the ATR distance and the risk-state factors on the normal trailing width
+    tightening_milestones: int
+    kill_switch_width_level: int
+    kill_switch_width_factor: str
+    system_state_1_width_factor: str
+    system_state_2_width_factor: str
+    # record R: the reduction targets and the INTRADAY full-closure deadlines
+    reduction_fraction: str
+    system_state_2_reduction_period_ns: int
+    kill_switch_3_deadline_ns: int
+    system_state_3_deadline_ns: int
+    # HD-04, HC-11f and PE-1 as record R extends them: participation and impact
+    adv_day_count: int
+    participation_rate: str
+    participation_rate_crisis_or_unknown: str
+    market_volume_parent_ratio: str
+    impact_pause_ratio: str
+    impact_pause_ns: int
+    # record E: the strict request bound, the retry after an unusable book, and the splitting gate
+    request_depth_fraction: str
+    request_depth_band_ratio: str
+    unusable_book_retry_ns: int
+    splitting_parent_ratio: str
+    compliant_splitting_construction: str  # "" while none is proven (OD-5)
 
 
 @dataclass(frozen=True)
@@ -242,9 +355,13 @@ class HistoricalPositionManagementPolicy:
     initial_stop_horizon: str = ""
     initial_stop_fraction: str = ""
     stop_binding_rule_id: str = ""
+    # Policy v3 only (records T, R and E): None on v1 and v2, whose payloads never carry it.
+    protective_method: HistoricalProtectiveMethod | None = None
 
 
 _V2_FIELDS = ("initial_stop_rule_id", "initial_stop_horizon", "initial_stop_fraction", "stop_binding_rule_id")
+_V3_FIELDS = ("protective_method",)
+_INITIAL_STOP_SCHEMAS = (_SCHEMA_VERSION_V2, _SCHEMA_VERSION_V3)
 
 
 @dataclass(frozen=True)
@@ -316,19 +433,199 @@ def _to_payload(artifact: object) -> dict[str, object]:
 
 
 def _policy_payload(policy: object) -> dict[str, object]:
-    """The wire payload of one policy: a v1 policy carries exactly its accepted v1 fields.
+    """The wire payload of one policy: a v1 policy carries exactly its accepted v1 fields, a v2 policy its v2 fields.
 
-    A v1 policy that holds a non-empty v2 field is never serialized (``ValueError``): a v2 rule never hides behind a v1
-    payload.
+    A policy that holds a non-empty field of a later schema is never serialized (``ValueError``): a later rule never hides
+    behind an earlier payload.
     """
 
     payload = _to_payload(policy)
-    if getattr(policy, "schema_version", None) != _SCHEMA_VERSION_V2:
-        for name in _V2_FIELDS:
-            if payload[name] != "":
-                raise ValueError(_reason(f"legacy_schema_carries_an_extension_field:{name}"))
-            del payload[name]
+    schema = getattr(policy, "schema_version", None)
+    absent = () if schema in _INITIAL_STOP_SCHEMAS else tuple((name, "") for name in _V2_FIELDS)
+    if schema != _SCHEMA_VERSION_V3:
+        absent = (*absent, *((name, None) for name in _V3_FIELDS))
+    for name, empty in absent:
+        if payload[name] != empty:
+            raise ValueError(_reason(f"legacy_schema_carries_an_extension_field:{name}"))
+        del payload[name]
     return payload
+
+
+# --- policy v3: the unified protective method (records T, R and E) -----------------------------------------------------
+
+_MINUTE_NS = 60_000_000_000
+
+HISTORICAL_PROTECTIVE_METHOD = HistoricalProtectiveMethod(
+    trailing_method_id=TRAILING_STOP_METHOD_V1,
+    reduction_method_id=PROTECTIVE_REDUCTION_METHOD_V1,
+    exit_method_id=PROTECTIVE_EXIT_METHOD_V1,
+    tightening_milestones=2,
+    kill_switch_width_level=1,
+    kill_switch_width_factor=_render(Fraction(3, 4)),
+    system_state_1_width_factor=_render(Fraction(17, 20)),
+    system_state_2_width_factor=_render(Fraction(1, 2)),
+    reduction_fraction=_render(Fraction(1, 2)),
+    system_state_2_reduction_period_ns=30 * _MINUTE_NS,
+    kill_switch_3_deadline_ns=30 * _MINUTE_NS,
+    system_state_3_deadline_ns=15 * _MINUTE_NS,
+    adv_day_count=30,
+    participation_rate=_render(Fraction(1, 50)),
+    participation_rate_crisis_or_unknown=_render(Fraction(1, 100)),
+    market_volume_parent_ratio=_render(Fraction(1, 20)),
+    impact_pause_ratio=_render(Fraction(1, 100)),
+    impact_pause_ns=5 * _MINUTE_NS,
+    request_depth_fraction=_render(Fraction(1, 50)),
+    request_depth_band_ratio=_render(Fraction(1, 2000)),
+    unusable_book_retry_ns=_MINUTE_NS // 2,
+    splitting_parent_ratio=_render(Fraction(1, 100)),
+    compliant_splitting_construction="",
+)
+_NONURGENT = [kind.value for kind in HISTORICAL_PROTECTIVE_NONURGENT_KINDS]
+_INTEGRITY = [kind.value for kind in HISTORICAL_PROTECTIVE_INTEGRITY_KINDS]
+_V1_CLASSES = ["STOP", "MAX_HOLD"]
+
+# The human decided the three methods, not this artifact: production use of a policy v3 needs its own approval (OD-11).
+POSITION_MANAGEMENT_V3_METHOD_AUTHORITY: dict[str, PositionManagementMethodAuthority] = {
+    **POSITION_MANAGEMENT_V2_METHOD_AUTHORITY,
+    TRAILING_STOP_METHOD_V1: PositionManagementMethodAuthority.HUMAN_APPROVAL_REQUIRED,
+    PROTECTIVE_REDUCTION_METHOD_V1: PositionManagementMethodAuthority.HUMAN_APPROVAL_REQUIRED,
+    PROTECTIVE_EXIT_METHOD_V1: PositionManagementMethodAuthority.HUMAN_APPROVAL_REQUIRED,
+}
+POSITION_MANAGEMENT_V3_RULE_SET: dict[str, object] = {
+    **POSITION_MANAGEMENT_V2_RULE_SET,
+    "rule_set_id": "historical-position-management.v3",
+    "contract_id": "S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1",
+    "authorities": [
+        *POSITION_MANAGEMENT_V2_RULE_SET["authorities"],  # type: ignore[misc]
+        "s1_unified_protective_doctrine_adoption_v2: records T, R and E with the amendments A1 and A2",
+        "s1_hd04_pe1_method_doctrine_adoption_v1: HD-04 and PE-1",
+        "PRDV4 §1.12 Mechanism 2 with its scoped STOP and MAX_HOLD exception, §1.19, §1.25, §1.27, §1.29, §7.2",
+    ],
+    "tightening_methods": [TIGHTENING_DEC9_READING_V1],
+    "protective_method": _to_payload(HISTORICAL_PROTECTIVE_METHOD),
+    "stop": {
+        "opening_inputs": "opening_fill_price_opening_instant_and_atr_reading_fixed_for_the_excursion",
+        "normal_width": "lesser_of_the_atr_distance_and_the_initial_distance_at_the_opening",
+        "favourable_reference": "opening_price_then_the_best_eligible_mark_of_the_excursion_for_the_direction_held",
+        "eligible_mark": "authenticated_positive_of_the_instrument_visible_and_fresh_at_the_evaluation_and_observed_"
+        "strictly_after_the_opening",
+        "marks_of_one_event_time": "ordered_by_their_native_sequence_two_contents_of_one_sequence_refuse_the_dataset",
+        "width_in_force": "least_of_initial_distance_decayed_atr_distance_and_each_state_factor_times_the_normal_width",
+        "state_factors": "each_applies_to_the_normal_width_alone_never_to_another_factor",
+        "state_in_force": "the_highest_lower_bound_proven_in_a_phase_the_transition_covers_then_what_is_still_proven",
+        "unproven_state": "contributes_no_factor_removes_no_tightening_and_proves_no_health",
+        "effective_stop": "nearest_of_previous_stop_initial_stop_atr_stop_and_trailing_stop_never_loosened",
+        "evaluation_order": ["visible_facts", "favourable_reference_and_components", "effective_stop", "trigger_test"],
+        "trigger": "current_mark_at_or_beyond_the_effective_stop_raises_the_accepted_stop_obligation",
+        "end": "verified_zero_position_only",
+    },
+    "coordinates": {
+        "transitions_of_one_nanosecond": ["protective_phase", "after_the_fills"],
+        "proof_acts_in": "the_first_transition_after_the_phase_that_made_it_available",
+        "timestamp_only_proof": {
+            "acts": "after_the_fills_of_its_nanosecond",
+            "nonurgent_child": "none_is_derived_there_before_it_acts_and_none_executes_there_if_it_starts_a_reference",
+            "parent_quantity": "unproven_where_a_fill_shares_that_nanosecond",
+            "closed_quantity": "where_it_opens_the_schedule_only_the_fills_proven_to_follow_it",
+        },
+        "transition_order": [
+            "preceding_fill_outcomes",
+            "stop_and_max_hold",
+            *[kind.value for kind in HistoricalProtectiveObligationKind],
+            "at_most_one_attempt",
+            "deadlines",
+            "exposure_increases_refused",
+        ],
+        "within_a_kind": "ascending_trigger_proof_digest",
+    },
+    "reduction": {
+        "KS2_REDUCE": "half_of_the_anchor_quantity_at_once_without_a_deadline",
+        "SS2_REDUCE": "straight_line_to_half_of_the_anchor_quantity_over_the_reduction_period_which_ends_at_its_deadline",
+        "combination": "larger_target_never_the_sum",
+        "opens_only_when": "no_v1_obligation_is_outstanding_and_no_full_closure_obligation_is_open",
+        "covered_trigger": "recorded_with_its_proof_and_the_covering_obligations_opens_nothing_then_or_later",
+        "anchor": "position_after_every_fill_that_precedes_the_opening_never_moved",
+    },
+    "full_closure": {
+        "deadlines": "each_from_its_own_opening_the_earliest_open_one_paces_the_target",
+        "opened_by_a_reduction": "binds_instant_closed_quantity_and_remaining_quantity_once_at_the_first_full_closure",
+        "target": "straight_line_over_the_remaining_quantity_to_the_earliest_deadline_all_of_it_from_then_on",
+        "demand": "larger_of_both_targets_less_the_verified_closed_quantity",
+        "integrity_class": "whole_remaining_position",
+        "v1_obligations": "stay_off_the_schedule_and_block_every_other_attempt_while_outstanding",
+    },
+    "participation": {
+        "references": "the_anchor_and_when_a_reduction_opened_the_schedule_the_first_full_closure",
+        "reference_adv": "mean_of_the_completed_utc_days_before_the_reference_frozen_there_and_strictly_positive",
+        "time_cap": "rate_times_adv_times_elapsed_share_of_a_day_only_while_ks3_close_is_open",
+        "volume_cap": "rate_times_complete_market_volume_since_the_reference_only_if_parent_gt_ratio_times_adv",
+        "consumption": "every_v2_child_fill_since_the_anchor_once_shared_by_both_references",
+        "rate": "full_only_while_a_liquidity_state_other_than_crisis_is_proven",
+        "unproven": "an_unproven_applicable_cap_or_applicability_refuses_the_nonurgent_child",
+        "impact": "fill_vwap_against_the_mid_of_the_decision_book_strictly_above_the_ratio_pauses_missing_evidence_blocks",
+    },
+    "request": {
+        "whole_remaining_position": [*_V1_CLASSES, *_INTEGRITY],
+        "least_of_demand_remainder_and_caps": _NONURGENT,
+        "grid": "truncated_toward_zero_a_strict_bound_stays_strict",
+        "strict_bound": "requested_quantity_lt_fraction_times_alpha_ctr_times_depth_within_the_band_of_mid",
+        "strict_bound_gates": _NONURGENT,
+        "strict_bound_instants": ["decision", "execution"],
+        "strict_bound_never_gates": [*_V1_CLASSES, *_INTEGRITY],
+        "strict_bound_answers": {
+            "PASS": "strictly_below_a_proven_bound",
+            "FAIL": "at_or_above_the_bound_of_a_complete_depth_while_the_ctr_is_unknown_at_or_above_the_fraction_alone",
+            "BLOCKED": "neither_is_proven",
+        },
+        "execution_admission": {
+            "before_the_fill_model": ["protective_authority", "flatten_authority", "splitting_gate", "reference_order"],
+            "after_the_book_tests_of_the_model": ["strict_bound"],
+            "refused_or_pending": "never_judged_by_the_model_so_nothing_is_filled_charged_or_cancelled",
+            "cancelled": "what_the_model_left_of_a_request_it_judged_a_rejected_book_leaves_all_of_it",
+        },
+        "execution_refusal": "typed_refusal_the_request_is_never_resized_the_next_child_only_from_a_strictly_later_coordinate",
+        "class_of_an_attempt": "the_obligation_it_serves_until_its_outcome",
+    },
+    "splitting_gate": {
+        "test": "parent_quantity_gt_ratio_times_frozen_adv_once_per_reference",
+        "parents": ["anchor_quantity", "quantity_left_at_the_first_full_closure"],
+        "binds": {
+            "nonurgent_child_derivation": _NONURGENT,
+            "nonurgent_child_execution_admission": _NONURGENT,
+            "integrity_attempt_execution_admission": _INTEGRITY,
+        },
+        "undecided_for": _V1_CLASSES,
+        "answered_by": "no_compliant_splitting_construction_is_proven",
+        "unproven_operand": "blocks_like_a_gate_that_applies",
+        "two_possible_parents": "are_an_unproven_operand_of_both_tests_whatever_each_of_them_would_answer",
+    },
+    "missed_deadline": {
+        "half_target": "judged_by_the_fills_at_or_before_the_deadline_against_half_of_the_anchor_quantity",
+        "full_closure": "judged_by_the_remaining_exposure",
+        "tested": "at_the_first_injected_instant_at_or_after_the_deadline_after_that_instants_fills_and_triggers",
+        "causes_asked": "as_of_the_deadline",
+        "permanent": "no_later_fill_trigger_or_discharge_changes_the_record",
+        "caps_asked_by": "the_class_of_the_obligation_that_owns_the_deadline_never_another_open_obligation",
+        "cap_binds_when": "proven_to_apply_every_operand_proven_and_its_most_is_less_than_what_was_still_owed",
+        "reason_order": list(HISTORICAL_PROTECTIVE_MISS_REASON_ORDER),
+        "every_true_cause": "recorded_with_its_evidence_beside_the_one_named",
+        "reasons": {
+            "POSITION_UNPROVEN": "the_fills_and_the_verified_position_disagree",
+            "V1_PRECEDENCE": "a_stop_or_max_hold_obligation_is_outstanding",
+            "CAP_UNPROVEN": "nonurgent_an_applicable_cap_or_gate_is_unproven_integrity_a_gate_is_unproven",
+            "INTEGRITY_UNPROVEN": "no_book_independent_of_the_proven_threat",
+            "AUTHORITY_UNPROVEN": "no_dec1_window_covers_the_deadline",
+            "BOOK_UNAVAILABLE": "the_latest_resolved_attempt_found_no_usable_book_and_none_is_in_flight",
+            "CAP_BINDING": "a_proven_cap_on_a_nonurgent_child_allows_less_than_what_was_owed",
+            "IMPACT_PAUSE": "a_proven_impact_pause_covers_the_deadline",
+            "ENGINE_UNREPRESENTABLE": "a_gate_is_proven_to_apply_and_no_compliant_construction_exists_or_nothing_else_is_"
+            "proven_and_no_fill_at_the_deadline_instant_is_representable",
+        },
+    },
+    "method_authority": {key: value.value for key, value in sorted(POSITION_MANAGEMENT_V3_METHOD_AUTHORITY.items())},
+}
+POSITION_MANAGEMENT_V3_RULE_SET_DIGEST = edge_sha256_text(edge_canonical_json(POSITION_MANAGEMENT_V3_RULE_SET))
+POSITION_MANAGEMENT_V3_RULE_SET_ID = str(POSITION_MANAGEMENT_V3_RULE_SET["rule_set_id"])
 
 
 _CODE_DEFINED: dict[str, object] = {
@@ -360,6 +657,18 @@ _CODE_DEFINED_V2: dict[str, object] = {
     "initial_stop_fraction": _render(INITIAL_STOP_FRACTION),
     "stop_binding_rule_id": STOP_BINDING_RULE_V1,
 }
+_CODE_DEFINED_V3: dict[str, object] = {
+    **_CODE_DEFINED_V2,
+    "schema_version": _SCHEMA_VERSION_V3,
+    "rule_set_id": POSITION_MANAGEMENT_V3_RULE_SET_ID,
+    "rule_set_digest": POSITION_MANAGEMENT_V3_RULE_SET_DIGEST,
+    "protective_method": HISTORICAL_PROTECTIVE_METHOD,
+}
+_CODE_DEFINED_BY_SCHEMA = {
+    _SCHEMA_VERSION: _CODE_DEFINED,
+    _SCHEMA_VERSION_V2: _CODE_DEFINED_V2,
+    _SCHEMA_VERSION_V3: _CODE_DEFINED_V3,
+}
 
 
 def _assemble_policy(
@@ -370,9 +679,15 @@ def _assemble_policy(
     atr_bar_price_semantics: object,
     atr_max_bar_age_ns: object,
     stop_tightening_method_id: object,
-    initial_stop: bool = False,
+    schema_version: object = _SCHEMA_VERSION,
 ) -> HistoricalPositionManagementPolicy:
-    """The one policy assembly path, shared by the builders and the verifier (``initial_stop`` selects policy v2)."""
+    """The one policy assembly path, shared by the builders and the verifier (``schema_version`` selects the policy)."""
+
+    defined = _CODE_DEFINED_BY_SCHEMA.get(schema_version) if type(schema_version) is str else None
+    if defined is None:
+        defined = _CODE_DEFINED  # an unknown schema never reproduces its own digest
+    if defined is _CODE_DEFINED_V3 and stop_tightening_method_id != TIGHTENING_DEC9_READING_V1:
+        raise _fail("stop_tightening_method_unsupported")
 
     if type(atr_bar_price_semantics) is not HistoricalOhlcPriceSemantics:
         raise _fail("atr_bar_price_semantics_invalid")
@@ -388,7 +703,7 @@ def _assemble_policy(
         atr_max_bar_age_ns=atr_max_bar_age_ns,  # type: ignore[arg-type]
         stop_tightening_method_id=stop_tightening_method_id,
         policy_digest="",
-        **(_CODE_DEFINED_V2 if initial_stop else _CODE_DEFINED),  # type: ignore[arg-type]
+        **defined,  # type: ignore[arg-type]
     )
     return replace(seed, policy_digest=edge_payload_digest(_policy_payload(seed), _DIGEST_FIELD))
 
@@ -439,12 +754,37 @@ def build_historical_position_management_policy_v2(
         atr_bar_price_semantics=atr_bar_price_semantics,
         atr_max_bar_age_ns=atr_max_bar_age_ns,
         stop_tightening_method_id=stop_tightening_method_id,
-        initial_stop=True,
+        schema_version=_SCHEMA_VERSION_V2,
+    )
+
+
+def build_historical_position_management_policy_v3(
+    *,
+    policy_id: str,
+    policy_version: str,
+    instrument: str,
+    atr_bar_price_semantics: HistoricalOhlcPriceSemantics,
+    atr_max_bar_age_ns: int,
+) -> HistoricalPositionManagementPolicy:
+    """Build one policy v3: policy v2 with the DEC-9 milestones and the adopted unified protective method.
+
+    The governed inputs are the v2 builder's without a tightening choice: record T always applies the DEC-9 reading. Every
+    method value is code-defined. A malformed governed input raises ``HistoricalPositionManagementPolicyError``.
+    """
+
+    return _assemble_policy(
+        policy_id=policy_id,
+        policy_version=policy_version,
+        instrument=instrument,
+        atr_bar_price_semantics=atr_bar_price_semantics,
+        atr_max_bar_age_ns=atr_max_bar_age_ns,
+        stop_tightening_method_id=TIGHTENING_DEC9_READING_V1,
+        schema_version=_SCHEMA_VERSION_V3,
     )
 
 
 def historical_position_management_policy_to_dict(policy: HistoricalPositionManagementPolicy) -> dict[str, object]:
-    """Canonical JSON-ready mapping of a policy, including its self-digest (a v1 policy carries no v2 field)."""
+    """Canonical JSON-ready mapping of a policy, including its self-digest (an earlier policy carries no later field)."""
 
     return _policy_payload(policy)
 
@@ -484,6 +824,16 @@ def _parse_exact(cls: type, payload: object, converters: Mapping[str, Callable[[
     return cls(**{name: converters.get(name, _as_str)(payload[name]) for name in names})
 
 
+_METHOD_CONVERTERS: dict[str, Callable[[object], object]] = {
+    "tightening_milestones": _as_int,
+    "kill_switch_width_level": _as_int,
+    "system_state_2_reduction_period_ns": _as_int,
+    "kill_switch_3_deadline_ns": _as_int,
+    "system_state_3_deadline_ns": _as_int,
+    "adv_day_count": _as_int,
+    "impact_pause_ns": _as_int,
+    "unusable_book_retry_ns": _as_int,
+}
 _POLICY_CONVERTERS: dict[str, Callable[[object], object]] = {
     "max_hold_ns": _as_int,
     "atr_interval_ns": _as_int,
@@ -491,19 +841,22 @@ _POLICY_CONVERTERS: dict[str, Callable[[object], object]] = {
     "atr_bar_price_semantics": _as_enum(HistoricalOhlcPriceSemantics),
     "atr_max_bar_age_ns": _as_int,
     "stop_tightening_period_ns": _as_int,
+    "protective_method": lambda value: _parse_exact(HistoricalProtectiveMethod, value, _METHOD_CONVERTERS),
 }
 
 
 def historical_position_management_policy_from_payload(payload: object) -> HistoricalPositionManagementPolicy:
     """Strictly reconstruct a policy from its serialized payload (exact fields and types; no proof).
 
-    A payload of schema v2 carries exactly every field; any other carries exactly the v1 fields, and its v2 fields are
-    empty. Matching the schema to its rules is the verifier's reassembly.
+    A payload of schema v3 carries exactly every field, one of schema v2 every field but the v3 one, and any other exactly
+    the v1 fields; the fields it does not carry are empty. Matching the schema to its rules is the verifier's reassembly.
     """
 
-    if type(payload) is dict and payload.get("schema_version") == _SCHEMA_VERSION_V2:
+    schema = payload.get("schema_version") if type(payload) is dict else None
+    if schema == _SCHEMA_VERSION_V3:
         return _parse_exact(HistoricalPositionManagementPolicy, payload, _POLICY_CONVERTERS)  # type: ignore[return-value]
-    names = [item.name for item in fields(HistoricalPositionManagementPolicy) if item.name not in _V2_FIELDS]
+    absent = _V3_FIELDS if schema == _SCHEMA_VERSION_V2 else (*_V2_FIELDS, *_V3_FIELDS)
+    names = [item.name for item in fields(HistoricalPositionManagementPolicy) if item.name not in absent]
     if type(payload) is not dict or set(payload) != set(names):
         raise _fail("payload_fields_malformed")
     return HistoricalPositionManagementPolicy(
@@ -529,12 +882,12 @@ def _reassemble_policy(policy: object) -> HistoricalPositionManagementPolicy:
         atr_bar_price_semantics=policy.atr_bar_price_semantics,  # type: ignore[attr-defined]
         atr_max_bar_age_ns=policy.atr_max_bar_age_ns,  # type: ignore[attr-defined]
         stop_tightening_method_id=policy.stop_tightening_method_id,  # type: ignore[attr-defined]
-        initial_stop=policy.schema_version == _SCHEMA_VERSION_V2,  # type: ignore[attr-defined]
+        schema_version=policy.schema_version,  # type: ignore[attr-defined]
     )
 
 
 def verify_historical_position_management_policy(policy: object) -> EdgeEvidenceVerification:
-    """Re-prove a policy (v1 or v2): strict parse, digest recomputation and reassembly from its governed inputs. Total."""
+    """Re-prove a policy (v1 to v3): strict parse, digest recomputation and reassembly from its governed inputs. Total."""
 
     return verify_edge_artifact_total(
         policy,
@@ -554,9 +907,17 @@ def historical_position_management_tightening_applied(policy: HistoricalPosition
 
 
 def historical_position_management_initial_stop_fraction(policy: HistoricalPositionManagementPolicy) -> Fraction | None:
-    """The §1.27/§8.3 INTRADAY initial stop of a verified policy v2 (1.5% of the basis), or None for a v1 policy."""
+    """The §1.27/§8.3 INTRADAY initial stop of a verified policy v2 or v3 (1.5% of the basis), or None for a v1 policy."""
 
-    return INITIAL_STOP_FRACTION if policy.schema_version == _SCHEMA_VERSION_V2 else None
+    return INITIAL_STOP_FRACTION if policy.schema_version in _INITIAL_STOP_SCHEMAS else None
+
+
+def historical_position_management_protective_method(
+    policy: HistoricalPositionManagementPolicy,
+) -> HistoricalProtectiveMethod | None:
+    """The unified protective method a verified policy v3 carries, or None for a v1 or v2 policy."""
+
+    return policy.protective_method if policy.schema_version == _SCHEMA_VERSION_V3 else None
 
 
 def historical_position_management_methods_requiring_human_approval(
@@ -573,15 +934,24 @@ def historical_position_management_methods_requiring_human_approval(
         policy.protective_execution_rule_id,
         *(
             (policy.initial_stop_rule_id, policy.stop_binding_rule_id)
-            if policy.schema_version == _SCHEMA_VERSION_V2
+            if policy.schema_version in _INITIAL_STOP_SCHEMAS
             else ()
+        ),
+        *(
+            ()
+            if policy.protective_method is None
+            else (
+                policy.protective_method.trailing_method_id,
+                policy.protective_method.reduction_method_id,
+                policy.protective_method.exit_method_id,
+            )
         ),
     )
     return tuple(
         sorted(
             method
             for method in applied
-            if POSITION_MANAGEMENT_V2_METHOD_AUTHORITY.get(method)
+            if POSITION_MANAGEMENT_V3_METHOD_AUTHORITY.get(method)
             is PositionManagementMethodAuthority.HUMAN_APPROVAL_REQUIRED
         )
     )
@@ -650,6 +1020,12 @@ __all__ = [
     "ATR_INTERVAL_NS",
     "ATR_PERIOD",
     "EVENT_PRIORITY_RULE_V1",
+    "HISTORICAL_PROTECTIVE_CLOSURE_KINDS",
+    "HISTORICAL_PROTECTIVE_INTEGRITY_KINDS",
+    "HISTORICAL_PROTECTIVE_METHOD",
+    "HISTORICAL_PROTECTIVE_MISS_REASON_ORDER",
+    "HISTORICAL_PROTECTIVE_NONURGENT_KINDS",
+    "HISTORICAL_PROTECTIVE_REDUCTION_KINDS",
     "INITIAL_STOP_FRACTION",
     "INITIAL_STOP_HORIZON",
     "INITIAL_STOP_RULE_V1",
@@ -663,7 +1039,13 @@ __all__ = [
     "POSITION_MANAGEMENT_V2_RULE_SET",
     "POSITION_MANAGEMENT_V2_RULE_SET_DIGEST",
     "POSITION_MANAGEMENT_V2_RULE_SET_ID",
+    "POSITION_MANAGEMENT_V3_METHOD_AUTHORITY",
+    "POSITION_MANAGEMENT_V3_RULE_SET",
+    "POSITION_MANAGEMENT_V3_RULE_SET_DIGEST",
+    "POSITION_MANAGEMENT_V3_RULE_SET_ID",
     "PROTECTIVE_EXECUTION_RULE_V1",
+    "PROTECTIVE_EXIT_METHOD_V1",
+    "PROTECTIVE_REDUCTION_METHOD_V1",
     "RE_ENTRY_RULE_V1",
     "STOP_ATR_MULTIPLE",
     "STOP_BINDING_RULE_V1",
@@ -673,12 +1055,17 @@ __all__ = [
     "TIGHTENING_FACTOR",
     "TIGHTENING_NOT_APPLIED_PENDING_DEC9",
     "TIGHTENING_PERIOD_NS",
+    "TRAILING_STOP_METHOD_V1",
     "HistoricalPositionManagementApproval",
     "HistoricalPositionManagementPolicy",
     "HistoricalPositionManagementPolicyError",
+    "HistoricalProtectiveMethod",
+    "HistoricalProtectiveMissReason",
+    "HistoricalProtectiveObligationKind",
     "PositionManagementMethodAuthority",
     "build_historical_position_management_policy",
     "build_historical_position_management_policy_v2",
+    "build_historical_position_management_policy_v3",
     "canonical_historical_position_management_approval",
     "historical_position_management_approval_from_payload",
     "historical_position_management_approval_mismatches",
@@ -688,6 +1075,7 @@ __all__ = [
     "historical_position_management_policy_from_payload",
     "historical_position_management_policy_payload_is_well_formed",
     "historical_position_management_policy_to_dict",
+    "historical_position_management_protective_method",
     "historical_position_management_tightening_applied",
     "verify_historical_position_management_policy",
 ]

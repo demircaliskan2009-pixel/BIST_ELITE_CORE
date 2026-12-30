@@ -273,6 +273,51 @@ such an intent when U5 is covered, the fill lies in a fill window and no closed 
 decision instant. Every other fill, and every v2-v8 schedule, is unchanged; a refusal is whole and never reaches a
 reduction, a close or a protective close-only fill.
 
+Unified protective lifecycle (``S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1``: policy v3, result v3, schedule v11, outcome v6).
+The policy v3 carries every number of the unified protective doctrine, and ``historical_protective_lifecycle`` its pure
+arithmetic. A result built under it is schema v3. A governed re-run of it needs a schedule v11 and no other result admits
+one, so every v1 and v2 result and every v2-v9 schedule is exactly the accepted one.
+
+* Stop. The basis, the opening instant and the ATR reading of the opening fill stay fixed for the excursion. The favourable
+  reference starts at the basis and follows every visible, fresh and positive mark observed after the opening. The width is
+  the least of the initial limit (1.5% of the basis), the ATR distance after its milestones, and the opening width times the
+  factor of each risk state proven at that coordinate; the stop in force only ever moves in the position's favour. Reaching
+  it opens the accepted STOP obligation. A historical run proves no risk state, so none narrows its stop.
+* Transitions. A nanosecond has at most two: one in the PROTECTIVE phase, before its decisions and fills, and one after the
+  last of its fills. A declared fact acts only in the transition its order names, so a reading of the DECISION phase never
+  reaches the PROTECTIVE phase of its nanosecond. A proof whose order against the fills of its nanosecond is unproven acts
+  after them, and no nonurgent child is derived in the transition before it. Where a fill shares that nanosecond the parent
+  quantity of a reference it starts is unproven too, whatever both possible quantities would answer. In one transition the
+  v1 triggers and their attempt come first, then the declared triggers in the policy's order, then at most one child.
+* Schedule. A reduction trigger (KS-2, SS-2) opens the position's schedule or adds its target to it, a closure (KS-3,
+  SS-3) and a proven integrity trigger (KS-4, SS-4) ask for everything, and a repeat of an open kind adds nothing. The
+  first of them fixes the anchor quantity and instant, the first full closure fixes a second reference, and neither ever
+  moves. A reduction under an outstanding v1 obligation or an open closure is recorded as covered. Every close-only fill
+  since the anchor counts once against the targets, a child's also against the participation budget. Only a zero position
+  discharges the schedule. While it is open no fill increases the position: a decision may only exit.
+* Children. One order is in flight at a time, and a v1 obligation keeps that place until the position is zero. An integrity
+  child asks for the whole remainder inside a flatten window. A nonurgent child is the least of the demand, the remainder,
+  every participation allowance and the declared strict request bound of its decision book, cut to the quantity grid. It is
+  derived only where a book becomes visible, where a trigger acts, or where a refused or book-rejected child may recur.
+  Without a declared bound, reference ADV or book none is derived. Without a declared liquidity window the lower
+  participation rate applies.
+* Splitting gate. A reference whose quantity exceeds a hundredth of its frozen ADV needs a construction nobody approved, so
+  no nonurgent child is derived and no child, an integrity one included, is admitted at execution. An unproven ADV or parent
+  quantity refuses the same. The refusal of an integrity child is recorded once per remainder.
+* Execution. A child waits for its first eligible book, then needs a protective window (an integrity child a flatten window
+  as well), an open gate, and, when nonurgent, its request, as it was sent, strictly below the bound of THAT book at THAT
+  instant. A refusal is whole (``governed_paper_protective_refused:<reason>``): no fee, no transition, no resize. After an
+  unusable book the next attempt waits 30 s, after a missing authority it waits for the next window, and after any other
+  refusal it needs a later coordinate. A nonurgent fill beyond 1% of its decision mid pauses further ones for 300 s.
+* Cancelled quantity. Everything but the strict bound is asked of a protective order before the fill model reads the book, a
+  v1 attempt's window included. An order that is refused, or still pending at the end, was never judged by the model, so its
+  record states nothing as cancelled. Only what the model leaves of an order it did judge is cancelled: the rest of a
+  partial fill, or the whole request where it rejects the book.
+
+The engine executes under what the schedule declares, its DEC-1 windows and its plan included, and proves none of it.
+``governed_paper_protective_plan`` proves those facts, and ``governed_paper_protective_lifecycle_ledger`` rebuilds this whole
+path independently on them, missed deadlines included, which this engine does not record.
+
 Governed decision portfolio. ``simulate_historical_execution_governed_paper_decision_portfolio`` (schedule v4 only) is the
 same governed re-run, which also records, at every decision of the frozen trace, the portfolio as known at that instant
 BEFORE the decision is admitted (after the funding settlements and protective rules of the same nanosecond, before its
@@ -378,6 +423,10 @@ from crypto_core.validation.historical_pit_dataset import (
     verify_historical_pit_dataset,
 )
 from crypto_core.validation.historical_position_management_policy import (
+    HISTORICAL_PROTECTIVE_CLOSURE_KINDS,
+    HISTORICAL_PROTECTIVE_INTEGRITY_KINDS,
+    HISTORICAL_PROTECTIVE_NONURGENT_KINDS,
+    HISTORICAL_PROTECTIVE_REDUCTION_KINDS,
     MAX_HOLD_NS,
     STOP_ATR_MULTIPLE,
     TIGHTENING_FACTOR,
@@ -385,6 +434,7 @@ from crypto_core.validation.historical_position_management_policy import (
     HistoricalPositionManagementApproval,
     HistoricalPositionManagementPolicy,
     HistoricalPositionManagementPolicyError,
+    HistoricalProtectiveObligationKind,
     canonical_historical_position_management_approval,
     historical_position_management_approval_from_payload,
     historical_position_management_approval_mismatches,
@@ -393,8 +443,18 @@ from crypto_core.validation.historical_position_management_policy import (
     historical_position_management_policy_from_payload,
     historical_position_management_policy_payload_is_well_formed,
     historical_position_management_policy_to_dict,
+    historical_position_management_protective_method,
     historical_position_management_tightening_applied,
     verify_historical_position_management_policy,
+)
+from crypto_core.validation.historical_protective_lifecycle import (
+    HistoricalProtectiveNumbers,
+    HistoricalProtectiveScheduleState,
+    historical_protective_impact,
+    historical_protective_numbers,
+    historical_protective_opening_stop,
+    historical_protective_request,
+    historical_protective_stop_levels,
 )
 from crypto_core.validation.strategy_executable_binding import (
     StrategyExecutableParameterApproval,
@@ -403,6 +463,7 @@ from crypto_core.validation.strategy_executable_binding import (
 
 _SCHEMA_VERSION = "historical-execution-economics.v1"
 _POSITION_MANAGED_SCHEMA_VERSION = "historical-execution-economics.v2"
+_STOP_PATH_SCHEMA_VERSION = "historical-execution-economics.v3"
 _STRESS_SCHEMA_VERSION = "historical-execution-stress-outcome.v1"
 _STRESS_METHOD_ID = "STRESS_PIT_TRANSFORM_V1"
 _REASON_PREFIX = "historical_execution_economics"
@@ -434,6 +495,12 @@ HISTORICAL_EXECUTION_EQUAL_INSTANT_PHASES: tuple[str, ...] = (
     "EVALUATION_END",
 )
 _CURRENT_PROTECTION = 0  # the owner of a wake event: whichever protection is open when it fires
+# Policy v3 has two protective transitions per nanosecond: the PROTECTIVE phase, and one after every fill of the nanosecond
+# (a FILL-phase event whose index follows every fill's). A record names the one it was made in.
+_AFTER_FILLS = 1 << 62
+_BEFORE_FILLS_TRANSITION = "BEFORE_FILLS"
+_AFTER_FILLS_TRANSITION = "AFTER_FILLS"
+_FILL_TRANSITION = "FILL"  # not a transition: the closing fill itself, which discharges a schedule
 
 HISTORICAL_EXECUTION_NON_CLAIM_FLAGS: tuple[tuple[str, bool], ...] = (
     *EDGE_STRUCTURAL_NON_CLAIM_FLAGS,
@@ -514,7 +581,11 @@ class HistoricalExecutionIntent:
 
 @dataclass(frozen=True)
 class HistoricalExecutionFill:
-    """Deterministic simulated fill outcome of one intent (filled, partial, rejected or unfilled)."""
+    """Deterministic simulated fill outcome of one intent (filled, partial, rejected or unfilled).
+
+    ``cancelled_quantity`` is what is left of the request. Under a policy v3 a protective order states only what the fill
+    model cancelled of it: zero where an admission refused the order or the evaluation ended before its book.
+    """
 
     fill_id: str
     intent_id: str
@@ -677,6 +748,32 @@ class HistoricalExecutionStopLevel:
 
 
 @dataclass(frozen=True)
+class HistoricalExecutionStopStep:
+    """One change of an excursion's stop under policy v3, from the evaluation that made it (its transition of ``time_ns``).
+
+    The fixed initial stop, the ATR stop and the trailing stop stand beside the one-way effective ``stop_price`` of ST-8.
+    ``favourable_mark_digest`` names the mark that set the favourable reference, None while it is the opening price. The
+    two state levels are the proven lower bounds acting at this evaluation; 0 proves nothing.
+    """
+
+    protection_id: str
+    step_sequence: int
+    time_ns: int
+    transition: str
+    milestone: int
+    kill_switch_level: int
+    system_state_level: int
+    favourable_price: str
+    favourable_mark_digest: str | None
+    stop_width: str
+    initial_stop_price: str
+    atr_stop_price: str
+    trailing_stop_price: str
+    stop_price: str
+    step_digest: str
+
+
+@dataclass(frozen=True)
 class HistoricalExecutionExcursionProtection:
     """The position-management protection one excursion's opening fill armed (PROTECTIVE_POSITION_LIFECYCLE_V1).
 
@@ -776,6 +873,82 @@ class HistoricalExecutionProtectiveChild:
     action: HistoricalExecutionIntentAction
     side: HistoricalExecutionSide
     earliest_execution_time_ns: int
+    child_digest: str
+
+
+class HistoricalExecutionSplittingGate(str, Enum):
+    """EX-10's answer for one reference, fixed at its start: parent quantity against 1% of the ADV frozen there."""
+
+    DOES_NOT_APPLY = "DOES_NOT_APPLY"
+    APPLIES = "APPLIES"
+    UNPROVEN = "UNPROVEN"
+
+
+class HistoricalExecutionScheduleEventKind(str, Enum):
+    OPENED = "OPENED"  # the first obligation of an excursion: its anchor and shared reference
+    JOINED = "JOINED"  # a further kind; the first full closure after a reduction starts the second reference
+    COVERED = "COVERED"  # a reduction trigger while a v1 obligation or full closure already requires everything
+    DISCHARGED = "DISCHARGED"  # the verified zero position
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionScheduleEvent:
+    """One event of one excursion's position schedule under schedule v11, in the order the engine applied it.
+
+    An event states the closed quantity ``C`` (every close-only fill proven to follow the anchor), its shared v2 consumption
+    ``F`` and the remainder right after it. Only an event that starts a reference carries one: the parent quantity (two where
+    the proof has no order against a fill of its own nanosecond: the position before and after that fill, neither of them
+    proven), the ADV frozen there (None: unproven) with the digest of its reading, and the splitting gate's answer.
+    """
+
+    protection_id: str
+    event_sequence: int
+    event_kind: HistoricalExecutionScheduleEventKind
+    schedule_id: str
+    time_ns: int
+    transition: str
+    obligation_kind: HistoricalProtectiveObligationKind | None
+    obligation_id: str
+    trigger_proof_digest: str
+    deadline_ns: int | None
+    covering_obligation_ids: tuple[str, ...]
+    reference_quantities: tuple[str, ...]
+    reference_adv: str | None
+    reference_adv_reading_digest: str
+    splitting_gate: HistoricalExecutionSplittingGate | None
+    closed_quantity: str
+    consumed_quantity: str
+    remaining_quantity: str
+    event_digest: str
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionScheduleChild:
+    """One close-only child of a position schedule (schedule v11). Never an order, never a fill by itself.
+
+    It names the one obligation it serves, whose class it keeps until its outcome; what the schedule demanded at its
+    instant, as an exact rational, beside the quantity it requests; the DEC-1 authority covering that instant ("" when none
+    does); and the book it was decided on with that book's mid (None where no usable book was visible, which only a child
+    of the integrity class can meet).
+    """
+
+    child_id: str
+    protection_id: str
+    schedule_id: str
+    obligation_id: str
+    obligation_kind: HistoricalProtectiveObligationKind
+    child_sequence: int
+    attempt_time_ns: int
+    transition: str
+    position_quantity: str
+    demanded_quantity: str
+    requested_quantity: str
+    action: HistoricalExecutionIntentAction
+    side: HistoricalExecutionSide
+    earliest_execution_time_ns: int
+    protective_authority_digest: str
+    decision_book_record_digest: str | None
+    decision_mid_price: str | None
     child_digest: str
 
 
@@ -886,8 +1059,12 @@ class HistoricalExecutionEconomicsResult:
     protection_ledger_digest: str = ""
     obligation_ledger_digest: str = ""
     attempt_ledger_digest: str = ""
+    # Schema v3 only (S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1, policy v3): an earlier payload carries neither field.
+    stop_steps: tuple[HistoricalExecutionStopStep, ...] = ()
+    stop_step_ledger_digest: str = ""
 
 
+_RESULT_V3_FIELDS = ("stop_steps", "stop_step_ledger_digest")
 _RESULT_V2_FIELDS = (
     "position_management_policy_binding",
     "position_management_approval",
@@ -1359,21 +1536,25 @@ class _Ledgers:
     obligations: list[HistoricalExecutionProtectiveObligation] = field(default_factory=list)
     attempts: list[HistoricalExecutionProtectiveAttempt] = field(default_factory=list)
     pending_attempt: HistoricalExecutionProtectiveAttempt | None = None
-    children: list[HistoricalExecutionProtectiveChild] = field(default_factory=list)
-    pending_child: HistoricalExecutionProtectiveChild | None = None
+    children: list[HistoricalExecutionProtectiveChild | HistoricalExecutionScheduleChild] = field(default_factory=list)
+    pending_child: HistoricalExecutionProtectiveChild | HistoricalExecutionScheduleChild | None = None
+    stop_steps: list[HistoricalExecutionStopStep] = field(default_factory=list)
+    schedule_events: list[HistoricalExecutionScheduleEvent] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
 class _PositionManagement:
     """The verified position-management authorities one simulation applies.
 
-    ``initial_stop`` is the §1.27/§8.3 INTRADAY initial stop fraction of a policy v2 (None for a v1 policy).
+    ``initial_stop`` is the §1.27/§8.3 INTRADAY initial stop fraction of a policy v2 or v3 (None for a v1 policy) and
+    ``numbers`` the unified protective method of a policy v3 (None for an earlier one).
     """
 
     policy: HistoricalPositionManagementPolicy
     archive: HistoricalOhlcBarArchive
     tightening: bool
     initial_stop: Fraction | None = None
+    numbers: HistoricalProtectiveNumbers | None = None
 
     def stop_distance(self, atr_distance: Fraction, basis: Fraction) -> Fraction:
         """The effective stop distance: the ATR distance (v1), or the lesser of it and the initial distance (v2)."""
@@ -1394,6 +1575,18 @@ class _Obligation:
 
 
 @dataclass
+class _StopPath:
+    """The stop state of one excursion under policy v3 (ST-4, ST-8), exact."""
+
+    favourable: Fraction
+    favourable_mark: str | None
+    effective: Fraction
+    next_mark: int  # the first mark, in visibility order, that no evaluation has read yet
+    steps: int = 0
+    recorded: tuple[tuple[int, Fraction, Fraction], Fraction] | None = None  # the last recorded step
+
+
+@dataclass
 class _Protection:
     sequence: int
     protection_id: str
@@ -1407,6 +1600,7 @@ class _Protection:
     levels: tuple[tuple[int, int, Fraction, Fraction], ...]  # (milestone, in force from, distance, stop price)
     deadline: int
     obligation: _Obligation | None = None
+    stop_path: _StopPath | None = None  # policy v3 only
 
 
 @dataclass(frozen=True)
@@ -1423,6 +1617,15 @@ class _Child:
 
     record: HistoricalExecutionProtectiveChild
     requested: Fraction
+
+
+@dataclass(frozen=True)
+class _ScheduleChild:
+    """A sealed schedule child (schedule v11) together with its EXACT request and the mid it was decided on."""
+
+    record: HistoricalExecutionScheduleChild
+    requested: Fraction
+    decision_mid: Fraction | None
 
 
 @dataclass
@@ -1498,14 +1701,22 @@ def _value(record: HistoricalPitRecord, name: str) -> Fraction:
     return Fraction(next(item.value for item in record.values if item.name == name))
 
 
-# Every order the one fill model executes: a decision intent, a v1 protective attempt or a schedule v6 flatten child.
-_Order = HistoricalExecutionIntent | HistoricalExecutionProtectiveAttempt | HistoricalExecutionProtectiveChild
+# Every order the one fill model executes: a decision intent, a v1 protective attempt, a schedule v6 flatten child or a
+# schedule v11 child.
+_Order = (
+    HistoricalExecutionIntent
+    | HistoricalExecutionProtectiveAttempt
+    | HistoricalExecutionProtectiveChild
+    | HistoricalExecutionScheduleChild
+)
 # A child the fill model rejects for one of these book reasons found no admissible book: the next child is derived at the
 # first admissible instant at least 30 seconds later (PRDV4 §1.19 Position Closure Protocol item 4).
 _FLATTEN_BOOK_REJECTIONS = frozenset(
     {"book_invalid", "book_crossed", "spread_exceeds_max", "insufficient_depth", "fill_price_non_positive"}
 )
 _FLATTEN_RETRY_NS = 30_000_000_000
+_FLATTEN_AUTHORITY_REFUSAL = "governed_paper_flatten_authority_missing_at_fill"
+_HIGHEST_RISK_STATE = 4  # KS-4 and SS-4
 
 
 class _Simulation:
@@ -1554,6 +1765,7 @@ class _Simulation:
         self.marks = self._transformed_marks(_MarkCursor(marks, policy.max_mark_staleness_ns))
         # The stop observations: the authenticated marks by visibility, each with the latest one visible with it (the
         # valuation rule). A position-managed result is never stressed, so these are never transformed.
+        self.stop_marks = marks
         self.mark_visibilities = [mark.visibility for mark in marks]
         self.mark_best: list[_Mark] = []
         for mark in marks:
@@ -1608,6 +1820,12 @@ class _Simulation:
         self.next_mark_check: tuple[int, int] | None = None
         self.protective_fills: dict[int, tuple[_Attempt, _Book]] = {}
         self.fill_index = len(run.decisions)  # protective fill events follow the decision indexes
+        # The unified protective method (policy v3): its numbers, the nanoseconds that owe a transition after their fills,
+        # and the nanosecond whose PROTECTIVE-phase transition has run. An earlier policy never reads them.
+        self.numbers = None if position_management is None else position_management.numbers
+        self.after_fills: set[int] = set()
+        self.before_fills_ns = -1
+        self.schedule_fills: dict[int, tuple[_ScheduleChild, _Book]] = {}  # schedule v11 only
         # Flatten children (S1_PROTECTIVE_OBLIGATION_LEDGER_V2_ENGINE_CONSTRUCTION_V1): a governed re-run under schedule
         # v6 only declares flatten windows; without them every method below that reads them is inert.
         self.flatten_windows: tuple[tuple[int, int, str], ...] = ()  # (start, end, declared authority digest)
@@ -1798,11 +2016,13 @@ class _Simulation:
         return None, "no_eligible_book_observation"
 
     def _fill_record(self, order: _Order, **values: object) -> HistoricalExecutionFill:
-        """One fill outcome of a decision intent, of a protective attempt (whose obligation id is its decision), or of a
-        flatten child (whose declared flatten authority is its decision)."""
+        """One fill outcome of a decision intent, of a protective attempt or a schedule child (whose obligation id is its
+        decision), or of a flatten child (whose declared flatten authority is its decision)."""
 
         if type(order) is HistoricalExecutionProtectiveAttempt:
             intent_id, intent_digest, decision_digest = order.attempt_id, order.attempt_digest, order.obligation_id
+        elif type(order) is HistoricalExecutionScheduleChild:
+            intent_id, intent_digest, decision_digest = order.child_id, order.child_digest, order.obligation_id
         elif type(order) is HistoricalExecutionProtectiveChild:
             intent_id, intent_digest, decision_digest = (
                 order.child_id,
@@ -1843,8 +2063,24 @@ class _Simulation:
         self.ledgers.fills.append(sealed)
         return sealed
 
+    def _unmodelled(self, order: _Order, outcome: HistoricalExecutionFillOutcome, reason: str) -> None:
+        """The record of an order the fill model never saw: refused at its own instant, or without a book to its end."""
+
+        self._fill_record(
+            order, outcome=outcome, reason=reason, cancelled_quantity=self._cancelled_without_the_model(order)
+        )
+
+    def _cancelled_without_the_model(self, order: _Order) -> str:
+        """What the record of such an order states as cancelled. The model cancelled nothing of it, and under a policy v3
+        the record of a protective order says so (EX-6, EX-14); every accepted contract states the whole request."""
+
+        protective = type(order) in (HistoricalExecutionProtectiveAttempt, HistoricalExecutionScheduleChild)
+        if self.numbers is not None and protective:
+            return _amount(Fraction(0), "cancelled_quantity")
+        return order.requested_quantity
+
     def _unfilled(self, order: _Order, reason: str) -> None:
-        self._fill_record(order, outcome=HistoricalExecutionFillOutcome.UNFILLED, reason=reason)
+        self._unmodelled(order, HistoricalExecutionFillOutcome.UNFILLED, reason)
 
     def _effective_slippage(self, effective: Fraction, book: _Book) -> Fraction:
         """The effective slippage of one fill; the historical model uses the governed value unchanged."""
@@ -1855,6 +2091,12 @@ class _Simulation:
         """The book observation one fill executes against; the historical model uses the authenticated record."""
 
         return book
+
+    def _admission_before_the_model(self, order: _Order, time_ns: int) -> str | None:
+        """Admission hook of an order at its execution, asked before the fill model reads the book: a refusal reason, or None
+        (only schedule v11 asks a protective order anything here)."""
+
+        return None
 
     def _intent_admission(self, intent: _Intent) -> str | None:
         """Admission hook at the decision instant: a refusal reason, or None (the historical model admits every one)."""
@@ -2143,6 +2385,13 @@ class _Simulation:
             levels=levels,
             deadline=_wire_int(time_ns + MAX_HOLD_NS, "max_hold_deadline_ns"),
         )
+        if self.numbers is not None:
+            opening = historical_protective_opening_stop(
+                self.numbers, sign=sign, basis=transition.price, atr=reading.value
+            )
+            # A mark observed at or before the opening never moves the reference; every later one is visible later too.
+            first = bisect.bisect_right(self.mark_visibilities, time_ns)
+            protection.stop_path = _StopPath(transition.price, None, opening, first)
         self.protection = protection
         self._push_protective(protection.deadline, protection.sequence)
         for _, effective, _, _ in levels[1:]:
@@ -2159,16 +2408,125 @@ class _Simulation:
         protection = self.protection
         if protection is None or owner not in (_CURRENT_PROTECTION, protection.sequence):
             return
-        self._protective_step(time_ns)
+        if self.numbers is None:
+            self._protective_step(time_ns)
+        elif self.before_fills_ns != time_ns:  # policy v3: one transition in the PROTECTIVE phase of a nanosecond
+            self.before_fills_ns = time_ns
+            self._protective_transition(time_ns, _BEFORE_FILLS_TRANSITION)
         if self.protection is protection and protection.obligation is None:
             self._push_next_mark_check(time_ns, protection)
 
     def _protective_step(self, time_ns: int) -> None:
-        """Every protective rule at one instant: the 24 h deadline, the stop in force, then at most one attempt."""
+        """Every protective rule at one instant: the 24 h deadline, the stop in force, then at most one attempt.
+
+        Under policy v3 the rules of an instant that follow one of its fills run once, after every fill of it.
+        """
+
+        if self.numbers is not None:
+            if time_ns < self.end_ns and time_ns not in self.after_fills:
+                self.after_fills.add(time_ns)
+                heapq.heappush(self.events, (time_ns, _PRIORITY_FILL, _AFTER_FILLS))
+            return
+        protection = self.protection
+        if protection is None:
+            return
+
+        def stop_in_force() -> tuple[int, Fraction]:
+            milestone, _, _, level = self._stop_level(protection, time_ns)
+            return milestone, level
+
+        self._v1_rules(protection, time_ns, stop_in_force)
+        if self.flatten_windows:  # schedule v6 only: a flatten child comes after every v1 rule of the instant
+            self._flatten_step(time_ns)
+
+    # -- the unified protective method (S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1); policy v3 only --
+
+    def _protective_transition(self, time_ns: int, transition: str) -> None:
+        """One protective transition (CO-4): the fills that precede it are applied, the v1 rules come first, then the
+        position schedule of a governed re-run, whose last act is at most one attempt."""
 
         protection = self.protection
         if protection is None:
             return
+        self._v1_rules(protection, time_ns, lambda: self._evaluate_stop(protection, time_ns, transition))
+        self._schedule_transition(protection, time_ns, transition)
+
+    def _schedule_transition(self, protection: _Protection, time_ns: int, transition: str) -> None:
+        """Hook of the governed re-run: the position schedule at one transition (none exists historically)."""
+
+    def _execute_schedule_child(self, child: _ScheduleChild, book: _Book) -> None:
+        """Hook of the governed re-run: the execution of one schedule child (none exists historically)."""
+
+        raise _EconomicFailure("protective_state_inconsistent")
+
+    def _proven_states(self, time_ns: int, transition: str) -> tuple[int, int]:
+        """Hook of the governed re-run: the proven lower bounds of the kill switch and the system state acting at one
+        transition (nothing is proven historically)."""
+
+        return 0, 0
+
+    def _evaluate_stop(self, protection: _Protection, time_ns: int, transition: str) -> tuple[int, Fraction]:
+        """The milestone and the stop in force after this evaluation (ST-2 to ST-10): the marks that became visible move
+        the favourable reference, the components follow, and the effective stop never loosens."""
+
+        path, numbers, atr = protection.stop_path, self.numbers, protection.reading.value
+        if path is None or numbers is None or atr is None:
+            raise _EconomicFailure("protective_state_inconsistent")
+        while path.next_mark < len(self.stop_marks) and self.stop_marks[path.next_mark].visibility <= time_ns:
+            mark = self.stop_marks[path.next_mark]
+            path.next_mark += 1
+            observed = mark.record.event_time_ns
+            if (
+                observed > protection.opened_at
+                and time_ns - observed <= self.policy.max_mark_staleness_ns
+                and mark.price > 0
+                and protection.sign * (mark.price - path.favourable) > 0
+            ):
+                path.favourable, path.favourable_mark = mark.price, mark.record.record_digest
+        kill_switch, system_state = self._proven_states(time_ns, transition)
+        stop = historical_protective_stop_levels(
+            numbers,
+            sign=protection.sign,
+            basis=protection.basis,
+            atr=atr,
+            elapsed_ns=time_ns - protection.opened_at,
+            favourable=path.favourable,
+            previous=path.effective,
+            kill_switch_level=kill_switch,
+            system_state_level=system_state,
+        )
+        path.effective = stop.effective_stop
+        # A step is recorded when the milestone, the reference or the stop moved, or when the width in force is narrower
+        # than the last recorded one. A width that relaxes moves nothing (ST-8), so it waits for the next step that does.
+        moved, last = (stop.milestone, path.favourable, stop.effective_stop), path.recorded
+        if last is None or moved != last[0] or stop.width < last[1]:
+            path.recorded = (moved, stop.width)
+            record = HistoricalExecutionStopStep(
+                protection_id=protection.protection_id,
+                step_sequence=path.steps,
+                time_ns=time_ns,
+                transition=transition,
+                milestone=stop.milestone,
+                kill_switch_level=kill_switch,
+                system_state_level=system_state,
+                favourable_price=_amount(path.favourable, "favourable_price"),
+                favourable_mark_digest=path.favourable_mark,
+                stop_width=_amount(stop.width, "stop_width"),
+                initial_stop_price=_amount(stop.initial_stop, "initial_stop_price"),
+                atr_stop_price=_amount(stop.atr_stop, "atr_stop_price"),
+                trailing_stop_price=_amount(stop.trailing_stop, "trailing_stop_price"),
+                stop_price=_amount(stop.effective_stop, "stop_price"),
+                step_digest="",
+            )
+            path.steps += 1
+            self.ledgers.stop_steps.append(_sealed(record, "step_digest"))  # type: ignore[arg-type]
+        return stop.milestone, stop.effective_stop
+
+    def _v1_rules(
+        self, protection: _Protection, time_ns: int, stop_in_force: Callable[[], tuple[int, Fraction]]
+    ) -> None:
+        """The STOP and MAX_HOLD triggers of one instant, then at most one attempt of their one obligation."""
+
         existing = protection.obligation
         triggers: list[HistoricalExecutionProtectiveTrigger] = []
         if time_ns >= protection.deadline and (
@@ -2183,7 +2541,7 @@ class _Simulation:
                 )
             )
         if existing is None:
-            milestone, _, _, level = self._stop_level(protection, time_ns)
+            milestone, level = stop_in_force()
             mark = self._fresh_mark(time_ns)
             if mark is not None and (mark.price <= level if protection.sign > 0 else mark.price >= level):
                 triggers.append(
@@ -2214,8 +2572,6 @@ class _Simulation:
             and not self._busy(time_ns)
         ):
             self._issue_attempt(protection, obligation, time_ns)
-        if self.flatten_windows:  # schedule v6 only: a flatten child comes after every v1 rule of the instant
-            self._flatten_step(time_ns)
 
     # -- flatten children (schedule v6); inert without a declared flatten window --
 
@@ -2353,7 +2709,7 @@ class _Simulation:
         obligation.resume_at = None
         refused = self._protective_admission(time_ns)
         if refused is not None:
-            self._fill_record(sealed, outcome=HistoricalExecutionFillOutcome.REJECTED, reason=refused)
+            self._unmodelled(sealed, HistoricalExecutionFillOutcome.REJECTED, refused)
             self._resume_after_refusal(protection, obligation, time_ns)
             return
         book, reason = self._select_protective_book(sealed)
@@ -2374,10 +2730,13 @@ class _Simulation:
             self._push_protective(start, protection.sequence)
 
     def _select_protective_book(
-        self, attempt: HistoricalExecutionProtectiveAttempt | HistoricalExecutionProtectiveChild
+        self,
+        attempt: HistoricalExecutionProtectiveAttempt
+        | HistoricalExecutionProtectiveChild
+        | HistoricalExecutionScheduleChild,
     ) -> tuple[_Book | None, str]:
-        """The first eligible book of a standing close-only attempt or flatten child: no decision-staleness expiry
-        applies to it."""
+        """The first eligible book of a standing close-only attempt or child: no decision-staleness expiry applies to
+        it."""
 
         index = bisect.bisect_left(self.book_visibilities, attempt.earliest_execution_time_ns)
         while index < len(self.books):
@@ -2517,6 +2876,9 @@ class _Simulation:
             )
             return reason
 
+        refused = self._admission_before_the_model(record, book.visibility)
+        if refused is not None:
+            return reject(refused, cancelled_quantity=self._cancelled_without_the_model(record))
         if book.bid <= 0 or book.ask <= 0 or book.bid_quantity < 0 or book.ask_quantity < 0:
             return reject("book_invalid")
         prices = {
@@ -2562,7 +2924,7 @@ class _Simulation:
             return reject("fill_price_non_positive", **quoted)
         refused = admission(price, filled, book.visibility)
         if refused is not None:
-            return reject(refused, **quoted)
+            return reject(refused, cancelled_quantity=self._cancelled_without_the_model(record), **quoted)
         transition = _preview_transition(self.position, signed, price)
         if close_only and transition.kind not in (
             HistoricalExecutionTransitionKind.REDUCE,
@@ -2847,7 +3209,10 @@ class _Simulation:
                 self.decision_in_flight = True
                 heapq.heappush(events, (book.visibility, _PRIORITY_FILL, index))
             elif priority == _PRIORITY_FILL:
-                if index in pending:
+                if index == _AFTER_FILLS:  # policy v3 only
+                    self.after_fills.discard(time_ns)
+                    self._protective_transition(time_ns, _AFTER_FILLS_TRANSITION)
+                elif index in pending:
                     intent, book = pending.pop(index)
                     self.decision_in_flight = False
                     self._execute(intent, book)
@@ -2855,6 +3220,9 @@ class _Simulation:
                 elif index in self.flatten_fills:
                     child, book = self.flatten_fills.pop(index)
                     self._execute_child(child, book)
+                elif index in self.schedule_fills:  # schedule v11 only
+                    schedule_child, book = self.schedule_fills.pop(index)
+                    self._execute_schedule_child(schedule_child, book)
                 else:
                     attempt, book = self.protective_fills.pop(index)
                     self._execute_protective(attempt, book)
@@ -3560,7 +3928,23 @@ _KELLY_SCHEDULE_SCHEMA_VERSION = HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_S
 # (S1_TEMPORAL_AUTHORITY_UNIFIED_CONSTRUCTION_V1, module docstring); its re-run's outcome is v4.
 HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION = "historical-execution-admission-schedule.v9"
 _INCUBATION_SCHEDULE_SCHEMA_VERSION = HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION
-_KELLY_FIT_SCHEDULES = (_KELLY_SCHEDULE_SCHEMA_VERSION, _INCUBATION_SCHEDULE_SCHEMA_VERSION)
+# Schedule v11 and outcome v6: the v9 schedule with the protective plan, for a baseline under policy v3 and no other
+# (S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1, module docstring).
+HISTORICAL_EXECUTION_PROTECTIVE_PLAN_ADMISSION_SCHEDULE_SCHEMA_VERSION = "historical-execution-admission-schedule.v11"
+_PLAN_SCHEDULE_SCHEMA_VERSION = HISTORICAL_EXECUTION_PROTECTIVE_PLAN_ADMISSION_SCHEDULE_SCHEMA_VERSION
+HISTORICAL_EXECUTION_PROTECTIVE_PLAN_GOVERNED_PAPER_OUTCOME_SCHEMA_VERSION = (
+    "historical-execution-governed-paper-outcome.v6"
+)
+_PLAN_GOVERNED_SCHEMA_VERSION = HISTORICAL_EXECUTION_PROTECTIVE_PLAN_GOVERNED_PAPER_OUTCOME_SCHEMA_VERSION
+# The schedules carrying the declared incubation fields: schedule v9 and, on top of it, v11.
+HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS = (
+    _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+    _PLAN_SCHEDULE_SCHEMA_VERSION,
+)
+_INCUBATION_SCHEDULES = HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS
+# The schedules evaluating RECORD A's Kelly fit at a fill: schedule v8 and, on top of it, v9 and v11.
+HISTORICAL_EXECUTION_KELLY_FIT_SCHEDULE_SCHEMA_VERSIONS = (_KELLY_SCHEDULE_SCHEMA_VERSION, *_INCUBATION_SCHEDULES)
+_KELLY_FIT_SCHEDULES = HISTORICAL_EXECUTION_KELLY_FIT_SCHEDULE_SCHEMA_VERSIONS
 _INFORMATION_TIME_SCHEDULES = (
     _INFORMATION_TIME_SCHEDULE_SCHEMA_VERSION,
     _SIZING_SCHEDULE_SCHEMA_VERSION,
@@ -3568,30 +3952,34 @@ _INFORMATION_TIME_SCHEDULES = (
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
     _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+    _PLAN_SCHEDULE_SCHEMA_VERSION,
 )
-# The schedules carrying the declared fill-time sizing bounds: schedule v5 and, on top of it, schedules v6 to v9.
+# The schedules carrying the declared fill-time sizing bounds: schedule v5 and, on top of it, schedules v6 to v9 and v11.
 HISTORICAL_EXECUTION_SIZING_BOUND_SCHEDULE_SCHEMA_VERSIONS = (
     _SIZING_SCHEDULE_SCHEMA_VERSION,
     _PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSION,
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
     _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+    _PLAN_SCHEDULE_SCHEMA_VERSION,
 )
 _SIZING_BOUND_SCHEDULES = HISTORICAL_EXECUTION_SIZING_BOUND_SCHEDULE_SCHEMA_VERSIONS
-# The schedules carrying the declared protective-ledger bounds (exposure halt, flatten windows): schedule v6 to v9.
+# The schedules carrying the declared protective-ledger bounds (exposure halt, flatten windows): schedule v6 to v9, v11.
 HISTORICAL_EXECUTION_PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSIONS = (
     _PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSION,
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
     _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+    _PLAN_SCHEDULE_SCHEMA_VERSION,
 )
 _PROTECTIVE_LEDGER_SCHEDULES = HISTORICAL_EXECUTION_PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSIONS
-# The schedules carrying the declared CVaR bounds and the FCD-01 R-5 stop-risk bound: schedule v7 and, on top of it, v8
-# and v9.
+# The schedules carrying the declared CVaR bounds and the FCD-01 R-5 stop-risk bound: schedule v7 and, on top of it, v8,
+# v9 and v11.
 HISTORICAL_EXECUTION_RISK_BOUND_SCHEDULE_SCHEMA_VERSIONS = (
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
     _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+    _PLAN_SCHEDULE_SCHEMA_VERSION,
 )
 _RISK_BOUND_SCHEDULES = HISTORICAL_EXECUTION_RISK_BOUND_SCHEDULE_SCHEMA_VERSIONS
 # Decision packet r1 item 1.6 (W_INC): an incubation-basis fill's post-fill exposure above 8% of the publication-visible
@@ -3745,6 +4133,96 @@ class HistoricalExecutionIncubationWindow:
     window_end_ns: int
 
 
+class HistoricalExecutionProofOrder(str, Enum):
+    """Where a proof of one nanosecond stands against the fills of that nanosecond, which decides the transition it acts in."""
+
+    BEFORE_FILLS = "BEFORE_FILLS"  # made in a phase before the PROTECTIVE one: acts in it
+    AFTER_FILLS = "AFTER_FILLS"  # made in the DECISION or FILL phase: acts after the nanosecond's fills
+    UNPROVEN = "UNPROVEN"  # carries a timestamp and no phase: acts after the fills, and no order is assumed
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionTriggerProof:
+    """One proven trigger of one obligation kind (schema v11 only).
+
+    ``held_until_ns`` is the first instant at which the level is no longer proven (None: never). A position that opens
+    while it is still held meets the trigger at its opening; an instant equal to ``time_ns`` is held for no later one.
+    """
+
+    trigger_kind: HistoricalProtectiveObligationKind
+    time_ns: int
+    order: HistoricalExecutionProofOrder
+    held_until_ns: int | None
+    proof_digest: str
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionRiskStateStep:
+    """The proven lower bounds of the kill switch and the system state from one transition on (schema v11 only).
+
+    ``..._acting`` is the highest bound proven in a phase that transition covers, ``..._after`` what is still proven once it
+    has run. 0 proves nothing and never a healthy state.
+    """
+
+    time_ns: int
+    order: HistoricalExecutionProofOrder
+    kill_switch_acting: int
+    system_state_acting: int
+    kill_switch_after: int
+    system_state_after: int
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionReferenceAdv:
+    """The ADV a reference starting at or after ``from_ns`` freezes, until the next entry (schema v11 only).
+
+    ``adv`` is a canonical exact rational text in the engine's quantity unit, or None while HD-04 A2 proves none.
+    """
+
+    from_ns: int
+    adv: str | None
+    reading_digest: str
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionLiquidityWindow:
+    """One window with a proven liquidity state other than CRISIS (schema v11 only); outside every one, r is 1/100."""
+
+    window_start_ns: int
+    window_end_ns: int
+    proof_digest: str
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionRequestBound:
+    """The strict request bound of EX-9 for one instant, book record and side (schema v11 only), as exact rational texts.
+
+    A request strictly below ``passes_below`` passes; one at or above ``fails_from`` fails; every other one is unproven. None
+    says that no quantity is proven to pass, or to fail. A child is derived only where its instant and book have an entry.
+    """
+
+    time_ns: int
+    book_record_digest: str
+    side: HistoricalExecutionSide
+    passes_below: str | None
+    fails_from: str | None
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionProtectivePlan:
+    """What the governance proves about risk states, volume and depth, as neutral declared facts (schema v11 only).
+
+    The engine derives every obligation, child and refusal from them and from its own state; it reads no source behind them.
+    Each tuple is strictly increasing in its own key.
+    """
+
+    triggers: tuple[HistoricalExecutionTriggerProof, ...] = ()
+    state_steps: tuple[HistoricalExecutionRiskStateStep, ...] = ()
+    reference_advs: tuple[HistoricalExecutionReferenceAdv, ...] = ()
+    liquidity_windows: tuple[HistoricalExecutionLiquidityWindow, ...] = ()
+    request_bounds: tuple[HistoricalExecutionRequestBound, ...] = ()
+
+
 @dataclass(frozen=True)
 class HistoricalExecutionAdmissionSchedule:
     """One neutral declared admission schedule: ordered, disjoint windows and an optional invalidation instant.
@@ -3760,7 +4238,8 @@ class HistoricalExecutionAdmissionSchedule:
     each at or after the halt), the declared protective-ledger bounds; schema v7 carries them too. Schema v7 is schema v6
     with ``cvar_bounds`` (ordered, disjoint), the declared fill-time CVaR bounds; schemas v8 and v9 carry them too. Schema
     v9 is schema v8 with ``incubation_decision_sequences`` (strictly increasing, none refused), ``incubation_fill_windows``
-    (ordered, disjoint, non-adjacent) and ``incubation_kelly_covered``; no other schema carries them.
+    (ordered, disjoint, non-adjacent) and ``incubation_kelly_covered``; schema v11 carries them too. Schema v11 is schema
+    v9 with ``protective_plan``, the declared facts of the unified protective lifecycle; no other schema carries it.
     """
 
     schema_version: str
@@ -3777,6 +4256,7 @@ class HistoricalExecutionAdmissionSchedule:
     incubation_decision_sequences: tuple[int, ...] = ()
     incubation_fill_windows: tuple[HistoricalExecutionIncubationWindow, ...] = ()
     incubation_kelly_covered: bool = False
+    protective_plan: HistoricalExecutionProtectivePlan | None = None
 
 
 HISTORICAL_EXECUTION_GOVERNED_PAPER_NON_CLAIM_FLAGS: tuple[tuple[str, bool], ...] = (
@@ -3856,11 +4336,19 @@ class HistoricalExecutionGovernedPaperOutcome:
     attempt_ledger_digest: str = ""
     pending_protective_attempt_time_ns: int | None = None
     pending_protective_attempt_digest: str | None = None
-    # Schema v4 only (a schedule v6 re-run): a v2 or v3 payload carries none of these fields.
-    protective_children: tuple[HistoricalExecutionProtectiveChild, ...] = ()
+    # Schema v4 (a schedule v6 to v9 re-run: flatten children) and v6 (a schedule v11 re-run: schedule children); a v2 or
+    # v3 payload carries none of these fields.
+    protective_children: (
+        tuple[HistoricalExecutionProtectiveChild, ...] | tuple[HistoricalExecutionScheduleChild, ...]
+    ) = ()
     child_ledger_digest: str = ""
     pending_protective_child_time_ns: int | None = None
     pending_protective_child_digest: str | None = None
+    # Schema v6 only (a schedule v11 re-run over a policy v3 baseline): an earlier payload carries none of these fields.
+    stop_steps: tuple[HistoricalExecutionStopStep, ...] = ()
+    stop_step_ledger_digest: str = ""
+    protective_schedule_events: tuple[HistoricalExecutionScheduleEvent, ...] = ()
+    protective_schedule_ledger_digest: str = ""
 
 
 HISTORICAL_EXECUTION_GOVERNED_PAPER_DECISION_PORTFOLIO_SCHEMA_VERSION = (
@@ -4051,13 +4539,23 @@ _GOVERNED_V4_FIELDS = (
     "pending_protective_child_time_ns",
     "pending_protective_child_digest",
 )
+_GOVERNED_V6_FIELDS = (
+    "stop_steps",
+    "stop_step_ledger_digest",
+    "protective_schedule_events",
+    "protective_schedule_ledger_digest",
+)
 _SCHEDULE_V5_FIELDS = ("exposure_envelopes", "depth_caps")
 _SCHEDULE_V6_FIELDS = ("exposure_halt_from_ns", "flatten_windows")
 _SCHEDULE_V7_FIELDS = ("cvar_bounds",)
 _SCHEDULE_V9_FIELDS = ("incubation_decision_sequences", "incubation_fill_windows", "incubation_kelly_covered")
+_SCHEDULE_V11_FIELDS = ("protective_plan",)
 # Per versioned artifact: the legacy schema versions and the extension fields their legacy payloads never carry.
 _VERSIONED_PAYLOADS: dict[type, tuple[tuple[tuple[str, ...], tuple[str, ...]], ...]] = {
-    HistoricalExecutionEconomicsResult: (((_SCHEMA_VERSION,), _RESULT_V2_FIELDS),),
+    HistoricalExecutionEconomicsResult: (
+        ((_SCHEMA_VERSION,), _RESULT_V2_FIELDS),
+        ((_SCHEMA_VERSION, _POSITION_MANAGED_SCHEMA_VERSION), _RESULT_V3_FIELDS),
+    ),
     HistoricalExecutionAdmissionSchedule: (
         ((_SCHEDULE_SCHEMA_VERSION,), ("protective_windows",)),
         (
@@ -4095,10 +4593,31 @@ _VERSIONED_PAYLOADS: dict[type, tuple[tuple[tuple[str, ...], tuple[str, ...]], .
             ),
             _SCHEDULE_V9_FIELDS,
         ),
+        (
+            (
+                _SCHEDULE_SCHEMA_VERSION,
+                _PROTECTIVE_SCHEDULE_SCHEMA_VERSION,
+                _INFORMATION_TIME_SCHEDULE_SCHEMA_VERSION,
+                _SIZING_SCHEDULE_SCHEMA_VERSION,
+                _PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSION,
+                _RISK_SCHEDULE_SCHEMA_VERSION,
+                _KELLY_SCHEDULE_SCHEMA_VERSION,
+                _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+            ),
+            _SCHEDULE_V11_FIELDS,
+        ),
     ),
     HistoricalExecutionGovernedPaperOutcome: (
         ((_GOVERNED_SCHEMA_VERSION,), _GOVERNED_V3_FIELDS),
         ((_GOVERNED_SCHEMA_VERSION, _PROTECTIVE_GOVERNED_SCHEMA_VERSION), _GOVERNED_V4_FIELDS),
+        (
+            (
+                _GOVERNED_SCHEMA_VERSION,
+                _PROTECTIVE_GOVERNED_SCHEMA_VERSION,
+                _PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION,
+            ),
+            _GOVERNED_V6_FIELDS,
+        ),
     ),
 }
 
@@ -4205,7 +4724,7 @@ class _GovernedPaperSimulation(_Simulation):
     def _flatten_fill_admission(self, time_ns: int) -> str | None:
         """Schedule v6: a flatten child's fill needs a flatten window as well as the protective window."""
 
-        return None if self._in_flatten_window(time_ns) else "governed_paper_flatten_authority_missing_at_fill"
+        return None if self._in_flatten_window(time_ns) else _FLATTEN_AUTHORITY_REFUSAL
 
     def _halted(self, time_ns: int) -> bool:
         return self.exposure_halt_from is not None and self.exposure_halt_from <= time_ns
@@ -4426,6 +4945,575 @@ class _GovernedPaperSimulation(_Simulation):
         return protection.levels[0][3]
 
 
+class _ProtectivePlanSimulation(_GovernedPaperSimulation):
+    """The governed re-run under schedule v11: policy v3's position schedule from obligation to fill
+    (S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1, module docstring).
+
+    Everything here overrides a hook of the one simulation. The declared plan supplies proven triggers, risk-state bounds,
+    reference ADVs, liquidity windows and request bounds; the position, the fills and every obligation are its own.
+    """
+
+    def __init__(self, *, schedule: HistoricalExecutionAdmissionSchedule, **arguments: object) -> None:
+        super().__init__(schedule=schedule, **arguments)
+        plan = schedule.protective_plan
+        if plan is None or self.numbers is None:  # canonicalization and the version pairing refuse both
+            raise _EconomicFailure("protective_state_inconsistent")
+        self.plan_triggers = plan.triggers
+        self.trigger_times = [item.time_ns for item in plan.triggers]
+        self.state_steps = plan.state_steps
+        self.state_coordinates = [
+            (item.time_ns, item.order is not HistoricalExecutionProofOrder.BEFORE_FILLS) for item in plan.state_steps
+        ]
+        self.reference_advs = plan.reference_advs
+        self.reference_starts = [item.from_ns for item in plan.reference_advs]
+        self.liquidity_windows = plan.liquidity_windows
+        self.liquidity_starts = [item.window_start_ns for item in plan.liquidity_windows]
+        self.request_bounds = {(item.time_ns, item.book_record_digest, item.side): item for item in plan.request_bounds}
+        self.protective_authorities = [item.authority_digest for item in schedule.protective_windows]
+        # The decision book of an instant: the latest visible one by event time, then sequence (the valuation rule).
+        self.book_best: list[_Book] = []
+        for book in self.books:
+            best = self.book_best[-1] if self.book_best else None
+            key = (book.record.event_time_ns, book.record.sequence_id)
+            self.book_best.append(
+                book if best is None or key > (best.record.event_time_ns, best.record.sequence_id) else best
+            )
+        self.position_schedule: HistoricalProtectiveScheduleState | None = None
+        self.schedule_id = ""
+        self.schedule_event_count = 0
+        self.schedule_obligations: dict[HistoricalProtectiveObligationKind, str] = {}
+        self.schedule_child_count = 0
+        self.executing_child: _ScheduleChild | None = None
+        self.child_after = -1  # a refusal at execution: the next nonurgent child follows only from a later instant
+        self.refused_remainder: Fraction | None = None  # the remainder whose splitting-gate refusal is on record
+        self.impact_pause_until: int | None = 0  # None: evidence of a fill's impact is missing, so no end is known
+        self.next_book_check = -1
+        self.filled_ns = -1  # the latest nanosecond with a fill, and the magnitude of the position before its first one
+        self.quantity_before_fills = Fraction(0)
+        # A proof acts at its own coordinate, so each one opens a transition there (inert while the position is FLAT).
+        for item in plan.triggers:
+            self._wake(item.time_ns, item.order)
+        for item in plan.state_steps:
+            if item.kill_switch_acting or item.system_state_acting:
+                self._wake(item.time_ns, item.order)
+
+    def _wake(self, time_ns: int, order: HistoricalExecutionProofOrder) -> None:
+        if order is HistoricalExecutionProofOrder.BEFORE_FILLS:
+            self._push_protective(time_ns, _CURRENT_PROTECTION)
+        else:
+            self._protective_step(time_ns)
+
+    # -- declared facts --
+
+    def _proven_states(self, time_ns: int, transition: str) -> tuple[int, int]:
+        at = (time_ns, transition == _AFTER_FILLS_TRANSITION)
+        index = bisect.bisect_right(self.state_coordinates, at) - 1
+        if index < 0:
+            return 0, 0
+        step = self.state_steps[index]
+        if self.state_coordinates[index] == at:
+            return step.kill_switch_acting, step.system_state_acting
+        return step.kill_switch_after, step.system_state_after
+
+    def _reference_adv(self, time_ns: int) -> HistoricalExecutionReferenceAdv | None:
+        index = bisect.bisect_right(self.reference_starts, time_ns) - 1
+        return self.reference_advs[index] if index >= 0 else None
+
+    def _participation_rate(self, time_ns: int) -> Fraction:
+        """PI-6: the full rate only inside a proven liquidity window."""
+
+        index = bisect.bisect_right(self.liquidity_starts, time_ns) - 1
+        proven = index >= 0 and time_ns < self.liquidity_windows[index].window_end_ns
+        numbers = self.numbers
+        return numbers.participation_rate if proven else numbers.participation_rate_crisis_or_unknown  # type: ignore[union-attr]
+
+    def _protective_authority(self, time_ns: int) -> str:
+        """The digest of the DEC-1 window covering ``time_ns``, or "" when none does."""
+
+        index = bisect.bisect_right(self.protective_starts, time_ns) - 1
+        covered = index >= 0 and time_ns < self.protective_windows[index][1]
+        return self.protective_authorities[index] if covered else ""
+
+    def _triggers_at(
+        self, protection: _Protection, time_ns: int, transition: str
+    ) -> list[HistoricalExecutionTriggerProof]:
+        """The triggers one transition processes, in CO-4's order: the proofs that act in it and, at the opening of the
+        excursion, every earlier one whose level is still held."""
+
+        before = HistoricalExecutionProofOrder.BEFORE_FILLS
+        low = bisect.bisect_left(self.trigger_times, time_ns)
+        high = bisect.bisect_right(self.trigger_times, time_ns)
+        if transition == _BEFORE_FILLS_TRANSITION:
+            found = [item for item in self.plan_triggers[low:high] if item.order is before]
+        else:
+            found = [item for item in self.plan_triggers[low:high] if item.order is not before]
+            if protection.opened_at == time_ns:
+                found.extend(
+                    item
+                    for item in self.plan_triggers[:high]
+                    if (item.time_ns < time_ns or item.order is before)
+                    and (item.held_until_ns is None or time_ns < item.held_until_ns)
+                )
+        kinds = list(HistoricalProtectiveObligationKind)
+        return sorted(found, key=lambda item: (kinds.index(item.trigger_kind), item.proof_digest))
+
+    # -- the position schedule --
+
+    def _schedule_transition(self, protection: _Protection, time_ns: int, transition: str) -> None:
+        for trigger in self._triggers_at(protection, time_ns, transition):
+            self._apply_trigger(protection, trigger, time_ns, transition)
+        schedule = self.position_schedule
+        if schedule is None or protection.obligation is not None:
+            return  # an outstanding v1 obligation keeps the one in-flight place until it closes the position (FC-8)
+        if any(kind in schedule.opened for kind in HISTORICAL_PROTECTIVE_INTEGRITY_KINDS):
+            self._derive_flatten(protection, schedule, time_ns, transition)
+            return
+        self._derive_nonurgent(protection, schedule, time_ns, transition)
+        self._push_next_book_check(protection, schedule, time_ns)
+
+    def _apply_trigger(
+        self, protection: _Protection, trigger: HistoricalExecutionTriggerProof, time_ns: int, transition: str
+    ) -> None:
+        """One trigger: a repeat of an open kind adds nothing (RD-5), a reduction under a requirement of full closure is
+        covered (FC-2), and every other one opens the schedule or joins it."""
+
+        kind, schedule = trigger.trigger_kind, self.position_schedule
+        if schedule is not None and kind in schedule.opened:
+            return
+        if kind in HISTORICAL_PROTECTIVE_REDUCTION_KINDS:
+            covering = [] if protection.obligation is None else [protection.obligation.obligation_id]
+            covering.extend(
+                self.schedule_obligations[item]
+                for item in (*HISTORICAL_PROTECTIVE_INTEGRITY_KINDS, *HISTORICAL_PROTECTIVE_CLOSURE_KINDS)
+                if schedule is not None and item in schedule.opened
+            )
+            if covering:
+                self._schedule_event(
+                    protection,
+                    HistoricalExecutionScheduleEventKind.COVERED,
+                    time_ns,
+                    transition,
+                    trigger=trigger,
+                    covering=tuple(covering),
+                )
+                return
+        obligation_id = _derived_id(
+            "protective_schedule_obligation",
+            self.run_digest,
+            protection.protection_id,
+            kind.value,
+            trigger.proof_digest,
+            time_ns,
+        )
+        adv = self._reference_adv(time_ns)
+        frozen = None if adv is None or adv.adv is None else Fraction(adv.adv)
+        quantity = abs(self.position.quantity)
+        parents = [quantity]
+        if (
+            trigger.order is HistoricalExecutionProofOrder.UNPROVEN
+            and trigger.time_ns == time_ns == self.filled_ns
+            and self.quantity_before_fills not in (0, quantity)
+        ):
+            parents.insert(0, self.quantity_before_fills)
+        opening = schedule is None
+        if schedule is None:
+            schedule = HistoricalProtectiveScheduleState(
+                self.numbers,  # type: ignore[arg-type]
+                anchor_ns=time_ns,
+                quantity=quantity,
+                reference=tuple(parents),
+            )
+            self.position_schedule = schedule
+            self.schedule_id = _derived_id(
+                "protective_schedule", self.run_digest, protection.protection_id, obligation_id
+            )
+        starts = schedule.starts_a_reference(kind)
+        schedule.add(kind, time_ns=time_ns, adv=frozen, parents=tuple(parents))
+        self.schedule_obligations[kind] = obligation_id
+        self._schedule_event(
+            protection,
+            HistoricalExecutionScheduleEventKind.OPENED if opening else HistoricalExecutionScheduleEventKind.JOINED,
+            time_ns,
+            transition,
+            trigger=trigger,
+            obligation_id=obligation_id,
+            deadline_ns=schedule.deadline(kind),
+            adv=adv if starts else None,
+            starts_a_reference=starts,
+        )
+
+    def _schedule_event(  # noqa: PLR0913 - the content of one event
+        self,
+        protection: _Protection,
+        kind: HistoricalExecutionScheduleEventKind,
+        time_ns: int,
+        transition: str,
+        *,
+        trigger: HistoricalExecutionTriggerProof | None = None,
+        obligation_id: str = "",
+        covering: tuple[str, ...] = (),
+        deadline_ns: int | None = None,
+        adv: HistoricalExecutionReferenceAdv | None = None,
+        starts_a_reference: bool = False,
+    ) -> None:
+        schedule = self.position_schedule
+        reference = schedule.references[-1] if schedule is not None and starts_a_reference else None
+        gate = None
+        if reference is not None:
+            gate = {
+                False: HistoricalExecutionSplittingGate.DOES_NOT_APPLY,
+                True: HistoricalExecutionSplittingGate.APPLIES,
+                None: HistoricalExecutionSplittingGate.UNPROVEN,
+            }[reference.exceeds(self.numbers.splitting_parent_ratio)]  # type: ignore[union-attr]
+        closed = Fraction(0) if schedule is None else schedule.closed
+        consumed = Fraction(0) if schedule is None else schedule.consumed
+        record = HistoricalExecutionScheduleEvent(
+            protection_id=protection.protection_id,
+            event_sequence=self.schedule_event_count,
+            event_kind=kind,
+            schedule_id=self.schedule_id,
+            time_ns=time_ns,
+            transition=transition,
+            obligation_kind=None if trigger is None else trigger.trigger_kind,
+            obligation_id=obligation_id,
+            trigger_proof_digest="" if trigger is None else trigger.proof_digest,
+            deadline_ns=None if deadline_ns is None else _wire_int(deadline_ns, "protective_deadline_ns"),
+            covering_obligation_ids=covering,
+            reference_quantities=()
+            if reference is None
+            else tuple(_amount(item, "reference_quantity") for item in reference.parents),
+            reference_adv=None if adv is None else adv.adv,
+            reference_adv_reading_digest="" if adv is None else adv.reading_digest,
+            splitting_gate=gate,
+            closed_quantity=_amount(closed, "closed_quantity"),
+            consumed_quantity=_amount(consumed, "consumed_quantity"),
+            remaining_quantity=_amount(abs(self.position.quantity), "remaining_quantity"),
+            event_digest="",
+        )
+        self.schedule_event_count += 1
+        self.ledgers.schedule_events.append(_sealed(record, "event_digest"))  # type: ignore[arg-type]
+
+    # -- children --
+
+    def _gate_refusal(self, schedule: HistoricalProtectiveScheduleState) -> str | None:
+        """EX-10 for an execution admission: an unproven gate of any started reference, then one that applies."""
+
+        gates = schedule.splitting_gates()
+        if None in gates:
+            return "governed_paper_protective_refused:CAP_UNPROVEN:splitting_gate"
+        return "governed_paper_protective_refused:ENGINE_UNREPRESENTABLE:splitting_gate" if True in gates else None
+
+    def _derive_flatten(
+        self, protection: _Protection, schedule: HistoricalProtectiveScheduleState, time_ns: int, transition: str
+    ) -> None:
+        """One attempt of the proven integrity class: the whole remainder, on an independently authenticated book only.
+
+        No size limit, participation cap or impact pause cuts or delays it (IR-5, EX-9). The splitting gate decides its
+        admission: a blocked attempt is recorded once per remainder, because the gate's answer never changes.
+        """
+
+        if (
+            not self._in_flatten_window(time_ns)
+            or self._busy(time_ns)
+            or (self.child_resume_at is not None and time_ns < self.child_resume_at)
+        ):
+            return
+        gate = self._gate_refusal(schedule)
+        if gate is not None and self.refused_remainder == schedule.remaining:
+            return
+        book = self._decision_book(time_ns)
+        usable = book is not None and 0 < book.bid < book.ask
+        self._issue_schedule_child(
+            protection,
+            schedule,
+            time_ns,
+            transition,
+            requested=schedule.remaining,
+            book=book if usable else None,
+            refusal=gate,
+        )
+
+    def _derive_nonurgent(
+        self, protection: _Protection, schedule: HistoricalProtectiveScheduleState, time_ns: int, transition: str
+    ) -> None:
+        """At most one nonurgent child: the least of the demand, the remainder, every participation allowance and the
+        strict request bound, truncated to the grid (EX-6, EX-7).
+
+        None is derived before a proof of the same nanosecond that has no order against it. Which of the two comes first is
+        unproven, and the child would take the one in-flight place from the class the proof opens (CO-4, CO-5).
+        """
+
+        if (
+            self._busy(time_ns)
+            or time_ns <= self.child_after
+            or (self.child_resume_at is not None and time_ns < self.child_resume_at)
+            or self.impact_pause_until is None
+            or time_ns < self.impact_pause_until
+            or any(gate is not False for gate in schedule.splitting_gates())
+            or (transition == _BEFORE_FILLS_TRANSITION and self._unordered_kinds(schedule, time_ns))
+            or not self._supports_nonurgent(time_ns, transition)
+        ):
+            return
+        demand = schedule.demand(time_ns)
+        book = self._decision_book(time_ns)
+        if demand <= 0 or book is None:
+            return
+        side = HistoricalExecutionSide.SELL if self.position.quantity > 0 else HistoricalExecutionSide.BUY
+        bound = self.request_bounds.get((time_ns, book.record.record_digest, side))
+        allowances = schedule.allowances(time_ns, rate=self._participation_rate(time_ns))
+        if bound is None or bound.passes_below is None or allowances is None or not 0 < book.bid < book.ask:
+            return
+        requested = historical_protective_request(
+            (demand, schedule.remaining, *allowances), strictly_below=Fraction(bound.passes_below)
+        )
+        if requested > 0:
+            self._issue_schedule_child(protection, schedule, time_ns, transition, requested=requested, book=book)
+
+    def _supports_nonurgent(self, time_ns: int, transition: str) -> bool:
+        """CO-6, the coordinates where a nonurgent child can be derived: a book becomes visible, a trigger acts in this
+        very transition, or a refused or book-rejected child may recur.
+
+        An evaluation that another rule asks for at some other instant derives none. So no mark ever moves a child, and a
+        reading of the DECISION phase never shows in the PROTECTIVE phase of its nanosecond (CO-3).
+        """
+
+        if time_ns == self.child_resume_at:
+            return True
+        index = bisect.bisect_left(self.book_visibilities, time_ns)
+        if index < len(self.book_visibilities) and self.book_visibilities[index] == time_ns:
+            return True
+        before = transition == _BEFORE_FILLS_TRANSITION
+        low, high = bisect.bisect_left(self.trigger_times, time_ns), bisect.bisect_right(self.trigger_times, time_ns)
+        return any(
+            (item.order is HistoricalExecutionProofOrder.BEFORE_FILLS) is before
+            for item in self.plan_triggers[low:high]
+        )
+
+    def _unordered_kinds(
+        self, schedule: HistoricalProtectiveScheduleState, time_ns: int
+    ) -> list[HistoricalProtectiveObligationKind]:
+        """The kinds that a proof of this nanosecond opens without an order against its other events."""
+
+        low, high = bisect.bisect_left(self.trigger_times, time_ns), bisect.bisect_right(self.trigger_times, time_ns)
+        return [
+            item.trigger_kind
+            for item in self.plan_triggers[low:high]
+            if item.order is HistoricalExecutionProofOrder.UNPROVEN and item.trigger_kind not in schedule.opened
+        ]
+
+    def _decision_book(self, time_ns: int) -> _Book | None:
+        index = bisect.bisect_right(self.book_visibilities, time_ns)
+        return self.book_best[index - 1] if index else None
+
+    def _push_next_book_check(
+        self, protection: _Protection, schedule: HistoricalProtectiveScheduleState, time_ns: int
+    ) -> None:
+        """The next visible book opens a transition while a nonurgent child may still be demanded and admitted."""
+
+        closing = any(kind in schedule.opened for kind in HISTORICAL_PROTECTIVE_CLOSURE_KINDS)
+        half = schedule.anchor_quantity * self.numbers.reduction_fraction  # type: ignore[union-attr]
+        if (not closing and schedule.closed >= half) or any(gate is not False for gate in schedule.splitting_gates()):
+            return
+        index = bisect.bisect_right(self.book_visibilities, time_ns)
+        if index < len(self.book_visibilities) and self.next_book_check != self.book_visibilities[index]:
+            self.next_book_check = self.book_visibilities[index]
+            self._push_protective(self.next_book_check, protection.sequence)
+
+    def _issue_schedule_child(  # noqa: PLR0913 - the facts one child binds
+        self,
+        protection: _Protection,
+        schedule: HistoricalProtectiveScheduleState,
+        time_ns: int,
+        transition: str,
+        *,
+        requested: Fraction,
+        book: _Book | None,
+        refusal: str | None = None,
+    ) -> None:
+        kind = schedule.serving()
+        demanded = historical_execution_risk_rational_text(schedule.demand(time_ns))
+        if kind is None or demanded is None:
+            raise _EconomicFailure("economic_value_out_of_representation:demanded_quantity")
+        quantity = self.position.quantity
+        long_position = quantity > 0
+        mid = None if book is None else (book.bid + book.ask) / 2
+        sequence = self.schedule_child_count
+        self.schedule_child_count += 1
+        record = HistoricalExecutionScheduleChild(
+            child_id=_derived_id("protective_schedule_child", self.run_digest, self.schedule_id, sequence),
+            protection_id=protection.protection_id,
+            schedule_id=self.schedule_id,
+            obligation_id=self.schedule_obligations[kind],
+            obligation_kind=kind,
+            child_sequence=sequence,
+            attempt_time_ns=time_ns,
+            transition=transition,
+            position_quantity=_amount(quantity, "position_quantity"),
+            demanded_quantity=demanded,
+            requested_quantity=_amount(requested, "requested_quantity"),
+            action=HistoricalExecutionIntentAction.CLOSE_LONG
+            if long_position
+            else HistoricalExecutionIntentAction.CLOSE_SHORT,
+            side=HistoricalExecutionSide.SELL if long_position else HistoricalExecutionSide.BUY,
+            earliest_execution_time_ns=_wire_int(time_ns + self.latency, "earliest_execution_time_ns"),
+            protective_authority_digest=self._protective_authority(time_ns),
+            decision_book_record_digest=None if book is None else book.record.record_digest,
+            decision_mid_price=_optional_amount(mid, "decision_mid_price"),
+            child_digest="",
+        )
+        sealed: HistoricalExecutionScheduleChild = _sealed(record, "child_digest")  # type: ignore[assignment]
+        self.ledgers.children.append(sealed)
+        self.child_resume_at = None
+        refused = self._protective_admission(time_ns)  # DEC-1 first: without authority nothing else is asked
+        if refused is not None:
+            self._unmodelled(sealed, HistoricalExecutionFillOutcome.REJECTED, refused)
+            self._resume_schedule_child(kind, time_ns)
+            return
+        if refusal is not None:
+            self.refused_remainder = schedule.remaining
+            self._unmodelled(sealed, HistoricalExecutionFillOutcome.REJECTED, refusal)
+            return
+        execution, reason = self._select_protective_book(sealed)
+        self.attempt_in_flight = True  # until its fill resolves, or, without a book before the end, to the end
+        if execution is None:
+            self._unfilled(sealed, reason)
+            self.ledgers.pending_child = sealed
+            return
+        index = self.fill_index
+        self.fill_index += 1
+        self.schedule_fills[index] = (_ScheduleChild(sealed, requested, mid), execution)
+        heapq.heappush(self.events, (execution.visibility, _PRIORITY_FILL, index))
+
+    def _resume_schedule_child(self, kind: HistoricalProtectiveObligationKind, time_ns: int) -> None:
+        """An authority refusal: the next attempt needs a later window of the authority its class needs, or never comes."""
+
+        integrity = kind in HISTORICAL_PROTECTIVE_INTEGRITY_KINDS
+        start = self._next_child_instant(time_ns) if integrity else self._next_protective_window_start(time_ns)
+        if start is not None and start < self.end_ns:
+            self.child_resume_at = start
+            self._push_protective(start, _CURRENT_PROTECTION)
+        else:
+            self.child_resume_at = self.end_ns
+
+    def _admission_before_the_model(self, order: _Order, time_ns: int) -> str | None:
+        """Everything a protective order is asked at its own coordinate without a quote (EX-6, EX-10, EX-18), first refusal
+        named; it then never reaches the fill model. A v1 attempt needs its window alone.
+
+        A reference that started while a child was in flight brings its gate; one whose start has no proven order against
+        this instant admits no nonurgent child (CO-5).
+        """
+
+        if type(order) not in (HistoricalExecutionProtectiveAttempt, HistoricalExecutionScheduleChild):
+            return None
+        refused = self._protective_fill_admission(time_ns)
+        if refused is not None or type(order) is not HistoricalExecutionScheduleChild:
+            return refused
+        nonurgent = order.obligation_kind in HISTORICAL_PROTECTIVE_NONURGENT_KINDS
+        if not nonurgent:
+            refused = self._flatten_fill_admission(time_ns)
+            if refused is not None:
+                return refused
+        schedule = self.position_schedule
+        if schedule is None:
+            raise _EconomicFailure("protective_state_inconsistent")
+        gate = self._gate_refusal(schedule)
+        if gate is not None:
+            return f"{gate}_at_fill"
+        if nonurgent and any(schedule.starts_a_reference(kind) for kind in self._unordered_kinds(schedule, time_ns)):
+            return "governed_paper_protective_refused:CAP_UNPROVEN:reference_order_at_fill"
+        return None
+
+    def _request_bound_admission(self, child: _ScheduleChild, book: _Book) -> str | None:
+        """EX-9 and EX-12 for a nonurgent child: the strict request bound of this book at this instant, with the request as
+        it was sent. It is read off the book, so it follows the fill model's own tests of that book."""
+
+        time_ns = book.visibility
+        if child.record.obligation_kind not in HISTORICAL_PROTECTIVE_NONURGENT_KINDS:
+            return None
+        bound = self.request_bounds.get((time_ns, book.record.record_digest, child.record.side))
+        if bound is not None and bound.passes_below is not None and child.requested < Fraction(bound.passes_below):
+            return None
+        if bound is not None and bound.fails_from is not None and child.requested >= Fraction(bound.fails_from):
+            return "governed_paper_protective_refused:DEPTH_CAP_EXCEEDED:request_bound_at_fill"
+        return "governed_paper_protective_refused:CAP_UNPROVEN:request_bound_at_fill"
+
+    def _execute_schedule_child(self, child: _ScheduleChild, book: _Book) -> None:
+        self.executing_child = child
+        reason = self._fill_core(
+            child.record,
+            child.requested,
+            book,
+            admission=lambda price, filled, visibility: self._request_bound_admission(child, book),
+            close_only=True,
+        )
+        self.executing_child = None
+        self.attempt_in_flight = False
+        kind, time_ns, numbers = child.record.obligation_kind, book.visibility, self.numbers
+        if numbers is None:
+            raise _EconomicFailure("protective_state_inconsistent")
+        if not reason and kind in HISTORICAL_PROTECTIVE_NONURGENT_KINDS:
+            self._measure_impact(child, Fraction(self.ledgers.fills[-1].fill_price), time_ns)  # type: ignore[arg-type]
+        if self.position.quantity == 0:  # the child closed the position: its schedule is discharged
+            return
+        if reason in ("governed_paper_protective_authority_missing_at_fill", _FLATTEN_AUTHORITY_REFUSAL):
+            self._resume_schedule_child(kind, time_ns)
+        elif reason.startswith(_GOVERNED_REASON_PREFIX):
+            self.child_after = time_ns
+            if kind in HISTORICAL_PROTECTIVE_INTEGRITY_KINDS:
+                self.refused_remainder = self.position_schedule.remaining  # type: ignore[union-attr]
+        elif reason in _FLATTEN_BOOK_REJECTIONS:
+            retry = _wire_int(time_ns + numbers.unusable_book_retry_ns, "protective_retry_time_ns")
+            self.child_resume_at = retry
+            self._push_protective(retry, _CURRENT_PROTECTION)
+        # The resolved child frees the one in-flight place: the transition after this instant's fills applies every rule.
+        self._protective_step(time_ns)
+
+    def _measure_impact(self, child: _ScheduleChild, price: Fraction, time_ns: int) -> None:
+        """PI-7 for one nonurgent child fill: an impact strictly above the ratio pauses further ones for the period, those
+        of a later excursion included."""
+
+        numbers = self.numbers
+        if child.decision_mid is None or numbers is None:
+            self.impact_pause_until = None
+        elif self.impact_pause_until is not None and (
+            historical_protective_impact(price, child.decision_mid) > numbers.impact_pause_ratio
+        ):
+            self.impact_pause_until = max(self.impact_pause_until, time_ns + numbers.impact_pause_ns)
+
+    # -- the position behind the schedule --
+
+    def _apply(
+        self,
+        fill: HistoricalExecutionFill,
+        fee: HistoricalExecutionFeeCashflow,
+        transition: _Transition,
+        fee_amount: Fraction,
+        time_ns: int,
+    ) -> None:
+        if self.filled_ns != time_ns:
+            self.filled_ns, self.quantity_before_fills = time_ns, abs(transition.prior.quantity)
+        schedule = self.position_schedule
+        # Every verified close-only fill counts once in C, and a v2 child's in F as well. No other fill can follow the
+        # opening of a schedule: the governed admission refuses every same-side add of an open position (OB-4).
+        if schedule is not None:
+            if abs(transition.post.quantity) >= abs(transition.prior.quantity):
+                raise _EconomicFailure("protective_state_inconsistent")
+            schedule.record_fill(transition.closed_quantity, child=self.executing_child is not None)
+            if schedule.remaining != abs(transition.post.quantity):
+                raise _EconomicFailure("protective_state_inconsistent")
+        super()._apply(fill, fee, transition, fee_amount, time_ns)
+
+    def _close_protection(self, fill: HistoricalExecutionFill, time_ns: int) -> None:
+        protection = self.protection
+        super()._close_protection(fill, time_ns)
+        if self.position_schedule is not None and protection is not None:
+            self._schedule_event(protection, HistoricalExecutionScheduleEventKind.DISCHARGED, time_ns, _FILL_TRANSITION)
+        # A later opening fill starts a new excursion with a schedule and a budget of its own.
+        self.position_schedule, self.schedule_id, self.schedule_obligations = None, "", {}
+        self.schedule_event_count, self.child_after, self.child_resume_at = 0, -1, None
+        self.refused_remainder, self.next_book_check = None, -1
+
+
 def _canonical_rational(text: object, field_name: str, *, at_most_one: bool) -> None:
     """A canonical exact rational text: ``str(Fraction(text)) == text``, non-negative (and at most 1 when asked)."""
 
@@ -4574,6 +5662,113 @@ def _canonical_risk_bounds(value: HistoricalExecutionAdmissionSchedule) -> None:
         previous_end = bound.window_end_ns
 
 
+def _canonical_digest_text(value: object, field_name: str) -> None:
+    if type(value) is not str or len(value) != 64 or not all(char in "0123456789abcdef" for char in value):
+        raise _fail(f"admission_schedule_malformed:{field_name}")
+
+
+def _canonical_instants(record: object, names: Sequence[str], prefix: str) -> None:
+    for name in names:
+        if not historical_execution_wire_int_is_valid(getattr(record, name), minimum=0):
+            raise _fail(f"admission_schedule_malformed:{prefix}_{name}")
+
+
+def _canonical_protective_plan(value: HistoricalExecutionAdmissionSchedule) -> None:
+    """Schema v11's protective plan: every record of its exact type, every tuple strictly increasing in its own key, every
+    quantity a canonical exact rational; required by schema v11 and refused on every other schema."""
+
+    plan = value.protective_plan
+    if value.schema_version != _PLAN_SCHEDULE_SCHEMA_VERSION:
+        if plan is not None:
+            raise _fail("admission_schedule_malformed:protective_plan_needs_schema_v11")
+        return
+    if type(plan) is not HistoricalExecutionProtectivePlan or any(
+        type(getattr(plan, item.name)) is not tuple for item in fields(HistoricalExecutionProtectivePlan)
+    ):
+        raise _fail("admission_schedule_malformed:protective_plan")
+    before = HistoricalExecutionProofOrder.BEFORE_FILLS
+    kinds = list(HistoricalProtectiveObligationKind)
+    keys: list[tuple[object, ...]] = []
+
+    def ordered(name: str) -> None:
+        if any(later <= earlier for earlier, later in zip(keys, keys[1:], strict=False)):  # type: ignore[operator]
+            raise _fail(f"admission_schedule_invalid:{name}_not_strictly_increasing")
+        keys.clear()
+
+    for trigger in plan.triggers:
+        if (
+            type(trigger) is not HistoricalExecutionTriggerProof
+            or type(trigger.trigger_kind) is not HistoricalProtectiveObligationKind
+            or type(trigger.order) is not HistoricalExecutionProofOrder
+        ):
+            raise _fail("admission_schedule_malformed:protective_trigger")
+        _canonical_instants(trigger, ("time_ns",), "protective_trigger")
+        _canonical_digest_text(trigger.proof_digest, "protective_trigger_proof_digest")
+        if trigger.held_until_ns is not None:
+            _canonical_instants(trigger, ("held_until_ns",), "protective_trigger")
+            if trigger.held_until_ns < trigger.time_ns:
+                raise _fail("admission_schedule_invalid:protective_trigger_held_until_before_its_proof")
+        keys.append(
+            (trigger.time_ns, trigger.order is not before, kinds.index(trigger.trigger_kind), trigger.proof_digest)
+        )
+    ordered("protective_triggers")
+    for step in plan.state_steps:
+        if type(step) is not HistoricalExecutionRiskStateStep or type(step.order) is not HistoricalExecutionProofOrder:
+            raise _fail("admission_schedule_malformed:risk_state_step")
+        _canonical_instants(
+            step,
+            ("time_ns", "kill_switch_acting", "system_state_acting", "kill_switch_after", "system_state_after"),
+            "risk_state_step",
+        )
+        for acting, after in (
+            (step.kill_switch_acting, step.kill_switch_after),
+            (step.system_state_acting, step.system_state_after),
+        ):
+            if not after <= acting <= _HIGHEST_RISK_STATE:
+                raise _fail("admission_schedule_invalid:risk_state_step_levels")
+        keys.append((step.time_ns, step.order is not before))
+    ordered("risk_state_steps")
+    for adv in plan.reference_advs:
+        if type(adv) is not HistoricalExecutionReferenceAdv:
+            raise _fail("admission_schedule_malformed:reference_adv")
+        _canonical_instants(adv, ("from_ns",), "reference_adv")
+        _canonical_digest_text(adv.reading_digest, "reference_adv_reading_digest")
+        if adv.adv is not None:
+            _canonical_risk_rational(adv.adv, "reference_adv")
+            if Fraction(adv.adv) <= 0:  # HD-04 A2: a qualified ADV is strictly positive
+                raise _fail("admission_schedule_invalid:reference_adv_not_positive")
+        keys.append((adv.from_ns,))
+    ordered("reference_advs")
+    previous_end: int | None = None
+    for window in plan.liquidity_windows:
+        if type(window) is not HistoricalExecutionLiquidityWindow:
+            raise _fail("admission_schedule_malformed:liquidity_window")
+        _canonical_instants(window, ("window_start_ns", "window_end_ns"), "liquidity")
+        _canonical_digest_text(window.proof_digest, "liquidity_proof_digest")
+        if window.window_end_ns <= window.window_start_ns:
+            raise _fail("admission_schedule_invalid:liquidity_window_empty")
+        if previous_end is not None and window.window_start_ns < previous_end:
+            raise _fail("admission_schedule_invalid:liquidity_windows_not_ordered_disjoint")
+        previous_end = window.window_end_ns
+    for bound in plan.request_bounds:
+        if type(bound) is not HistoricalExecutionRequestBound or type(bound.side) is not HistoricalExecutionSide:
+            raise _fail("admission_schedule_malformed:request_bound")
+        _canonical_instants(bound, ("time_ns",), "request_bound")
+        _canonical_digest_text(bound.book_record_digest, "request_bound_book_record_digest")
+        limits = []
+        for name in ("passes_below", "fails_from"):
+            text = getattr(bound, name)
+            if text is not None:
+                _canonical_risk_rational(text, name)
+                limits.append(Fraction(text))
+                if limits[-1] < 0:
+                    raise _fail("admission_schedule_invalid:request_bound_negative")
+        if len(limits) == len(("passes_below", "fails_from")) and limits[0] > limits[1]:
+            raise _fail("admission_schedule_invalid:request_bound_contradictory")
+        keys.append((bound.time_ns, bound.book_record_digest, bound.side.value))
+    ordered("request_bounds")
+
+
 def canonical_historical_execution_admission_schedule(value: object) -> HistoricalExecutionAdmissionSchedule:
     """Validate one declared admission schedule exactly: types, canonical decimals and ordered disjoint windows."""
 
@@ -4588,6 +5783,7 @@ def canonical_historical_execution_admission_schedule(value: object) -> Historic
         _RISK_SCHEDULE_SCHEMA_VERSION,
         _KELLY_SCHEDULE_SCHEMA_VERSION,
         _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+        _PLAN_SCHEDULE_SCHEMA_VERSION,
     ):
         raise _fail("admission_schedule_malformed:schema_version")
     _canonical_protective_windows(value)
@@ -4595,6 +5791,7 @@ def canonical_historical_execution_admission_schedule(value: object) -> Historic
     _canonical_protective_ledger_bounds(value)
     _canonical_risk_bounds(value)
     _canonical_incubation_bounds(value)
+    _canonical_protective_plan(value)
     _require_text(value.schedule_id, "schedule_id")
     if type(value.windows) is not tuple:
         raise _fail("admission_schedule_malformed:windows")
@@ -4631,8 +5828,9 @@ def canonical_historical_execution_admission_schedule(value: object) -> Historic
 
 
 def _canonical_incubation_bounds(value: HistoricalExecutionAdmissionSchedule) -> None:
-    """Schema v9's incubation fields: strictly increasing decision sequences none of which is refused, ordered disjoint
-    non-adjacent nonempty fill windows, and a boolean U5 coverage; empty and False on every other schema."""
+    """Schema v9's incubation fields, which schema v11 carries too: strictly increasing decision sequences none of which is
+    refused, ordered disjoint non-adjacent nonempty fill windows, and a boolean U5 coverage; empty and False on every other
+    schema."""
 
     decisions, windows, covered = (
         value.incubation_decision_sequences,
@@ -4641,7 +5839,7 @@ def _canonical_incubation_bounds(value: HistoricalExecutionAdmissionSchedule) ->
     )
     if type(decisions) is not tuple or type(windows) is not tuple or type(covered) is not bool:
         raise _fail("admission_schedule_malformed:incubation_fields")
-    if value.schema_version != _INCUBATION_SCHEDULE_SCHEMA_VERSION and (decisions or windows or covered):
+    if value.schema_version not in _INCUBATION_SCHEDULES and (decisions or windows or covered):
         raise _fail("admission_schedule_malformed:incubation_fields_need_schema_v9")
     if any(not historical_execution_wire_int_is_valid(item, minimum=0) for item in decisions):
         raise _fail("admission_schedule_malformed:incubation_decision_sequences")
@@ -4784,6 +5982,7 @@ def _governed_outcome(
     reasons: Sequence[str],
     protective: bool,
     ledger: bool = False,
+    plan: bool = False,
 ) -> HistoricalExecutionGovernedPaperOutcome:
     refused = tuple(
         item.fill_digest
@@ -4803,7 +6002,7 @@ def _governed_outcome(
             "pending_protective_attempt_time_ns": None if attempt is None else attempt.attempt_time_ns,
             "pending_protective_attempt_digest": None if attempt is None else attempt.attempt_digest,
         }
-    if ledger:  # schedule v6 (only over a position-managed baseline): the flatten children
+    if ledger:  # schedule v6 on (only over a position-managed baseline): the close-only children
         child = ledgers.pending_child
         extension.update(
             protective_children=tuple(ledgers.children),
@@ -4811,8 +6010,17 @@ def _governed_outcome(
             pending_protective_child_time_ns=None if child is None else child.attempt_time_ns,
             pending_protective_child_digest=None if child is None else child.child_digest,
         )
+    if plan:  # schedule v11 (only over a policy v3 baseline): the stop path and the position schedules
+        extension.update(
+            stop_steps=tuple(ledgers.stop_steps),
+            stop_step_ledger_digest=_ledger_digest(ledgers.stop_steps),
+            protective_schedule_events=tuple(ledgers.schedule_events),
+            protective_schedule_ledger_digest=_ledger_digest(ledgers.schedule_events),
+        )
     seed = HistoricalExecutionGovernedPaperOutcome(
-        schema_version=_PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION
+        schema_version=_PLAN_GOVERNED_SCHEMA_VERSION
+        if plan
+        else _PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION
         if ledger
         else _PROTECTIVE_GOVERNED_SCHEMA_VERSION
         if protective
@@ -4891,22 +6099,25 @@ def _governed_run(
     if record_decision_portfolio and schedule.schema_version not in _INFORMATION_TIME_SCHEDULES:
         raise _fail("decision_portfolio_needs_the_information_time_schedule")
     baseline = _governed_baseline(result, expected_result_digest)
-    protective = baseline.position_management is not None
-    expected_schedules = (
-        (_PROTECTIVE_SCHEDULE_SCHEMA_VERSION, *_INFORMATION_TIME_SCHEDULES)
-        if protective
-        else (_SCHEDULE_SCHEMA_VERSION,)
-    )
-    if schedule.schema_version not in expected_schedules:
+    management = baseline.position_management
+    protective = management is not None
+    # Policy v3 and schedule v11 need each other: neither its stop nor its obligations are representable without the plan,
+    # and no earlier policy may acquire them.
+    plan = schedule.schema_version == _PLAN_SCHEDULE_SCHEMA_VERSION
+    if (
+        (management is not None and management.numbers is not None) is not plan
+        or (not protective and schedule.schema_version != _SCHEDULE_SCHEMA_VERSION)
+        or (protective and schedule.schema_version == _SCHEDULE_SCHEMA_VERSION)
+    ):
         raise _fail("admission_schedule_version_mismatch")
     if any(
         item.window_start_ns < result.evaluation_start_ns or item.window_end_ns > result.evaluation_end_ns
         for item in schedule.windows
     ):
         raise _fail("admission_schedule_outside_evaluation_window")
-    ledger = schedule.schema_version in _PROTECTIVE_LEDGER_SCHEDULES  # outcome v4: the flatten children
+    ledger = schedule.schema_version in _PROTECTIVE_LEDGER_SCHEDULES  # outcome v4 and v6: the close-only children
     try:
-        simulation = _GovernedPaperSimulation(
+        simulation = (_ProtectivePlanSimulation if plan else _GovernedPaperSimulation)(
             schedule=schedule,
             record_decision_portfolio=record_decision_portfolio,
             run=baseline.run,
@@ -4930,6 +6141,7 @@ def _governed_run(
             reasons=(_reason(failure.code),),
             protective=protective,
             ledger=ledger,
+            plan=plan,
         )
         return failed, (), (), (), ()
     outcome = _governed_outcome(
@@ -4941,6 +6153,7 @@ def _governed_run(
         reasons=(),
         protective=protective,
         ledger=ledger,
+        plan=plan,
     )
     # a close outside every event (none occurs) has no phase: its absence misaligns the closes, which then prove nothing
     return (
@@ -5081,6 +6294,9 @@ _RUN_DERIVED_FIELDS: dict[type, tuple[str, ...]] = {
     ),
     HistoricalExecutionProtectiveAttempt: ("attempt_id", "obligation_id", "attempt_digest"),
     HistoricalExecutionProtectiveChild: ("child_id", "child_digest"),
+    HistoricalExecutionScheduleChild: ("child_id", "protection_id", "schedule_id", "obligation_id", "child_digest"),
+    HistoricalExecutionStopStep: ("protection_id", "step_digest"),
+    HistoricalExecutionScheduleEvent: ("protection_id", "schedule_id", "obligation_id", "event_digest"),
 }
 _TRADE_DIGEST_LISTS = ("entry_fill_digests", "exit_fill_digests", "fee_digests", "funding_cashflow_digests")
 
@@ -5088,8 +6304,8 @@ _TRADE_DIGEST_LISTS = ("entry_fill_digests", "exit_fill_digests", "fee_digests",
 def _content(record: object, *, protective_fill: bool = False) -> dict[str, object]:
     """One economic record without its run-derived identifiers; a trade keeps only the counts of its digest lists.
 
-    A protective fill also drops its ``decision_digest`` (the run-derived id of its obligation), and an obligation keeps
-    only the count of its attempt ids.
+    A protective fill also drops its ``decision_digest`` (the run-derived id of its obligation), an obligation keeps only
+    the count of its attempt ids, and a covered trigger only the count of the obligations that covered it.
     """
 
     payload = _to_payload(record)
@@ -5102,6 +6318,8 @@ def _content(record: object, *, protective_fill: bool = False) -> dict[str, obje
             payload[name] = len(getattr(record, name))
     if type(record) is HistoricalExecutionProtectiveObligation:
         payload["attempt_ids"] = len(record.attempt_ids)
+    if type(record) is HistoricalExecutionScheduleEvent:
+        payload["covering_obligation_ids"] = len(record.covering_obligation_ids)
     return payload
 
 
@@ -5129,6 +6347,10 @@ def historical_execution_governed_paper_prefix_digest(
     outcome recorded before it (at its execution, else its attempt instant), except those of an excluded child, which the
     shorter replay's end left pending. A child fill keeps its ``decision_digest``: the declared flatten authority, never a
     run-derived identifier.
+
+    Outcome v6 (a schedule v11 re-run) holds schedule children in the same place, under the same exclusion; a fill of one
+    drops its ``decision_digest``, the run-derived id of its obligation. It further adds every step of the stop path and
+    every event of the position schedules before the instant, open ones included: each is complete when it is made.
     """
 
     if type(outcome) is not HistoricalExecutionGovernedPaperOutcome or outcome.simulated is not True:
@@ -5159,7 +6381,7 @@ def historical_execution_governed_paper_prefix_digest(
         if child is not None:
             instant = child.attempt_time_ns if item.execution_time_ns is None else item.execution_time_ns
             if child.attempt_time_ns not in excluded_children and instant < before_ns:
-                fills.append(_content(item))
+                fills.append(_content(item, protective_fill=type(child) is HistoricalExecutionScheduleChild))
             continue
         attempt = attempted.get(item.intent_id)
         if attempt is not None:
@@ -5188,11 +6410,20 @@ def historical_execution_governed_paper_prefix_digest(
             and item.end_time_ns < before_ns
         ],
     }
-    if outcome.schema_version == _PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION:
+    if outcome.schema_version in (_PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION, _PLAN_GOVERNED_SCHEMA_VERSION):
         prefix["protective_children"] = [
             _content(item) for item in outcome.protective_children if item.attempt_time_ns < before_ns
         ]
-    if outcome.schema_version in (_PROTECTIVE_GOVERNED_SCHEMA_VERSION, _PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION):
+    if outcome.schema_version == _PLAN_GOVERNED_SCHEMA_VERSION:
+        prefix["stop_steps"] = [_content(item) for item in outcome.stop_steps if item.time_ns < before_ns]
+        prefix["protective_schedule_events"] = [
+            _content(item) for item in outcome.protective_schedule_events if item.time_ns < before_ns
+        ]
+    if outcome.schema_version in (
+        _PROTECTIVE_GOVERNED_SCHEMA_VERSION,
+        _PROTECTIVE_LEDGER_GOVERNED_SCHEMA_VERSION,
+        _PLAN_GOVERNED_SCHEMA_VERSION,
+    ):
         prefix["protective_attempts"] = [
             _content(item) for item in outcome.protective_attempts if item.attempt_time_ns < before_ns
         ]
@@ -5374,6 +6605,7 @@ def _position_management_authority(
         archive,
         historical_position_management_tightening_applied(policy),
         historical_position_management_initial_stop_fraction(policy),
+        historical_protective_numbers(policy),
     )
 
 
@@ -5556,6 +6788,7 @@ def _assemble_result(
         verdict_reasons = _sorted_unique(fail + needs_external + needs_governance)
 
     computed = status is EdgeEvidenceStatus.READY and verdict is EdgeGateVerdict.PASS
+    schema_version = _SCHEMA_VERSION if pm_ref is None else _POSITION_MANAGED_SCHEMA_VERSION
     extension: dict[str, object] = {}
     if pm_ref is not None:
         extension = {
@@ -5574,8 +6807,14 @@ def _assemble_result(
             "obligation_ledger_digest": _ledger_digest(ledgers.obligations),
             "attempt_ledger_digest": _ledger_digest(ledgers.attempts),
         }
+        # The bound policy's own schema selects the result's, also for a result that could not be evaluated.
+        bound = historical_position_management_policy_from_payload(edge_authority_binding_snapshot(pm_ref))
+        if historical_position_management_protective_method(bound) is not None:
+            schema_version = _STOP_PATH_SCHEMA_VERSION
+            extension["stop_steps"] = tuple(ledgers.stop_steps)
+            extension["stop_step_ledger_digest"] = _ledger_digest(ledgers.stop_steps)
     seed = HistoricalExecutionEconomicsResult(
-        schema_version=_SCHEMA_VERSION if pm_ref is None else _POSITION_MANAGED_SCHEMA_VERSION,
+        schema_version=schema_version,
         status=status,
         gate_verdict=verdict,
         advances=computed,
@@ -6015,6 +7254,20 @@ _STOP_LEVEL_CONVERTERS: dict[str, Callable[[object], object]] = {
     "stop_distance": _as_decimal,
     "stop_price": _as_decimal,
 }
+_STOP_STEP_CONVERTERS: dict[str, Callable[[object], object]] = {
+    "step_sequence": _as_int,
+    "time_ns": _as_int,
+    "milestone": _as_int,
+    "kill_switch_level": _as_int,
+    "system_state_level": _as_int,
+    "favourable_price": _as_decimal,
+    "favourable_mark_digest": _as_optional_str,
+    "stop_width": _as_decimal,
+    "initial_stop_price": _as_decimal,
+    "atr_stop_price": _as_decimal,
+    "trailing_stop_price": _as_decimal,
+    "stop_price": _as_decimal,
+}
 _PROTECTION_CONVERTERS: dict[str, Callable[[object], object]] = {
     "opened_at_ns": _as_int,
     "basis_price": _as_decimal,
@@ -6067,6 +7320,7 @@ _RESULT_CONVERTERS.update(
         "excursion_protections": _as_records(HistoricalExecutionExcursionProtection, _PROTECTION_CONVERTERS),
         "protective_obligations": _as_records(HistoricalExecutionProtectiveObligation, _OBLIGATION_CONVERTERS),
         "protective_attempts": _as_records(HistoricalExecutionProtectiveAttempt, _ATTEMPT_CONVERTERS),
+        "stop_steps": _as_records(HistoricalExecutionStopStep, _STOP_STEP_CONVERTERS),
     }
 )
 
@@ -6074,8 +7328,8 @@ _RESULT_CONVERTERS.update(
 def historical_execution_economics_from_payload(payload: object) -> HistoricalExecutionEconomicsResult:
     """Strictly reconstruct a result from its serialized payload (exact fields, types and domains; no proof).
 
-    A v1 payload carries exactly the v1 fields (the v2 fields take their neutral defaults); a v2 payload carries every
-    field. Any other field set or schema version is refused.
+    A v1 payload carries exactly the v1 fields and a v2 payload those and the v2 fields (the later fields take their
+    neutral defaults); a v3 payload carries every field. Any other field set or schema version is refused.
     """
 
     if type(payload) is not dict:
@@ -6083,8 +7337,10 @@ def historical_execution_economics_from_payload(payload: object) -> HistoricalEx
     names = [item.name for item in fields(HistoricalExecutionEconomicsResult)]
     version = payload.get("schema_version")
     if version == _SCHEMA_VERSION:
-        names = [name for name in names if name not in _RESULT_V2_FIELDS]
-    elif version != _POSITION_MANAGED_SCHEMA_VERSION:
+        names = [name for name in names if name not in (*_RESULT_V2_FIELDS, *_RESULT_V3_FIELDS)]
+    elif version == _POSITION_MANAGED_SCHEMA_VERSION:
+        names = [name for name in names if name not in _RESULT_V3_FIELDS]
+    elif version != _STOP_PATH_SCHEMA_VERSION:
         raise _fail("payload_fields_malformed")
     return _parse_exact(HistoricalExecutionEconomicsResult, payload, _RESULT_CONVERTERS, names)  # type: ignore[return-value]
 
@@ -6148,6 +7404,10 @@ __all__ = [
     "HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_SCHEMA_VERSION",
     "HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION",
     "HISTORICAL_EXECUTION_INCUBATION_EXPOSURE_CAP",
+    "HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS",
+    "HISTORICAL_EXECUTION_KELLY_FIT_SCHEDULE_SCHEMA_VERSIONS",
+    "HISTORICAL_EXECUTION_PROTECTIVE_PLAN_ADMISSION_SCHEDULE_SCHEMA_VERSION",
+    "HISTORICAL_EXECUTION_PROTECTIVE_PLAN_GOVERNED_PAPER_OUTCOME_SCHEMA_VERSION",
     "HistoricalExecutionIncubationWindow",
     "HISTORICAL_EXECUTION_KELLY_BLOCKS",
     "HISTORICAL_EXECUTION_KELLY_CAP",
@@ -6173,10 +7433,22 @@ __all__ = [
     "HistoricalExecutionProtectiveChild",
     "HistoricalExecutionProtectiveObligation",
     "HistoricalExecutionProtectiveObligationStatus",
+    "HistoricalExecutionLiquidityWindow",
+    "HistoricalExecutionProofOrder",
+    "HistoricalExecutionProtectivePlan",
+    "HistoricalExecutionReferenceAdv",
+    "HistoricalExecutionRequestBound",
+    "HistoricalExecutionRiskStateStep",
+    "HistoricalExecutionScheduleChild",
+    "HistoricalExecutionScheduleEvent",
+    "HistoricalExecutionScheduleEventKind",
+    "HistoricalExecutionSplittingGate",
+    "HistoricalExecutionTriggerProof",
     "HistoricalExecutionProtectiveTrigger",
     "HistoricalExecutionProtectiveTriggerKind",
     "HistoricalExecutionProtectiveWindow",
     "HistoricalExecutionStopLevel",
+    "HistoricalExecutionStopStep",
     "historical_execution_admission_schedule_to_dict",
     "HistoricalExecutionAdmissionSchedule",
     "HistoricalExecutionAdmissionWindow",

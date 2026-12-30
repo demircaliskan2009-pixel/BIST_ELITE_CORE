@@ -2051,6 +2051,7 @@ _ALLOWED_CRYPTO_IMPORTS = {
     "crypto_core.validation.historical_ohlc_bar_archive",
     "crypto_core.validation.historical_pit_dataset",
     "crypto_core.validation.historical_position_management_policy",
+    "crypto_core.validation.historical_protective_lifecycle",
     "crypto_core.validation.strategy_executable_binding",
 }
 

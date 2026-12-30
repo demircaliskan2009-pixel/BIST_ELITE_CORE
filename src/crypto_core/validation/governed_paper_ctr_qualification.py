@@ -765,7 +765,40 @@ def governed_paper_ctr_reading(
         raise _fail("time_ns_invalid")
     if context is None:
         return _unavailable(time_ns, "no_ctr_source_supplied")
-    context = governed_paper_ctr_canonical_context(context, instrument=instrument)
+    return _reading(governed_paper_ctr_canonical_context(context, instrument=instrument), time_ns)
+
+
+class GovernedPaperCtrReadings:
+    """The CTR readings of one source context, which is re-proven once, here.
+
+    ``at(t)`` is ``governed_paper_ctr_reading`` of the same context at ``t``. A consumer that asks for many instants of one
+    capture is spared proving it again for each. The class is final: a subclass could skip that proof.
+    """
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        raise TypeError(_reason("ctr_readings_are_final"))
+
+    def __init__(self, context: GovernedPaperCtrSourceContext | None, *, instrument: str) -> None:
+        self._context = (
+            None if context is None else governed_paper_ctr_canonical_context(context, instrument=instrument)
+        )
+        self._readings: dict[int, GovernedPaperCtrReading] = {}
+
+    def at(self, time_ns: int) -> GovernedPaperCtrReading:
+        """The reading at ``time_ns``."""
+
+        if not historical_execution_wire_int_is_valid(time_ns, minimum=0):
+            raise _fail("time_ns_invalid")
+        if self._context is None:
+            return _unavailable(time_ns, "no_ctr_source_supplied")
+        if time_ns not in self._readings:
+            self._readings[time_ns] = _reading(self._context, time_ns)
+        return self._readings[time_ns]
+
+
+def _reading(context: GovernedPaperCtrSourceContext, time_ns: int) -> GovernedPaperCtrReading:
+    """The reading of one canonical context at one valid instant."""
+
     qualification, capture = context.qualification, context.capture
     admission = governed_paper_ctr_admission(governed_paper_ctr_active_table(), qualification)
     if admission:
@@ -1010,6 +1043,7 @@ __all__ = [
     "GovernedPaperCtrError",
     "GovernedPaperCtrQualificationRevocation",
     "GovernedPaperCtrReading",
+    "GovernedPaperCtrReadings",
     "GovernedPaperCtrRecordKind",
     "GovernedPaperCtrRevocationKind",
     "GovernedPaperCtrSourceCapture",

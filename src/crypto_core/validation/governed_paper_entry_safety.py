@@ -306,6 +306,22 @@ admitted before it (r1, HD-INC-AUTH-1 r2).
 Every v1-v11 check outcome, payload and digest stays byte-identical. Every S1 entry is still refused: the production table
 admits no row, basis, policy or C2 horizon, and SCALE-1's other terms are never proven.
 
+Protective lifecycle (``S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1``, rule set v14; no rule set v13 exists on the accepted line).
+Rule sets v1-v12 hold for every evaluation without it. When the day seal opts in, on top of rule set v12 and under a
+position-management policy v3, the evaluation derives the lifecycle ledger of its horizon
+(``governed_paper_protective_lifecycle_ledger``) in place of the v2 ledger: from the same engine re-run under schedule v11,
+its kill-switch ladder, the system-state readings of its entries, the DEC-1 authority, the integrity proofs, the CTR source
+and the market-volume source. PROTECTIVE-LEDGER then reads that ledger: it FAILs while an obligation of the position schedule
+is open (a reduction, a full closure or an integrity flatten) and from the earliest proven integrity trigger on. The
+protective window of the evaluation and that of its schedule must both be the window of the proven authority
+(``GovernedPaperProtectiveAuthorityProof``); any other one, and one without a proof, is refused.
+
+The evaluation is conditioned on the plan the schedule declares exactly as it is on the refusals the schedule declares: the
+ledger states whether that plan is the one this evaluation's own ladder and readings imply, and the day seal settles both.
+FB-STOP-TIGHTENING stays BLOCKED: the engine applies the milestones under a policy v3, and no human approved that policy.
+A policy v3 without this rule set, and this rule set with another policy, are refused. Every v1-v12 check outcome, payload
+and digest stays byte-identical, and every S1 entry is still refused.
+
 The evidence is digest-bound and paper-only. It proves no venue fact, edge, profitability, readiness or Stage-4
 completion. Exact arithmetic, no float, no ``decimal`` context, and no IO, clock, randomness, network or environment.
 """
@@ -405,6 +421,22 @@ from crypto_core.validation.governed_paper_protective_ledger import (
     governed_paper_protective_ledger_halted_at,
     governed_paper_protective_ledger_open_at,
 )
+from crypto_core.validation.governed_paper_protective_lifecycle_ledger import (
+    GOVERNED_PAPER_PROTECTIVE_LIFECYCLE_LEDGER_CONTRACT_ID,
+    GOVERNED_PAPER_PROTECTIVE_LIFECYCLE_LEDGER_RULE_DIGEST,
+    GOVERNED_PAPER_PROTECTIVE_LIFECYCLE_LEDGER_RULE_ID,
+    GovernedPaperProtectiveLifecycleEvidence,
+    GovernedPaperProtectiveLifecycleLedgerError,
+    derive_governed_paper_protective_lifecycle_ledger,
+    governed_paper_protective_lifecycle_halted_at,
+    governed_paper_protective_lifecycle_open_at,
+)
+from crypto_core.validation.governed_paper_protective_plan import (
+    GovernedPaperProtectiveAuthorityProof,
+    GovernedPaperProtectiveLifecycleContext,
+    GovernedPaperProtectivePlanError,
+    GovernedPaperProtectiveSources,
+)
 from crypto_core.validation.governed_paper_regime_state import (
     GOVERNED_PAPER_REGIME_CHECK_IDS,
     GOVERNED_PAPER_REGIME_CONTRACT_ID,
@@ -460,8 +492,8 @@ from crypto_core.validation.governed_paper_system_state import (
 )
 from crypto_core.validation.historical_decision_run import HistoricalDecisionRun
 from crypto_core.validation.historical_execution_economics import (
-    HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION,
-    HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_SCHEMA_VERSION,
+    HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS,
+    HISTORICAL_EXECUTION_KELLY_FIT_SCHEDULE_SCHEMA_VERSIONS,
     HISTORICAL_EXECUTION_POSITION_CONCENTRATION_CAP,
     HISTORICAL_EXECUTION_PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSIONS,
     HISTORICAL_EXECUTION_RISK_BOUND_SCHEDULE_SCHEMA_VERSIONS,
@@ -498,9 +530,12 @@ from crypto_core.validation.historical_pit_dataset import (
 from crypto_core.validation.historical_position_management_policy import (
     INITIAL_STOP_FRACTION,
     MAX_HOLD_NS,
+    POSITION_MANAGEMENT_V3_RULE_SET_DIGEST,
+    POSITION_MANAGEMENT_V3_RULE_SET_ID,
     TIGHTENING_DEC9_READING_V1,
     HistoricalPositionManagementPolicy,
     historical_position_management_initial_stop_fraction,
+    historical_position_management_protective_method,
     verify_historical_position_management_policy,
 )
 from crypto_core.validation.strategy_executable_profiles import (
@@ -590,6 +625,7 @@ GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LEDGER_RULE_SET_ID = "governed-paper-entr
 GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID = "governed-paper-entry-safety.v10"
 GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID = "governed-paper-entry-safety.v11"
 GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID = "governed-paper-entry-safety.v12"
+GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID = "governed-paper-entry-safety.v14"
 
 GOVERNED_PAPER_ENTRY_SAFETY_NON_CLAIM_FLAGS: tuple[tuple[str, bool], ...] = (
     ("paper_only", True),
@@ -773,7 +809,8 @@ class GovernedPaperEntrySafetySizing:
 
 @dataclass(frozen=True)
 class GovernedPaperEntrySafetyProtectiveLedger:
-    """The v2 ledger facts of one decision at ``t`` (rule set v9), read from its evaluation's derived ledger evidence.
+    """The ledger facts of one decision at ``t``, read from its evaluation's derived ledger evidence: the v2 ledger's under
+    rule sets v9 to v12, the lifecycle ledger's under rule set v14.
 
     ``open_obligation_ids`` are the obligations open after the child derivation of ``t``, ``halted`` whether a proven
     integrity trigger halts every exposure increase at ``t``, and ``evidence_digest`` names the ledger evidence. Never
@@ -878,14 +915,16 @@ class GovernedPaperEntrySafetyObservation:
     system_safety: bool = False
     # Rule set v8 only: the sizing facts of the decision (absent without them, as in rule sets v1-v7).
     sizing: GovernedPaperEntrySafetySizing | None = None
-    # Rule set v9 only: the v2 ledger facts of the decision (absent without them, as in rule sets v1-v8).
+    # Rule set v9 on: the ledger facts of the decision (absent without them, as in rule sets v1-v8).
     protective_ledger: GovernedPaperEntrySafetyProtectiveLedger | None = None
     # Rule set v10 only: the RECORD B risk facts of the decision (absent without them, as in rule sets v1-v9).
     risk: GovernedPaperEntrySafetyRisk | None = None
     # Rule set v11 on: the RECORD A Kelly facts of the decision (absent without them, as in rule sets v1-v10).
     kelly: GovernedPaperEntrySafetyKelly | None = None
-    # Rule set v12 only: the incubation facts of the decision (absent without them, as in rule sets v1-v11).
+    # Rule set v12 on: the incubation facts of the decision (absent without them, as in rule sets v1-v11).
     incubation: GovernedPaperEntrySafetyIncubation | None = None
+    # Rule set v14 only: the position runs under a policy v3, and the ledger facts are the lifecycle ledger's.
+    protective_lifecycle: bool = False
 
 
 @dataclass(frozen=True)
@@ -907,12 +946,14 @@ class GovernedPaperEntrySafetyProtection:
 
     Supplied by the day seal from verified authorities: the position-management policy the replayed economics binds,
     its authenticated OHLC archive (known at the seal) and the DEC-1 protective window, or None when no protective
-    authority covers the lineage.
+    authority covers the lineage. ``protective_authority`` (rule set v14 only) is the proof behind that window: the window
+    must be the one it proves, and without a proof there is none.
     """
 
     position_management_policy: HistoricalPositionManagementPolicy
     ohlc_archive: HistoricalOhlcBarArchive
     protective_window: HistoricalExecutionProtectiveWindow | None
+    protective_authority: GovernedPaperProtectiveAuthorityProof | None = None
 
 
 @dataclass(frozen=True)
@@ -982,14 +1023,16 @@ class GovernedPaperEntrySafetyEvidence:
     system_state_evidence: GovernedPaperSystemStateEvidence | None = None
     # Rule set v8 on: the derived sizing evidence of its entries (never in a v1-v7 payload).
     sizing_evidence: GovernedPaperSizingEvidence | None = None
-    # Rule set v9 on: the derived v2 protective obligation ledger of its horizon (never in a v1-v8 payload).
+    # Rule sets v9 to v12: the derived v2 protective obligation ledger of its horizon (never in another payload).
     protective_ledger_evidence: GovernedPaperProtectiveLedgerEvidence | None = None
     # Rule set v10 on: the derived RECORD B risk evidence of its horizon (never in a v1-v9 payload).
     risk_evidence: GovernedPaperRiskEvidence | None = None
     # Rule set v11 on: the derived RECORD A Kelly evidence of its horizon (never in a v1-v10 payload).
     kelly_evidence: GovernedPaperKellyEvidence | None = None
-    # Rule set v12 only: the derived incubation evidence of its horizon (never in a v1-v11 payload).
+    # Rule set v12 on: the derived incubation evidence of its horizon (never in a v1-v11 payload).
     incubation_evidence: GovernedPaperIncubationEvidence | None = None
+    # Rule set v14 only: the derived protective lifecycle ledger of its horizon (never in a v1-v12 payload).
+    protective_lifecycle_evidence: GovernedPaperProtectiveLifecycleEvidence | None = None
 
 
 # --- helpers -----------------------------------------------------------------------------------------------------------
@@ -1019,9 +1062,11 @@ def _to_payload(artifact: object) -> dict[str, object]:
 
 def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, object]:
     """The wire payload of one evaluation; a v1-v4 payload is exactly its accepted one and carries no ladder, a v1-v5
-    payload carries no regime evidence, and a v1-v6 payload carries no system-state evidence.
+    payload carries no regime evidence, and a v1-v6 payload carries no system-state evidence. A v14 payload carries the
+    lifecycle ledger where the v9-v12 ones carry the v2 ledger.
 
-    A legacy evidence holding any of them is never serialized (``ValueError``): a forged fact never hides behind it.
+    An evidence holding a fact its rule set does not have is never serialized (``ValueError``): a forged fact never hides
+    behind it.
     """
 
     payload = _to_payload(evidence)
@@ -1034,6 +1079,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
     ):
         if evidence.kill_switch_ladder is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_kill_switch_ladder")
@@ -1046,6 +1092,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
     ):
         if evidence.regime_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_regime_evidence")
@@ -1057,6 +1104,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
     ):
         if evidence.system_state_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_system_state_evidence")
@@ -1067,6 +1115,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
     ):
         if evidence.sizing_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_sizing_evidence")
@@ -1084,6 +1133,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
     ):
         if evidence.risk_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_risk_evidence")
@@ -1091,14 +1141,22 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
     if evidence.rule_set_id not in (
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
     ):
         if evidence.kelly_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_kelly_evidence")
         del payload["kelly_evidence"]
-    if evidence.rule_set_id != GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID:
+    if evidence.rule_set_id not in (
+        GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
+    ):
         if evidence.incubation_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_an_incubation_evidence")
         del payload["incubation_evidence"]
+    if evidence.rule_set_id != GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID:
+        if evidence.protective_lifecycle_evidence is not None:
+            raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_protective_lifecycle_evidence")
+        del payload["protective_lifecycle_evidence"]
     return payload
 
 
@@ -1237,6 +1295,10 @@ def _tightening(observation: _Observation) -> _Outcome:
     if not observation.protection_present:
         return _Outcome(
             _Status.BLOCKED_PROTECTION_UNREPRESENTABLE, "", "stop_tightening_not_representable_on_the_selected_path"
+        )
+    if observation.protective_lifecycle:
+        return _Outcome(
+            _Status.BLOCKED_PROTECTION_UNREPRESENTABLE, "", "unified_protective_policy_requires_human_approval"
         )
     if observation.stop_tightening_method_id == TIGHTENING_DEC9_READING_V1:
         return _Outcome(
@@ -2189,7 +2251,7 @@ _SIZING_CHAIN_CHECKS: tuple[_Check, ...] = (
 
 
 def _protective_ledger_check(observation: _Observation) -> _Outcome:
-    """PROTECTIVE-LEDGER (rule set v9): FAIL while a v2 obligation is open or a proven integrity trigger halts every
+    """PROTECTIVE-LEDGER (rule set v9 on): FAIL while a v2 obligation is open or a proven integrity trigger halts every
     exposure increase at ``t``; otherwise PASS. Read from the decision's derived ledger facts."""
 
     facts = observation.protective_ledger
@@ -2209,6 +2271,11 @@ def _protective_ledger_check(observation: _Observation) -> _Outcome:
     return _Outcome(_Status.PASS, "0", "no_v2_obligation_open_and_no_integrity_halt", (facts.evidence_digest,))
 
 
+# Rule set v14 states the same check over the lifecycle ledger.
+_LIFECYCLE_LEDGER_CLAUSE = (
+    "PRDV4 §1.19, §1.29 S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1 (unified protective doctrine OB-4; approved companion §6.1 and "
+    "§6.6 step 5; §1.19 KS-4 and §1.29 HALT engine disable)"
+)
 # Rule set v9 only: rule set v8's tail with PROTECTIVE-LEDGER appended, only on a decision that carries ledger facts.
 _PROTECTIVE_LEDGER_CHECKS: tuple[_Check, ...] = (
     *_SIZING_CHAIN_CHECKS,
@@ -2290,6 +2357,7 @@ def governed_paper_entry_safety_rule_set(  # noqa: PLR0913
     risk_measurement: bool = False,
     kelly: bool = False,
     incubation: bool = False,
+    protective_lifecycle: bool = False,
 ) -> dict[str, object]:
     """The rule set this module evaluates: every check, in order, with its PRDV4 clause and published threshold.
 
@@ -2315,9 +2383,13 @@ def governed_paper_entry_safety_rule_set(  # noqa: PLR0913
     ``kelly=True`` (only with ``risk_measurement=True``) is rule set v11: rule set v10 with SCALE-1's Kelly-fit term read on
     the RECORD A Kelly evidence (``S1_KELLY_DEFINED_READING_CONSTRUCTION_V1``). ``incubation=True`` (only with
     ``kelly=True``) is rule set v12: rule set v11 read under the one point-in-time incubation authority
-    (``S1_TEMPORAL_AUTHORITY_UNIFIED_CONSTRUCTION_V1``).
+    (``S1_TEMPORAL_AUTHORITY_UNIFIED_CONSTRUCTION_V1``). ``protective_lifecycle=True`` (only with ``incubation=True``) is rule
+    set v14: rule set v12 under a policy v3, with PROTECTIVE-LEDGER read on the lifecycle ledger that replaces the v2 ledger
+    (``S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1``).
     """
 
+    if protective_lifecycle and not incubation:
+        raise _fail("protective_lifecycle_rule_set_needs_the_incubation_rule_set")
     if incubation and not kelly:
         raise _fail("incubation_rule_set_needs_the_kelly_rule_set")
     if kelly and not risk_measurement:
@@ -2685,6 +2757,40 @@ def governed_paper_entry_safety_rule_set(  # noqa: PLR0913
                 "production": "the_production_table_admits_no_row_basis_policy_or_c2_horizon",
             },
         )
+    if protective_lifecycle:
+        del rule_set["protective_ledger_rule"]  # the v2 ledger is not derived under this rule set
+        rule_set.update(
+            rule_set_id=GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
+            contract_id=GOVERNED_PAPER_PROTECTIVE_LIFECYCLE_LEDGER_CONTRACT_ID,
+            checks=[
+                {**item, "clause": _LIFECYCLE_LEDGER_CLAUSE} if item["check_id"] == "PROTECTIVE-LEDGER" else item
+                for item in rule_set["checks"]  # type: ignore[attr-defined]
+            ],
+            protective_rule={
+                **rule_set["protective_rule"],  # type: ignore[dict-item]
+                "FB-STOP-TIGHTENING": "blocked_the_policy_v3_applies_the_milestones_and_no_human_approved_that_policy",
+            },
+            protective_lifecycle_rule={
+                "approved_doctrine": "s1_unified_protective_doctrine_adoption_v2 with amendments A1 and A2",
+                "position_management_rule_set_id": POSITION_MANAGEMENT_V3_RULE_SET_ID,
+                "position_management_rule_set_digest": POSITION_MANAGEMENT_V3_RULE_SET_DIGEST,
+                "ledger_rule_id": GOVERNED_PAPER_PROTECTIVE_LIFECYCLE_LEDGER_RULE_ID,
+                "ledger_rule_digest": GOVERNED_PAPER_PROTECTIVE_LIFECYCLE_LEDGER_RULE_DIGEST,
+                "source": "the_lifecycle_ledger_derived_from_the_one_engine_re_run_under_schedule_v11_its_kill_switch_"
+                "ladder_the_entries_system_state_readings_the_admitted_ir_2_integrity_proofs_the_ctr_source_and_the_"
+                "market_volume_source_never_accepted",
+                "protective_authority": "the_window_of_the_evaluation_and_of_its_schedule_is_that_of_the_dec1_authority_"
+                "proven_from_its_own_inputs_and_revocations_any_other_is_refused",
+                "PROTECTIVE-LEDGER": "fail_while_an_obligation_of_the_position_schedule_is_open_after_the_protective_"
+                "transitions_of_the_instant_or_from_the_earliest_proven_integrity_trigger_otherwise_pass",
+                "schedule": "v11_carries_every_bound_of_v5_to_v9_and_the_declared_protective_plan_only_with_a_policy_v3",
+                "plan": "the_evaluation_is_conditioned_on_the_declared_plan_as_on_the_declared_refusals_the_ledger_says_"
+                "whether_it_is_the_derived_one_and_the_day_seal_settles_both",
+                "without_a_producer": ["liquidity_state", "compliant_splitting_construction", "HC-05d"],
+                "admission": "a_decision_reads_the_admissions_before_it_and_the_triggers_up_to_its_instant_the_settled_"
+                "refusals_and_plan_are_unique",
+            },
+        )
     return rule_set
 
 
@@ -2708,6 +2814,7 @@ def governed_paper_entry_safety_rule_set_digest(  # noqa: PLR0913
     risk_measurement: bool = False,
     kelly: bool = False,
     incubation: bool = False,
+    protective_lifecycle: bool = False,
 ) -> str:
     return edge_sha256_text(
         edge_canonical_json(
@@ -2723,6 +2830,7 @@ def governed_paper_entry_safety_rule_set_digest(  # noqa: PLR0913
                 risk_measurement=risk_measurement,
                 kelly=kelly,
                 incubation=incubation,
+                protective_lifecycle=protective_lifecycle,
             )
         )
     )
@@ -2870,6 +2978,34 @@ GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_DIGEST = governed_paper_entry_sa
     kelly=True,
     incubation=True,
 )
+GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET = governed_paper_entry_safety_rule_set(
+    protective=True,
+    portfolio=True,
+    market_data=True,
+    kill_switch=True,
+    regime=True,
+    system_safety=True,
+    sizing_chain=True,
+    protective_ledger=True,
+    risk_measurement=True,
+    kelly=True,
+    incubation=True,
+    protective_lifecycle=True,
+)
+GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_DIGEST = governed_paper_entry_safety_rule_set_digest(
+    protective=True,
+    portfolio=True,
+    market_data=True,
+    kill_switch=True,
+    regime=True,
+    system_safety=True,
+    sizing_chain=True,
+    protective_ledger=True,
+    risk_measurement=True,
+    kelly=True,
+    incubation=True,
+    protective_lifecycle=True,
+)
 
 
 # --- one decision ------------------------------------------------------------------------------------------------------
@@ -2928,6 +3064,10 @@ def _canonical_observation(observation: object) -> GovernedPaperEntrySafetyObser
     _canonical_risk(observation)
     _canonical_kelly(observation)
     _canonical_incubation(observation)
+    if type(observation.protective_lifecycle) is not bool:
+        raise _fail("observation_malformed:protective_lifecycle")
+    if observation.protective_lifecycle and observation.incubation is None:
+        raise _fail("observation_malformed:protective_lifecycle_without_the_incubation_facts")
     return observation
 
 
@@ -3034,7 +3174,7 @@ def _canonical_risk(observation: GovernedPaperEntrySafetyObservation) -> None:
 
 
 def _canonical_protective_ledger(observation: GovernedPaperEntrySafetyObservation) -> None:
-    """The rule set v9 facts are exact types and exist only on top of rule set v8."""
+    """The ledger facts (rule set v9 on) are exact types and exist only on top of rule set v8."""
 
     facts = observation.protective_ledger
     if facts is None:
@@ -3452,7 +3592,9 @@ def _single_instrument_portfolio(authority: GovernedPaperGenesisAuthority) -> bo
     return len(envelope.sleeve_caps) == 1 and envelope.sleeve_caps[0].sleeve_id == genesis.sleeve_id
 
 
-def _canonical_protection(protection: object, *, instrument: str) -> GovernedPaperEntrySafetyProtection | None:
+def _canonical_protection(
+    protection: object, *, instrument: str, lifecycle: bool
+) -> GovernedPaperEntrySafetyProtection | None:
     if protection is None:
         return None
     if type(protection) is not GovernedPaperEntrySafetyProtection:
@@ -3484,6 +3626,15 @@ def _canonical_protection(protection: object, *, instrument: str) -> GovernedPap
         or window.window_end_ns <= window.window_start_ns
     ):
         raise _fail("protective_window_malformed")
+    proof = protection.protective_authority
+    if not lifecycle:
+        if proof is not None:
+            raise _fail("protective_authority_proof_without_the_protective_lifecycle")
+        return protection
+    if proof is not None and type(proof) is not GovernedPaperProtectiveAuthorityProof:
+        raise _fail("protective_authority_proof_malformed")
+    if window != (None if proof is None else proof.window):
+        raise _fail("protective_window_not_of_the_proven_authority")
     return protection
 
 
@@ -4165,6 +4316,7 @@ def build_governed_paper_entry_safety_evidence(
     risk: GovernedPaperRiskContext | None = None,
     kelly: bool = False,
     incubation: GovernedPaperIncubationContext | None = None,
+    protective_lifecycle: GovernedPaperProtectiveLifecycleContext | None = None,
 ) -> GovernedPaperEntrySafetyEvidence:
     """Evaluate every entry decision of ``run`` over the archive ``dataset`` it was built from (see the module docstring).
 
@@ -4196,7 +4348,11 @@ def build_governed_paper_entry_safety_evidence(
     SCALE-1's Kelly-fit term on it and binds the Kelly evidence. ``incubation`` (rule set v12, only with ``kelly``) is the
     incubation context the day seal supplies: the schedule under evaluation must be a schedule v9, the evaluation derives
     the one incubation authority of the genesis's lineage-edge key, evaluates the entries in decision order on it with the
-    attempts admitted before each, and binds the incubation evidence. A malformed or foreign input raises
+    attempts admitted before each, and binds the incubation evidence. ``protective_lifecycle`` (rule set v14, only with
+    ``incubation`` and a policy v3) names the market-volume source the day seal supplies: the schedule under evaluation must
+    be a schedule v11, the evaluation derives the lifecycle ledger from the same engine re-run, its ladder, the entries'
+    system-state readings and the sources, reads PROTECTIVE-LEDGER on it and binds it in place of the v2 ledger; the
+    ``protection`` then carries the proof of the DEC-1 authority behind its window. A malformed or foreign input raises
     ``GovernedPaperEntrySafetyError``. Pure.
     """
 
@@ -4240,8 +4396,19 @@ def build_governed_paper_entry_safety_evidence(
         raise _fail("incubation_context_malformed")
     if incubation is not None and not kelly:
         raise _fail("incubation_without_the_kelly_rule_set")
+    if protective_lifecycle is not None and type(protective_lifecycle) is not GovernedPaperProtectiveLifecycleContext:
+        raise _fail("protective_lifecycle_context_malformed")
+    if protective_lifecycle is not None and incubation is None:
+        raise _fail("protective_lifecycle_without_the_incubation_rule_set")
     genesis = authority.genesis
-    protection = _canonical_protection(protection, instrument=genesis.instrument)
+    protection = _canonical_protection(
+        protection, instrument=genesis.instrument, lifecycle=protective_lifecycle is not None
+    )
+    # The engine re-runs a schedule v11 under a policy v3 and no other schedule under one, so this settles the schedule too.
+    if protection is not None and (
+        historical_position_management_protective_method(protection.position_management_policy) is not None
+    ) is not (protective_lifecycle is not None):
+        raise _fail("protective_lifecycle_policy_and_rule_set_mismatch")
     if run.status is not EdgeEvidenceStatus.READY or run.gate_verdict is not EdgeGateVerdict.PASS:
         raise _fail("decision_run_not_ready")
     if (
@@ -4280,17 +4447,13 @@ def build_governed_paper_entry_safety_evidence(
     if (
         governed is not None
         and (
-            portfolio.schedule.schema_version  # type: ignore[union-attr]
-            in (
-                HISTORICAL_EXECUTION_KELLY_ADMISSION_SCHEDULE_SCHEMA_VERSION,
-                HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION,
-            )
+            portfolio.schedule.schema_version in HISTORICAL_EXECUTION_KELLY_FIT_SCHEDULE_SCHEMA_VERSIONS  # type: ignore[union-attr]
         )
         is not kelly
     ):
         raise _fail("kelly_schedule_and_rule_set_mismatch")
     if governed is not None and (
-        portfolio.schedule.schema_version == HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION  # type: ignore[union-attr]
+        portfolio.schedule.schema_version in HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS  # type: ignore[union-attr]
     ) is not (incubation is not None):
         raise _fail("incubation_schedule_and_rule_set_mismatch")
     risk_evidence: GovernedPaperRiskEvidence | None = None
@@ -4463,7 +4626,41 @@ def build_governed_paper_entry_safety_evidence(
         [governed_paper_entry_safety_system_state_reading(item) for item in pending] if system_safety else []
     )
     ledger_evidence: GovernedPaperProtectiveLedgerEvidence | None = None
-    if protective_ledger is not None:
+    lifecycle_evidence: GovernedPaperProtectiveLifecycleEvidence | None = None
+    if protective_lifecycle is not None:
+        try:  # derived, never accepted: the sources, re-run, ladder and readings are re-proven by the derivation
+            lifecycle_evidence = derive_governed_paper_protective_lifecycle_ledger(
+                GovernedPaperProtectiveSources(
+                    genesis_digest=genesis.genesis_digest,
+                    dataset=dataset,
+                    economics=portfolio.economics,  # type: ignore[union-attr]
+                    economics_policy=policy,
+                    management_policy=protection.position_management_policy,  # type: ignore[union-attr]
+                    ohlc_archive=protection.ohlc_archive,  # type: ignore[union-attr]
+                    authority=protection.protective_authority,  # type: ignore[union-attr]
+                    integrity=protective_ledger,  # type: ignore[arg-type]
+                    ctr=sizing.ctr_source,  # type: ignore[union-attr]
+                    market_volume=protective_lifecycle.market_volume_source,
+                ),
+                outcome=governed.outcome,  # type: ignore[union-attr,arg-type]
+                ladder=ladder,  # type: ignore[arg-type]
+                system_states=system_states,
+            )
+        except (GovernedPaperProtectivePlanError, GovernedPaperProtectiveLifecycleLedgerError) as exc:
+            raise _fail("protective_lifecycle_not_derivable") from exc
+        pending = [
+            replace(
+                item,
+                protective_ledger=GovernedPaperEntrySafetyProtectiveLedger(
+                    governed_paper_protective_lifecycle_open_at(lifecycle_evidence, item.decision_time_ns),
+                    governed_paper_protective_lifecycle_halted_at(lifecycle_evidence, item.decision_time_ns),
+                    lifecycle_evidence.evidence_digest,
+                ),
+                protective_lifecycle=True,
+            )
+            for item in pending
+        ]
+    elif protective_ledger is not None:
         try:  # derived, never accepted: the re-run, ladder, readings and IR-2 proofs are re-proven by the derivation
             ledger_evidence = derive_governed_paper_protective_ledger(
                 genesis_digest=genesis.genesis_digest,
@@ -4505,7 +4702,9 @@ def build_governed_paper_entry_safety_evidence(
     protective, measured = protection is not None, snapshots is not None
     seed = GovernedPaperEntrySafetyEvidence(
         schema_version=_SCHEMA_VERSION,
-        rule_set_id=GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID
+        rule_set_id=GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID
+        if protective_lifecycle is not None
+        else GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID
         if incubation is not None
         else GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID
         if kelly
@@ -4540,6 +4739,7 @@ def build_governed_paper_entry_safety_evidence(
             risk_measurement=risk is not None,
             kelly=kelly,
             incubation=incubation is not None,
+            protective_lifecycle=protective_lifecycle is not None,
         ),
         genesis_id=genesis.genesis_id,
         genesis_digest=genesis.genesis_digest,
@@ -4567,6 +4767,7 @@ def build_governed_paper_entry_safety_evidence(
         risk_evidence=risk_evidence,
         kelly_evidence=kelly_evidence,
         incubation_evidence=incubation_evidence,
+        protective_lifecycle_evidence=lifecycle_evidence,
     )
     return replace(seed, evidence_digest=edge_payload_digest(_evidence_payload(seed), _DIGEST_FIELD))
 
