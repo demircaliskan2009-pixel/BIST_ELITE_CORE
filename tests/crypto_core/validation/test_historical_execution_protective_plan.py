@@ -116,12 +116,14 @@ def remembered(function: Callable) -> Callable:
 
 
 BASELINE_PROOF = remembered(engine._governed_baseline)  # noqa: SLF001 - the engine's re-proof of one economics result
+ECONOMICS_PROOF = remembered(engine.verify_historical_execution_economics)  # its rebuild, which the sources ask for too
 
 
 @contextlib.contextmanager
 def remembered_proofs() -> Iterator[None]:
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(engine, "_governed_baseline", BASELINE_PROOF)
+        patch.setattr(engine, "verify_historical_execution_economics", ECONOMICS_PROOF)
         yield
 
 
@@ -199,7 +201,10 @@ def book_values(book: Book, *, deep: bool = False) -> dict[str, str]:
 
 
 @functools.cache
-def small_world(small: Small) -> object:
+def small_world(small: Small, unit: Fraction | None = None) -> object:
+    """The archive of ``small`` and a run over it that trades ``unit``: by default ``small.quantity``, which the archive is
+    made for."""
+
     held = lifet.NEGATIVE if small.side == LONG else lifet.POSITIVE
     settlements = 1 + small.hours // 8 + 1
     rates = [held, *small.rates]
@@ -249,7 +254,7 @@ def small_world(small: Small) -> object:
         instrument=lifet.INS,
         evaluation_start_ns=lifet.ANCHOR,
         evaluation_end_ns=small.end,
-        parameter_assignment=lifet.prof.params(n="1", unit=d(small.quantity)),
+        parameter_assignment=lifet.prof.params(n="1", unit=d(small.quantity if unit is None else unit)),
     )
     return lifet.econ.World(run, dataset, registry)
 
@@ -288,8 +293,8 @@ def atr_archive(atr: Fraction):  # noqa: ANN201
 
 
 @functools.cache
-def baseline(small: Small):  # noqa: ANN201
-    w, policy = small_world(small), economics_policy()
+def baseline(small: Small, unit: Fraction | None = None):  # noqa: ANN201
+    w, policy = small_world(small) if unit is None else small_world(small, unit), economics_policy()
     return lifet.build_historical_execution_economics(
         w.run,
         expected_run_digest=w.run.run_digest,
@@ -702,6 +707,7 @@ def test_the_price_may_gap_through_the_stop_and_the_fill_takes_a_later_book() ->
 # --- B. the position schedule and its children ------------------------------------------------------------------------------------
 
 START = 5 * MINUTE  # minute 0 of every scenario below, after the opening fill
+D1 = lifet.decision_instant(1) - T0  # the second decision, 8 h after the opening one
 
 
 def minute(value: object) -> int:
@@ -1218,8 +1224,8 @@ def test_a_fill_and_the_start_of_a_reference_at_one_instant_follow_their_proven_
         assert F(joined.closed_quantity) == F(joined.consumed_quantity) == 40 - quantity
 
 
-def test_an_unproven_order_against_a_v1_fill_leaves_two_possible_parents() -> None:
-    # E-34, CO-5
+def test_an_unproven_order_against_a_v1_fill_proves_no_parent_quantity() -> None:
+    # WC-77, FC-3, CO-5; E-34
     # a STOP closes 12 of 50 at minute 2, and an integrity proof carries the same timestamp and no phase
     small = Small(
         quantity=F(50),
@@ -1227,11 +1233,105 @@ def test_an_unproven_order_against_a_v1_fill_leaves_two_possible_parents() -> No
         books=(Book(minute(2), depth=F(600)), Book(minute(3), half_spread=F(-1))),
         hours=1,
     )
-    for adv, gate in ((F(4800), GATE.UNPROVEN), (F(5000), GATE.DOES_NOT_APPLY), (F(3700), GATE.APPLIES)):
+    for adv in (
+        F(5000),  # 50 and 38 are both at most its hundredth
+        F(4800),  # only 38 is
+        F(3700),  # neither is
+    ):
         outcome = governed(small, plan_of(small, trigger(KS4, minute(2), UNPROVEN), adv=adv))
         opened = outcome.protective_schedule_events[0]
-        assert (opened.reference_quantities, opened.splitting_gate) == ((d(50), d(38)), gate), adv
+        assert (opened.reference_quantities, opened.splitting_gate) == ((d(50), d(38)), GATE.UNPROVEN), adv
         assert F(opened.remaining_quantity) == 38
+        # one nanosecond later the fill precedes the proof, and the gate has its answer
+        settled = governed(small, plan_of(small, trigger(KS4, minute(2) + 1, UNPROVEN), adv=adv))
+        opened = settled.protective_schedule_events[0]
+        gate = GATE.APPLIES if 38 * 100 > adv else GATE.DOES_NOT_APPLY
+        assert (opened.reference_quantities, opened.splitting_gate) == ((d(38),), gate), adv
+
+
+@pytest.mark.parametrize("side", SIDES)
+@pytest.mark.parametrize("kind", [KS4, SS4])
+@pytest.mark.parametrize("reduced", [False, True], ids=["it opens the schedule", "it joins SS-2"])
+def test_an_integrity_proof_at_the_instant_of_a_decision_fill_admits_no_attempt(
+    side: str, kind: HistoricalProtectiveObligationKind, reduced: bool
+) -> None:
+    # WC-53, WC-77, WC-94, FC-3, CO-5; R-15, R-22, E-34
+    # a decision exit takes 20 of 40, and the proof carries the timestamp of that fill and no phase
+    at = D1 + 21 * SECOND
+    books = (Book(at, F(1000)), *(Book(at + k * MINUTE) for k in (1, 2)))
+    small = Small(side=side, quantity=F(40), books=books, hours=9, rates=(lifet.NEUTRAL,))
+    earlier = (trigger(SS2, D1 - 5 * MINUTE, AFTER),) if reduced else ()
+    for adv in (
+        F(4800),  # 40 and 20 are both below its hundredth
+        F(4000),  # 40 is exactly its hundredth
+        F(4000) - F(1, 10**12),  # 20 is below it, 40 no longer
+        F(2000) - F(1, 10**12),  # 40 and 20 are both above it
+        F(400) - F(1, 10**12),  # and above its twentieth
+    ):
+        # the shared reference of SS-2 froze 4,800, and no reading after the proof changes a frozen one
+        facts = {"adv": adv_at((-HOUR, 4800), (D1 - MINUTE, adv), (at + SECOND, 10**9))}
+        outcome = governed(small, plan_of(small, *earlier, trigger(kind, at, UNPROVEN), **facts))
+        started = outcome.protective_schedule_events[-1]
+        assert (started.event_kind, started.obligation_kind, started.reference_quantities, started.splitting_gate) == (
+            EVENT.JOINED if reduced else EVENT.OPENED,
+            kind,
+            (d(40), d(20)),
+            GATE.UNPROVEN,
+        ), adv
+        # the exit keeps its fill, and the 20 it left are asked for once and admitted nowhere
+        assert children(outcome) == [(kind, at, 20, REJECTED, 0, None, refusal("CAP_UNPROVEN", "splitting_gate"))]
+        assert position_at_end(outcome) == sign_of(side) * 20
+        assert len(outcome.fee_cashflows) == 2  # noqa: PLR2004 - the opening and the exit
+        # one nanosecond later the exit precedes the proof: its parent quantity is 20 alone, and the gate has its answer
+        outcome = governed(small, plan_of(small, *earlier, trigger(kind, at + 1, UNPROVEN), **facts))
+        started = outcome.protective_schedule_events[-1 if 20 * 100 > adv else -2]
+        applies = refusal("ENGINE_UNREPRESENTABLE", "splitting_gate")
+        assert started.reference_quantities == (d(20),)
+        assert children(outcome) == [
+            (kind, at + 1, 20, REJECTED, 0, None, applies)
+            if 20 * 100 > adv
+            else (kind, at + 1, 20, FILLED, 20, at + MINUTE, "filled")
+        ], adv
+
+
+def test_an_unproven_order_matters_only_to_a_proof_that_starts_a_reference() -> None:
+    # WC-77, WC-78, FC-3, CO-5
+    # SS-3 is the first full closure, so KS-4 starts nothing at the instant of the decision fill and leaves the gate alone
+    at = D1 + 21 * SECOND
+    small = Small(quantity=F(40), books=(Book(at, F(1000)), Book(at + MINUTE)), hours=9, rates=(lifet.NEUTRAL,))
+    facts = (trigger(SS3, D1 - 5 * MINUTE, AFTER), trigger(KS4, at, UNPROVEN))
+    outcome = governed(small, plan_of(small, *facts))
+    joined = outcome.protective_schedule_events[1]
+    assert (joined.event_kind, joined.reference_quantities, joined.splitting_gate) == (EVENT.JOINED, (), None)
+    assert children(outcome) == [(KS4, at, 20, FILLED, 20, at + MINUTE, "filled")]
+
+
+@pytest.mark.parametrize("kind", [KS4, SS4])
+def test_no_nonurgent_child_is_derived_before_a_proof_without_an_order_against_it(
+    kind: HistoricalProtectiveObligationKind,
+) -> None:
+    # CO-4, CO-5, CO-6; R-22, R-26, E-33
+    # the book of minute 1 is the first instant that supports a child of KS-2, and the integrity proof shares that instant
+    small = Small(books=tuple(Book(minute(k)) for k in (1, 2, 3)), hours=1)
+
+    def proven_at(offset: int) -> list[tuple]:
+        plan = plan_of(
+            small,
+            trigger(KS2, minute(0)),
+            trigger(kind, minute(1) + offset, UNPROVEN),
+            limit=lambda book, at: F(10**6) if at >= minute(1) else None,
+        )
+        return children(governed(small, plan))
+
+    reduction = (KS2, minute(1), 5, FILLED, 5, minute(2), "filled")
+    assert proven_at(-1) == [(kind, minute(1) - 1, 10, FILLED, 10, minute(2), "filled")]
+    assert proven_at(0) == [
+        (kind, minute(1), 10, FILLED, 10, minute(2), "filled")
+    ]  # the one place goes to the stronger
+    assert proven_at(1) == [
+        reduction,
+        (kind, minute(2), 5, FILLED, 5, minute(3), "filled"),
+    ]  # which waits for the child
 
 
 def test_a_join_that_is_not_the_first_closure_starts_no_reference() -> None:
@@ -1552,8 +1652,6 @@ def test_an_odd_position_ends_half_a_unit_short_of_its_reduction_target() -> Non
 
 # --- G. decision exits, day changes, restarts and replays ---------------------------------------------------------------------------------------
 
-D1 = lifet.decision_instant(1) - T0  # the second decision, 8 h after the opening one
-
 
 def test_a_decision_exit_counts_in_what_is_closed_and_never_in_what_children_consumed() -> None:
     # WC-71, WC-94, R-06, E-34
@@ -1812,6 +1910,165 @@ def test_the_economics_result_v3_seals_its_stop_path_and_survives_no_change() ->
     legacy = baseline(replace(small, management="v2"))
     assert legacy.schema_version == "historical-execution-economics.v2"
     assert "stop_steps" not in historical_execution_economics_to_dict(legacy)
+
+
+# --- I. what the record of an order says of its request ---------------------------------------------------------------------------------------------
+
+NO_WINDOW = "governed_paper_protective_authority_missing"
+NO_WINDOW_AT_FILL = f"{NO_WINDOW}_at_fill"
+UNUSABLE = {  # books the fill model rejects, with the reason it gives
+    "book_crossed": {"half_spread": F(-1, 100)},
+    "spread_exceeds_max": {"half_spread": F(1)},
+    "insufficient_depth": {"depth": F(0)},
+}
+
+
+def window_until(end: int) -> dict[str, object]:
+    return {"protective_windows": (HistoricalExecutionProtectiveWindow(T0 - HOUR, T0 + end, "a" * 64),)}
+
+
+def accounts(outcome: object) -> list[tuple]:
+    """``(reason, requested, filled, cancelled)`` of every protective order, in the order of their records."""
+
+    orders = {item.attempt_id for item in outcome.protective_attempts}  # type: ignore[attr-defined]
+    orders |= {item.child_id for item in outcome.protective_children}  # type: ignore[attr-defined]
+    return [
+        (item.reason, F(item.requested_quantity), F(item.filled_quantity), F(item.cancelled_quantity))
+        for item in outcome.fills  # type: ignore[attr-defined]
+        if item.intent_id in orders
+    ]
+
+
+@pytest.mark.parametrize("side", SIDES)
+@pytest.mark.parametrize("unusable", [None, *UNUSABLE], ids=lambda item: item or "usable")
+def test_a_nonurgent_child_that_was_not_admitted_has_nothing_cancelled(side: str, unusable: str | None) -> None:
+    # WC-20, WC-22, WC-28, WC-59, WC-60, WC-74, WC-76, WC-77; R-17, E-07, E-16, E-17, E-23, EX-6, EX-14
+    """KS-2 asks for 20 of 40 at minute 0, and minute 1 brings the first book. Everything but the request bound is asked
+    before the model reads that book, so its state changes nothing."""
+
+    first = Book(minute(1), **({} if unusable is None else UNUSABLE[unusable]))  # type: ignore[arg-type]
+    small = Small(side=side, quantity=F(40), books=(first,), hours=1)
+    half = trigger(KS2, minute(0))
+    joins, late = trigger(KS3, minute(F(1, 2))), minute(F(1, 4))
+    for reason, plan, bounds in (
+        (NO_WINDOW, plan_of(small, half), window_until(minute(0))),
+        (NO_WINDOW_AT_FILL, plan_of(small, half), window_until(minute(1))),
+        (GATE_AT_FILL, plan_of(small, half, joins, adv=adv_at((-HOUR, 4800), (late, 3600))), {}),
+        (GATE_UNPROVEN_AT_FILL, plan_of(small, half, joins, adv=adv_at((-HOUR, 4800), (late, None))), {}),
+    ):
+        outcome = governed(small, plan, **bounds)
+        assert accounts(outcome) == [(reason, 20, 0, 0)]
+        assert (position_at_end(outcome), len(outcome.fee_cashflows)) == (sign_of(side) * 40, 1)
+        assert outcome.pending_protective_child_digest is None
+    # a reference whose start has no order against the fill; the attempt of KS-4 behind it then meets no book at all
+    outcome = governed(small, plan_of(small, half, trigger(KS4, minute(1), UNPROVEN)))
+    unordered = refusal("CAP_UNPROVEN", "reference_order_at_fill")
+    assert accounts(outcome) == [(unordered, 20, 0, 0), ("no_eligible_book_observation", 40, 0, 0)]
+    # the strict bound is read off the book, behind the model's own tests of it
+    for at_execution, code in ((F(20), "DEPTH_CAP_EXCEEDED"), ((None, F(21)), "CAP_UNPROVEN"), (None, "CAP_UNPROVEN")):
+        plan = plan_of(small, half, limit=lambda book, at, late=at_execution: {0: F(21)}.get(book, late))
+        found = accounts(governed(small, plan))
+        assert found[0] == (
+            (refusal(code, "request_bound_at_fill"), 20, 0, 0) if unusable is None else (unusable, 20, 0, 20)
+        )
+
+
+@pytest.mark.parametrize("kind", [KS4, SS4])
+@pytest.mark.parametrize("unusable", [None, *UNUSABLE], ids=lambda item: item or "usable")
+def test_an_integrity_attempt_that_was_not_admitted_has_nothing_cancelled(
+    kind: HistoricalProtectiveObligationKind, unusable: str | None
+) -> None:
+    # WC-46, WC-49, WC-50, WC-51, WC-53, R-15, R-22, E-16, E-17, E-23, E-24, E-34, EX-6, EX-14
+    first = Book(minute(1), **({} if unusable is None else UNUSABLE[unusable]))  # type: ignore[arg-type]
+    small = Small(quantity=F(40), books=(first,), hours=1)
+    proof = trigger(kind, minute(0), UNPROVEN)
+    flatten = (HistoricalExecutionFlattenWindow(T0 + minute(0), T0 + minute(1), digest("flatten")),)
+    for reason, adv, bounds in (
+        (NO_WINDOW, ADV, window_until(minute(0))),
+        (NO_WINDOW_AT_FILL, ADV, window_until(minute(1))),
+        ("governed_paper_flatten_authority_missing_at_fill", ADV, {"flatten_windows": flatten}),
+        (refusal("ENGINE_UNREPRESENTABLE", "splitting_gate"), F(3600), {}),
+        (refusal("CAP_UNPROVEN", "splitting_gate"), None, {}),
+    ):
+        outcome = governed(small, plan_of(small, proof, adv=adv), **bounds)
+        assert accounts(outcome) == [(reason, 40, 0, 0)]
+        assert (position_at_end(outcome), len(outcome.fee_cashflows)) == (40, 1)
+        assert F(outcome.protective_children[0].demanded_quantity) == 40  # the whole remainder is demanded all the same
+    admitted = accounts(governed(small, plan_of(small, proof)))
+    assert admitted[0] == (("filled", 40, 40, 0) if unusable is None else (unusable, 40, 0, 40))
+
+
+@pytest.mark.parametrize("cause", ["STOP", "MAX_HOLD"])
+@pytest.mark.parametrize("unusable", [None, *UNUSABLE], ids=lambda item: item or "usable")
+def test_a_v1_attempt_that_was_not_admitted_has_nothing_cancelled(cause: str, unusable: str | None) -> None:
+    # WC-22, WC-72, E-15, E-17, E-22, E-23, EX-14, EX-18
+    due = minute(0) if cause == "STOP" else DAY
+    first = Book(due + MINUTE, **({} if unusable is None else UNUSABLE[unusable]))  # type: ignore[arg-type]
+    small = Small(
+        books=(first,),
+        marks=((seen(due), F("98.8")),) if cause == "STOP" else (),
+        hours=1 if cause == "STOP" else 25,
+    )
+    plan = plan_of(small)
+    for reason, end in ((NO_WINDOW, due), (NO_WINDOW_AT_FILL, due + MINUTE)):
+        outcome = governed(small, plan, **window_until(end))
+        assert accounts(outcome) == [(reason, 10, 0, 0)]
+        assert (position_at_end(outcome), len(outcome.fee_cashflows)) == (10, 1)
+        assert outcome.protective_obligations[0].discharged_at_ns is None
+    # with its window the attempt reaches the model; the one behind a rejected book finds no other book and stays pending
+    admitted = governed(small, plan)
+    pending = ("no_eligible_book_observation", 10, 0, 0)
+    assert accounts(admitted) == ([("filled", 10, 10, 0)] if unusable is None else [(unusable, 10, 0, 10), pending])
+    assert (admitted.pending_protective_attempt_digest is None) is (unusable is None)
+
+
+def test_the_model_cancels_exactly_what_it_leaves_of_a_request_it_judged() -> None:
+    # WC-17, WC-18, WC-72, E-12, E-15, EX-14, EX-15
+    partial = "visible_depth_cap_partial_remainder_cancelled"
+    books = tuple(Book(minute(k), depth=F(100)) for k in (1, 2, 3, 4, 5, 6))  # the model takes 2 of each
+    small = Small(books=books, hours=1)
+    whole = [(partial, 10 - 2 * k, 2, 8 - 2 * k) for k in range(4)]
+    assert accounts(governed(small, plan_of(small, trigger(KS4, minute(0), UNPROVEN)))) == [*whole, ("filled", 2, 2, 0)]
+    assert accounts(governed(small, plan_of(small, trigger(KS2, minute(0))))) == [
+        (partial, 5, 2, 3),
+        (partial, 3, 2, 1),
+        ("filled", 1, 1, 0),
+    ]
+    stopped = replace(small, marks=((seen(minute(0)), F("98.8")),))
+    assert accounts(governed(stopped, plan_of(stopped))) == [*whole, ("filled", 2, 2, 0)]
+
+
+def test_every_accepted_schedule_keeps_the_cancelled_quantity_it_states() -> None:
+    # VV-2; T-24, E-37
+    accepted = Small(books=(Book(minute(1)),), marks=((seen(minute(0)), F("98.8")),), hours=1, management="v2")
+    bare = replace(accepted, books=())
+    v9 = HISTORICAL_EXECUTION_INCUBATION_ADMISSION_SCHEDULE_SCHEMA_VERSION
+    for small, reason, bounds in (
+        (accepted, NO_WINDOW, window_until(minute(0))),
+        (accepted, NO_WINDOW_AT_FILL, window_until(minute(1))),
+        (bare, "no_eligible_book_observation", {}),
+    ):
+        result = baseline(small)
+        schedule = schedule_of(small, plan_of(small), schema_version=v9, protective_plan=None, **bounds)
+        outcome = simulate_historical_execution_governed_paper(
+            result, expected_result_digest=result.result_digest, schedule=schedule
+        )
+        assert accounts(outcome) == [(reason, 10, 0, 10)]  # the whole request, as every accepted record states it
+        unified = replace(small, management="v3")
+        assert accounts(governed(unified, plan_of(unified), **bounds)) == [(reason, 10, 0, 0)]
+
+
+def test_a_decision_order_keeps_its_accepted_record_under_the_unified_schedule() -> None:
+    # EX-17; E-04, VV-2
+    small = Small(books=(Book(D1 + 21 * SECOND),), hours=9)
+    outcome = governed(small, plan_of(small, trigger(KS4, 0, UNPROVEN)))
+    decided = {item.intent_id for item in outcome.intents}
+    rows = [(item.reason, item.requested_quantity, item.cancelled_quantity) for item in outcome.fills]
+    assert len(decided) == len(rows) == 2  # noqa: PLR2004
+    assert rows == [
+        ("governed_paper_exposure_halted_at_fill", d(10), d(10)),
+        ("governed_paper_exposure_halted", d(10), d(10)),
+    ]
 
 
 def test_the_new_engine_paths_read_no_clock_file_or_float() -> None:

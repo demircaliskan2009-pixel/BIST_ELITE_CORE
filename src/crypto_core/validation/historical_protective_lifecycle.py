@@ -186,7 +186,8 @@ class HistoricalProtectiveReference:
     """One PI-2 reference: its instant, its parent quantity and the ADV frozen there (None while unproven).
 
     ``parents`` holds one quantity. It holds two only when the proof that started the reference carries no order against a
-    fill of its own nanosecond: the position before and after that fill. A test is then proven only where both agree.
+    fill of its own nanosecond: the position before and after that fill. Which of them counts is then unproven, and so is
+    every test on it, also one that both of them would answer alike (FC-3, EX-10, CO-5).
     """
 
     start_ns: int
@@ -194,12 +195,11 @@ class HistoricalProtectiveReference:
     adv: Fraction | None
 
     def exceeds(self, ratio: Fraction) -> bool | None:
-        """Whether the parent quantity is strictly above ``ratio x ADV``; None when that is unproven."""
+        """Whether the parent quantity is strictly above ``ratio x ADV``; None when either of the two is unproven."""
 
-        if self.adv is None:
+        if self.adv is None or len(self.parents) != 1:
             return None
-        answers = {parent > ratio * self.adv for parent in self.parents}
-        return answers.pop() if len(answers) == 1 else None
+        return self.parents[0] > ratio * self.adv
 
 
 class HistoricalProtectiveScheduleState:

@@ -10,9 +10,23 @@ whole protective lifecycle of every excursion: the stop, the v1 obligations, the
 classes at its decision and again at its execution, the fills with their fees and funding, and every deadline. Each record of
 the engine must be the one this module expects next, and none may be left over; a difference raises
 (``outcome_contradicted``) and no ledger exists over that outcome. Nothing here reaches the engine, and no protective
-arithmetic is shared with it: ``historical_protective_lifecycle`` is never imported. Taken as given are the accepted readings
-behind the sources (ATR, depth within 5 bps, CTR, ADV, market volume), the scale-18 grid, and the entry side: which intents
-the run decided and which of them its admission rules refused.
+arithmetic is shared with it: ``historical_protective_lifecycle`` is never imported.
+
+Given. This module does not prove the accepted readings behind the sources (ATR, depth within 5 bps, CTR, ADV, market
+volume), the scale-18 grid, or that an entry rule had a reason to refuse an order. Its caller also gives the risk states of the
+same re-run: the kill-switch ladder and the system-state readings. They follow from inputs that only the entry gate has, and
+that gate reads this ledger, so they are not derived here. Their digests and their binding to the evaluation are checked, and
+the evidence names them, so a reader sees which ones were read. That they are the right ones is proven where they are
+derived: in the gate, from the same re-run, and in the day seal, which rebuilds that gate.
+
+Authority. The schedule's DEC-1 windows and their digests are claims of the outcome under test, so nothing here acts on them.
+The window comes from the proven authority behind the sources, and it is asked twice: at the instant an exit is built, and
+again at the instant it would fill. An outcome whose schedule states another window, or states none where one is proven, has
+no ledger. The evidence names the authority, the revocations that were read and the window they leave.
+
+Decisions. What the run decided is not taken from the outcome either: the sources carry the run that their proven economics
+replay. The order of each decision is rebuilt from the decision, the unit and the position, and an outcome with another
+order, one more or one less has no ledger.
 
 Coordinates of one nanosecond, in order: ``FUNDING``, ``BEFORE_FILLS`` (the engine's PROTECTIVE phase), ``FILL`` (at most one
 order resolves), ``AFTER_FILLS`` (where a fill resolved or a later proof acts), ``DEADLINES``. A nonurgent child is expected
@@ -40,8 +54,8 @@ Records. One hash chain per excursion; every identifier is a content identity, n
 replay over a later archive yields the same prefix (``governed_paper_protective_lifecycle_prefix_digest``). A decision and its
 outcome are separate events, and an exit still in flight at the horizon has only the first.
 
-The plan. The walk applies the triggers the schedule declares. ``plan_is_derived`` says whether that plan is the one this
-evaluation's own ladder, readings and sources imply; a seal requires it. The liquidity state has no authorized producer, so a
+The plan. The walk applies the triggers the schedule declares. ``plan_is_derived`` says whether that plan is the one the named
+ladder and readings imply over these sources; a seal requires it. The liquidity state has no authorized producer, so a
 declared liquidity window is refused and every participation rate is the lower one.
 
 The evidence proves no venue fill, order, closed position, readiness or production authority.
@@ -134,6 +148,7 @@ _OUTCOME = HistoricalExecutionFillOutcome
 _V1 = HistoricalExecutionProtectiveTriggerKind
 _CLAIM = HistoricalExecutionScheduleEventKind
 _ACTION = HistoricalExecutionIntentAction
+_DIRECTION = {"LONG": 1, "SHORT": -1, "FLAT": 0}  # the sign of the position a decision asks for
 _BUY, _SELL = HistoricalExecutionSide.BUY, HistoricalExecutionSide.SELL
 _FULL_CLOSURE = (*HISTORICAL_PROTECTIVE_INTEGRITY_KINDS, *HISTORICAL_PROTECTIVE_CLOSURE_KINDS)
 # EX-17 and OD-10: what an integrity halt asks for beside the flatten, whether it is represented here, and what holds then.
@@ -321,8 +336,9 @@ class GovernedPaperLifecycleV1Trigger:
 class GovernedPaperLifecycleReference:
     """One reference of PI-2: its parent quantity and frozen ADV, and the exact answers of the two tests on them (EX-10).
 
-    There are two parent quantities where the proof that started it has no order against a fill of its nanosecond; a test is
-    then proven only where both agree. No compliant splitting construction is proven, so a gate that applies blocks.
+    There are two parent quantities where the proof that started it has no order against a fill of its nanosecond. Neither
+    is proven to be the one, so both tests are unproven whatever each quantity would answer. No compliant splitting
+    construction is proven, so a gate that applies blocks.
     """
 
     started_ns: int
@@ -356,8 +372,10 @@ class GovernedPaperLifecycleCap:
 class GovernedPaperLifecycleRequestTest:
     """Limits (a) and (b) of EX-9 at one instant against one book: the depth within 5 bps, the CTR reading, the exact bound.
 
-    ``most`` is the largest quantity on the grid proven to pass. ``status`` is the companion's answer (PASS, FAIL, BLOCKED)
-    for the request asked about, "" at a deadline, where no request is.
+    ``most`` is the largest quantity on the grid proven to pass. ``status`` is the companion's answer for the request asked
+    about, "" at a deadline, where no request is: PASS strictly below a proven bound, FAIL at or above a bound that a
+    complete depth proves, BLOCKED while an operand leaves both open. Without a CTR the bound is unknown, but it is never
+    more than 2% of the depth, so a request from there on fails all the same.
     """
 
     time_ns: int
@@ -380,7 +398,9 @@ class GovernedPaperLifecycleObligation:
     """One trigger of the position schedule: it opened the schedule, joined it, or was covered (FC-2) and opened nothing.
 
     The targets are the exact ones right after it. ``counted_fill_ids`` are the fills behind ``C`` by then, and an exit in
-    flight is named beside them because it closed nothing yet.
+    flight is named beside them because it closed nothing yet. An anchor quantity, or a closure target, is None where it
+    rests on the position at an integrity proof that has no order against a fill of its nanosecond. The demand is proven
+    there all the same: such a proof asks for the whole remaining position.
     """
 
     obligation_id: str
@@ -391,14 +411,14 @@ class GovernedPaperLifecycleObligation:
     deadline_ns: int | None
     schedule_id: str
     anchor_ns: int | None
-    anchor_quantity: str
+    anchor_quantity: str | None
     anchor_digest: str
     covering_obligation_ids: tuple[str, ...]
     reference: GovernedPaperLifecycleReference | None
     closure_deadline_before_ns: int | None
     closure_deadline_after_ns: int | None
     reduction_target: str
-    closure_target: str
+    closure_target: str | None
     demand: str
     counted_fill_ids: tuple[str, ...]
     in_flight_exit_id: str
@@ -437,7 +457,11 @@ class GovernedPaperLifecycleExit:
 class GovernedPaperLifecycleExitResult:
     """The outcome of one exit at its execution, with every admission test there, also those behind the first refusal.
 
-    ``unordered_proof_digests`` are proofs of this nanosecond that would start a reference and have no order against it.
+    Admission, model and fill are facts of their own. ``modelled`` says that the outcome is the fill model's: it filled the
+    request, in part or whole, or rejected the book. An admission refused it otherwise, and then the model cancelled nothing,
+    so ``cancelled_quantity`` is zero and the request stays demanded. ``book_rejection`` is what the model has against that
+    book, also where a refusal came first ("" for nothing). ``unordered_proof_digests`` are proofs of this nanosecond that
+    would start a reference and have no order against it.
     """
 
     exit_id: str
@@ -445,6 +469,9 @@ class GovernedPaperLifecycleExitResult:
     obligation_id: str
     outcome: HistoricalExecutionFillOutcome
     reason: str
+    modelled: bool
+    cancelled_quantity: str
+    book_rejection: str
     book_record_digest: str
     protective_authority_digest: str
     flatten_authority_digest: str
@@ -456,7 +483,8 @@ class GovernedPaperLifecycleExitResult:
 
 @dataclass(frozen=True)
 class GovernedPaperLifecycleCountedFill:
-    """One verified close-only fill since the anchor, as ``C`` counts it; ``shared`` when it also counts in ``F``."""
+    """One verified close-only fill since the anchor, as ``C`` counts it; ``shared`` when it also counts in ``F``. A fill that
+    has no order against the proof that anchored the schedule is not proven to follow it and is not counted."""
 
     fill_id: str
     time_ns: int
@@ -615,10 +643,14 @@ class GovernedPaperProtectiveLifecycleEvidence:
     horizon_ns: int
     governed_outcome_digest: str
     kill_switch_ladder_digest: str
+    system_state_reading_digests: tuple[str, ...]
     position_management_policy_digest: str
     book_source_digest: str
     ctr_source_digests: tuple[str, ...]
     market_volume_source_digests: tuple[str, ...]
+    protective_authority_digest: str | None  # None where no DEC-1 authority was proven
+    protective_revocation_digests: tuple[str, ...]
+    protective_window: tuple[int, int] | None  # [start, end) of what that authority authorizes, None for nothing
     integrity_triggers: tuple[GovernedPaperIntegrityTrigger, ...]
     integrity_halt_from_ns: int | None
     integrity_halt_duties: tuple[GovernedPaperLifecycleHaltDuty, ...]  # none without a halt
@@ -736,7 +768,13 @@ def governed_paper_protective_lifecycle_ledger_rule() -> dict[str, object]:
         **{name: POSITION_MANAGEMENT_V3_RULE_SET[name] for name in stated},
         "missed_deadline": POSITION_MANAGEMENT_V3_RULE_SET["missed_deadline"],
         "reconstruction": {
-            "inputs": "authenticated_sources_visible_at_each_instant_and_the_entry_side_of_the_outcome",
+            "inputs": "authenticated_sources_visible_at_each_instant_and_the_refusals_of_the_entry_rules",
+            "decisions": "those_of_the_run_that_the_proven_economics_replay_each_order_is_rebuilt_from_its_decision_the_unit_"
+            "and_the_position",
+            "risk_states": "the_ladder_and_the_system_state_readings_of_the_same_re_run_given_by_the_caller_and_named_by_the_"
+            "evidence",
+            "protective_authority": "the_proven_dec1_authority_and_revocations_of_the_sources_asked_at_each_exit_and_at_each_"
+            "fill_a_schedule_that_states_another_window_has_no_ledger",
             "engine_records": "each_one_equals_the_expected_next_one_and_none_is_left_over",
             "arithmetic": "own_arithmetic_none_shared_with_the_engine",
             "contradiction": "no_ledger_exists_over_the_outcome",
@@ -932,6 +970,8 @@ class _Excursion:
         self.anchor: int | None = None
         self.anchor_quantity = self.closed = self.consumed = _ZERO
         self.closure_start: tuple[int, Fraction, Fraction] | None = None  # t_full, C_full, Q_full
+        # False where a fill of the nanosecond has no order against the proof that anchored, or started the closure.
+        self.anchor_settled = self.closure_settled = True
         self.references: list[_Reference] = []
         self.obligations: dict[HistoricalProtectiveObligationKind, _Open] = {}
         self.counted: list[GovernedPaperLifecycleCountedFill] = []
@@ -996,10 +1036,7 @@ class _Walk:
     """One pass over an evaluation, nanosecond by nanosecond (internal)."""
 
     def __init__(
-        self,
-        sources: GovernedPaperProtectiveSources,
-        outcome: HistoricalExecutionGovernedPaperOutcome,
-        decision_instants: tuple[int, ...],
+        self, sources: GovernedPaperProtectiveSources, outcome: HistoricalExecutionGovernedPaperOutcome
     ) -> None:
         self.sources, self.outcome = sources, outcome
         self.horizon = sources.horizon_ns
@@ -1027,8 +1064,8 @@ class _Walk:
         plan = schedule.protective_plan
         if plan is None:  # pragma: no cover - a schedule v11 carries its plan
             raise _fail("outcome_needs_the_schedule_v11_re_run")
-        self.authorities = tuple(
-            (item.window_start_ns, item.window_end_ns, item.authority_digest) for item in schedule.protective_windows
+        self.authorities = tuple(  # the proven ones, never the schedule's
+            (item.window_start_ns, item.window_end_ns, item.authority_digest) for item in sources.protective_windows
         )
         self.flatten = tuple(
             (item.window_start_ns, item.window_end_ns, item.authority_digest) for item in schedule.flatten_windows
@@ -1040,7 +1077,7 @@ class _Walk:
         self.late_instants = {item.time_ns for item in plan.triggers if item.order is not _ORDER.BEFORE_FILLS} | {
             time_ns for time_ns, follows in self.state_times if follows
         }
-        self.decision_instants = decision_instants
+        self.decision_instants = [item.decision_time_ns for item in sources.decisions]
         self.orders = {item.intent_id: (place, item) for place, item in enumerate(outcome.fills)}
         if len(self.orders) != len(outcome.fills):
             raise _fail("outcome_contradicted:order:duplicate")
@@ -1074,7 +1111,7 @@ class _Walk:
         self.closed: list[GovernedPaperLifecycleExcursion] = []
         self.now = sources.start_ns
         instants = {
-            *decision_instants,
+            *self.decision_instants,
             *self.book_times,
             *(item.visible_ns for item in sources.marks),
             *self.trigger_times,
@@ -1256,8 +1293,10 @@ class _Walk:
             status = "BLOCKED"
             if bound is not None and requested < bound:
                 status = "PASS"
-            elif visible is not None and exact and requested >= self.depth_fraction * visible:
-                status = "FAIL"
+            elif visible is not None and exact:
+                # The depth is complete, so a proven bound is the bound itself. An unproven CTR can only lower it from here.
+                highest = self.depth_fraction * visible if bound is None else bound
+                status = "FAIL" if requested >= highest else "BLOCKED"
         return GovernedPaperLifecycleRequestTest(
             time_ns=now,
             book_record_digest=None if book is None else book.record_digest,
@@ -1275,14 +1314,11 @@ class _Walk:
         )
 
     def _above(self, parents: tuple[Fraction, ...], adv: Fraction | None, ratio: Fraction) -> _GATE:
-        """One strict 1/100 or 1/20 test of EX-10 on a reference's own pair."""
+        """One strict 1/100 or 1/20 test of EX-10 on a reference's own pair. Two possible parents are no proven one."""
 
-        if adv is None:
+        if adv is None or len(parents) != 1:
             return _GATE.UNPROVEN
-        answers = {parent > adv * ratio for parent in parents}
-        if len(answers) == 2:  # noqa: PLR2004 - the position before and after a fill of no proven order disagree
-            return _GATE.UNPROVEN
-        return _GATE.APPLIES if True in answers else _GATE.DOES_NOT_APPLY
+        return _GATE.APPLIES if parents[0] > adv * ratio else _GATE.DOES_NOT_APPLY
 
     def _participation(self, excursion: _Excursion, now: int, needed: Fraction) -> list[GovernedPaperLifecycleCap]:
         """P-A and P-B of every started reference at ``now`` against the one shared consumption (PI-2 to PI-6)."""
@@ -1355,15 +1391,19 @@ class _Walk:
         reason: str,
         book: GovernedPaperProtectiveBook | None = None,
         quote: _Quote | None = None,
+        *,
+        modelled: bool = True,
     ) -> None:
         """The engine's complete record of one outcome, in the order the outcomes fall. Without a book the order was refused
-        at its own instant or met none; a rejection fills nothing and costs nothing."""
+        at its own instant or met none; a rejection fills nothing and costs nothing. A protective order that is not
+        ``modelled`` was refused by an admission or is still pending: nothing of its request was cancelled (EX-6, EX-14)."""
 
         if order.place != self.agreed_orders:
             raise _fail("outcome_contradicted:order:out_of_sequence")
         self.agreed_orders += 1
         executed = quote is not None and outcome is not _OUTCOME.REJECTED
         filled = quote.filled if quote is not None and executed else _ZERO
+        cancelled = order.requested - filled if modelled else _ZERO
         _agree(
             order.claimed,
             "fill",
@@ -1374,7 +1414,7 @@ class _Walk:
             side=order.side,
             requested_quantity=_render(order.requested),
             filled_quantity=_render(filled),
-            cancelled_quantity=_render(order.requested - filled),
+            cancelled_quantity=_render(cancelled),
             fill_ratio=_render(filled / order.requested),
             book_record_digest=None if book is None else book.record_digest,
             book_event_time_ns=None if book is None else book.event_time_ns,
@@ -1385,27 +1425,40 @@ class _Walk:
         )
 
     def _decide(self, now: int) -> None:
-        intent = self.intents.next()
-        if type(intent) is not HistoricalExecutionIntent or intent.decision_time_ns != now:
+        """The run's decision at this instant: its order takes the position to the target, and a reversal only closes. Where
+        the position is there already, no order exists."""
+
+        index = bisect.bisect_right(self.decision_instants, now)
+        if not index or self.decision_instants[index - 1] != now:
             return
-        self.intents.take()
+        decision = self.sources.decisions[index - 1]
         position = _ZERO if self.excursion is None else self.excursion.position
-        requested = Fraction(intent.requested_quantity)
-        delta = requested if intent.side is _BUY else -requested
-        action = _ACTION.BUY if delta > 0 else _ACTION.SELL
+        target = _DIRECTION[decision.resulting_direction] * self.sources.unit_quantity
+        reversal = position * target < 0
+        delta = -position if reversal else target - position
+        if delta == 0:
+            return
+        side, action = (_BUY, _ACTION.BUY) if delta > 0 else (_SELL, _ACTION.SELL)
         if position != 0 and position + delta == 0:
             action = _closing_action(position)
-        index = bisect.bisect_right(self.decision_instants, now)
+        intent: HistoricalExecutionIntent = self.intents.take()  # type: ignore[assignment]
         _agree(
             intent,
             "intent",
-            decision_sequence=index - 1,
+            decision_sequence=decision.decision_sequence,
+            decision_digest=decision.decision_digest,
+            decision_time_ns=now,
+            resulting_direction=decision.resulting_direction,
+            target_quantity=_render(target),
             actual_quantity=_render(position),
             delta_quantity=_render(delta),
+            requested_quantity=_render(abs(delta)),
             action=action,
+            side=side,
+            close_only_clamped=reversal,
             earliest_execution_time_ns=now + self.latency,
         )
-        order = self._order(intent.intent_id, intent.intent_digest, intent.decision_digest, intent.side, requested)
+        order = self._order(intent.intent_id, intent.intent_digest, decision.decision_digest, side, abs(delta))
         if order.claimed.outcome is _OUTCOME.REJECTED and order.claimed.execution_time_ns is None:
             self._agree_order(
                 order, _OUTCOME.REJECTED, order.claimed.reason
@@ -1637,7 +1690,8 @@ class _Walk:
         self._satisfied(excursion, now, FILL)
 
     def _satisfied(self, excursion: _Excursion, now: int, coordinate: str) -> None:
-        """OB-1: every open reduction whose final target the verified fills have reached. It discharges nothing."""
+        """OB-1: every open reduction whose final target the verified fills have reached. It discharges nothing. A reduction
+        is only ever open on an anchor whose order is proven: under an integrity proof every one is covered."""
 
         if not excursion.proven or excursion.closed < self.half * excursion.anchor_quantity:
             return
@@ -1840,7 +1894,7 @@ class _Walk:
             refused="" if authority else _NO_AUTHORITY,
         )
         if content.refused:
-            self._agree_order(order, _OUTCOME.REJECTED, content.refused)
+            self._agree_order(order, _OUTCOME.REJECTED, content.refused, modelled=False)
             obligation.resume = self._next_start(now, both=False)
             excursion.append(_EVENT.AUTHORITY_UNPROVEN, now, coordinate, content)
             return
@@ -1863,7 +1917,7 @@ class _Walk:
         book, reason = self._eligible_book(now, self.horizon, None)
         self.flight = _Flight(order, book, exit=content, kind=kind, decision_mid=mid)
         if book is None:
-            self._agree_order(order, _OUTCOME.UNFILLED, reason)
+            self._agree_order(order, _OUTCOME.UNFILLED, reason, modelled=False)
         else:
             self._wake(book.visible_ns)
 
@@ -1893,7 +1947,8 @@ class _Walk:
         return min(found) if found else None  # type: ignore[type-var]
 
     def _targets(self, excursion: _Excursion, now: int) -> tuple[Fraction, Fraction, Fraction]:
-        """TARGET_R, TARGET_F and DEMAND at ``now`` (RD-3 to RD-8, FC-5, FC-6, FC-8)."""
+        """TARGET_R, TARGET_F and DEMAND at ``now`` (RD-3 to RD-8, FC-5, FC-6, FC-8). Where the start of the closure is not
+        settled the integrity class is open, so its TARGET_F reaches no demand and the record leaves it out."""
 
         whole, half = excursion.anchor_quantity, self.half * excursion.anchor_quantity
         reduction = half if _KIND.KS2_REDUCE in excursion.obligations else _ZERO
@@ -1955,6 +2010,7 @@ class _Walk:
                 )
             if kind in _FULL_CLOSURE and excursion.closure_start is None:
                 excursion.closure_start = (now, excursion.closed, excursion.anchor_quantity - excursion.closed)
+                excursion.closure_settled = len(self._parents(excursion, trigger, now)) == 1
             obligation = _Open(
                 kind=kind,
                 identity=identity,
@@ -1979,14 +2035,14 @@ class _Walk:
             deadline_ns=None if obligation is None else obligation.deadline,
             schedule_id=excursion.schedule_id,
             anchor_ns=excursion.anchor,
-            anchor_quantity=_render(excursion.anchor_quantity),
+            anchor_quantity=_render(excursion.anchor_quantity) if excursion.anchor_settled else None,
             anchor_digest=excursion.anchor_digest,
             covering_obligation_ids=tuple(item.identity for item in covering),
             reference=None if reference is None else reference.record,
             closure_deadline_before_ns=before,
             closure_deadline_after_ns=self._closure_deadline(excursion),
             reduction_target=str(reduction),
-            closure_target=str(closure),
+            closure_target=str(closure) if excursion.closure_settled else None,
             demand=str(demand),
             counted_fill_ids=tuple(item.fill_id for item in excursion.counted),
             in_flight_exit_id="" if flight is None else flight.exit_id,
@@ -2002,9 +2058,15 @@ class _Walk:
     def _anchor(
         self, excursion: _Excursion, trigger: HistoricalExecutionTriggerProof, obligation_id: str, now: int
     ) -> None:
-        """RD-2: the instant of the first obligation and the position after every fill that precedes it, for good."""
+        """RD-2: the instant of the first obligation and the position after every fill that precedes it, for good.
+
+        Where a fill of that nanosecond has no order against the proof, the quantity is unproven and the anchor binds both.
+        ``C`` then counts the fills proven to follow it, and the whole remaining position is demanded either way.
+        """
 
         excursion.anchor, excursion.anchor_quantity = now, excursion.quantity
+        quantities = self._parents(excursion, trigger, now)
+        excursion.anchor_settled = len(quantities) == 1
         proof = _digest("protective_ledger_position_proof", excursion.position_id, excursion.history)
         excursion.schedule_id = _digest(
             "protective_ledger_schedule", self.sources.genesis_digest, excursion.position_id, obligation_id
@@ -2013,23 +2075,31 @@ class _Walk:
             "protective_ledger_anchor",
             excursion.schedule_id,
             now,
-            _render(excursion.anchor_quantity),
+            [_render(item) for item in quantities],
             trigger.proof_digest,
             proof,
         )
+
+    def _parents(
+        self, excursion: _Excursion, trigger: HistoricalExecutionTriggerProof, now: int
+    ) -> tuple[Fraction, ...]:
+        """The position a trigger starts from: after every fill that precedes it, or, where the proof has no order against a
+        fill of its nanosecond, the one before that fill and the one after it."""
+
+        after, latest = excursion.anchor_quantity - excursion.closed, excursion.history[-1]
+        if trigger.order is _ORDER.UNPROVEN and trigger.time_ns == now == latest[0] and now != excursion.opened:
+            return after - excursion.sign * Fraction(str(latest[2])), after
+        return (after,)
 
     def _reference(
         self, excursion: _Excursion, trigger: HistoricalExecutionTriggerProof, now: int, coordinate: str
     ) -> _Reference:
         """PI-2: the parent quantity and the ADV frozen at this start, and both tests on them, for the reference's life.
 
-        An unproven position proves no parent quantity, so neither test on it is proven.
+        An unproven position proves no parent quantity, and two possible ones prove none either, so neither test is proven.
         """
 
-        parents = (excursion.anchor_quantity - excursion.closed,)
-        latest = excursion.history[-1]
-        if trigger.order is _ORDER.UNPROVEN and trigger.time_ns == now == latest[0] and now != excursion.opened:
-            parents = (parents[0] - excursion.sign * Fraction(str(latest[2])), *parents)
+        parents = self._parents(excursion, trigger, now)
         reading = self.sources.adv(now)
         adv = Fraction(reading.adv) if reading.available and reading.adv is not None else None
         tested = adv if excursion.proven else None
@@ -2114,7 +2184,11 @@ class _Walk:
         self._child(excursion, now, coordinate, requested=whole, demand=whole, refusal=refusal)
 
     def _nonurgent_child(self, excursion: _Excursion, now: int, coordinate: str) -> None:
-        """EX-6 and EX-7: the least of the demand, the remainder, every participation allowance and the strict bound."""
+        """EX-6 and EX-7: the least of the demand, the remainder, every participation allowance and the strict bound.
+
+        None is derived in the transition before an integrity proof of the same nanosecond: which of the two came first is
+        unproven, and only one attempt may be in flight (CO-4, CO-5).
+        """
 
         if (
             self._busy(now)
@@ -2122,6 +2196,7 @@ class _Walk:
             or (excursion.child_resume is not None and now < excursion.child_resume)
             or self._paused(now)
             or self._gate_refusal(excursion)
+            or (coordinate == BEFORE and self._unordered(excursion, now))
             or not self._supports_a_child(excursion, now, coordinate)
         ):
             return
@@ -2226,7 +2301,7 @@ class _Walk:
             excursion.append(_EVENT.CHILD_SENT, now, coordinate, content)
             self._send(order, content, now, kind, mid)
             return
-        self._agree_order(order, _OUTCOME.REJECTED, refused)
+        self._agree_order(order, _OUTCOME.REJECTED, refused, modelled=False)
         excursion.book_rejected_exit = ""
         excursion.append(_refusal_kind(refused), now, coordinate, content)
         if authority:
@@ -2248,7 +2323,12 @@ class _Walk:
         quote: _Quote,
         now: int,
     ) -> GovernedPaperLifecycleFill | None:
-        """The execution admission and outcome of one exit: every test is asked and kept, the first refusal names it."""
+        """The execution admission and outcome of one exit: every test is asked and kept, the first refusal names it.
+
+        Every admission that needs no quote comes before the fill model, so what it refuses never reaches the model and is
+        neither filled, charged nor cancelled (EX-6). The strict request bound is read off the book and follows the model's own
+        tests of that book.
+        """
 
         order, kind, excursion = flight.order, flight.kind, self.excursion
         if excursion is None:  # pragma: no cover - an exit exists only within an excursion
@@ -2264,25 +2344,28 @@ class _Walk:
         if gate:
             refusals.append(f"{gate}_at_fill")
         unordered: tuple[str, ...] = ()
-        test = None
+        test, bound = None, ""
         if nonurgent:
-            unordered = self._unordered(excursion, now)
-            test = self._request_test(now, book, order.side, order.requested)
+            unordered = self._starts_unordered(excursion, now)
             if unordered:
                 refusals.append(_ORDER_UNPROVEN)
-            if test.status != "PASS":  # a bound that is proven and not passed is one it fails
-                proven = test.status == "FAIL" or (test.depth_exact and test.bound is not None)
-                refusals.append(_BOUND_EXCEEDED if proven else _BOUND_UNPROVEN)
-        refused = quote.reason or (refusals[0] if refusals else "")
+            test = self._request_test(now, book, order.side, order.requested)
+            bound = {"PASS": "", "FAIL": _BOUND_EXCEEDED, "BLOCKED": _BOUND_UNPROVEN}[test.status]
+        refused = refusals[0] if refusals else quote.reason or bound
+        modelled = not refusals and (bool(quote.reason) or not bound)
         outcome, reason = (_OUTCOME.REJECTED, refused) if refused else _executed(quote, order.requested)
-        self._agree_order(order, outcome, reason, book, quote)
+        self._agree_order(order, outcome, reason, book, None if refusals else quote, modelled=modelled)
         fill = None if refused else self._apply(excursion, order, book, quote, now, shared=kind is not None)
+        cancelled = order.requested - (_ZERO if refused else quote.filled) if modelled else _ZERO
         result = GovernedPaperLifecycleExitResult(
             exit_id=content.exit_id,
             exit_class=content.exit_class,
             obligation_id=content.obligation_id,
             outcome=outcome,
             reason=reason,
+            modelled=modelled,
+            cancelled_quantity=_render(cancelled),
+            book_rejection=quote.reason,
             book_record_digest=book.record_digest,
             protective_authority_digest=authority,
             flatten_authority_digest=flatten,
@@ -2297,28 +2380,28 @@ class _Walk:
             if nonurgent:
                 self._measure_impact(excursion, flight, quote.price, now, fill)
             self._after_a_fill(excursion, now, fill)
-        self._next_attempt(excursion, kind, refused, now, content.exit_id)
+        if kind is not None:
+            excursion.book_rejected_exit = content.exit_id if quote.reason else ""
+        self._next_attempt(excursion, kind, refused, now)
         return fill
 
     def _unordered(self, excursion: _Excursion, now: int) -> tuple[str, ...]:
-        """The proofs of this nanosecond that would start a reference and have no order against its fills (CO-5)."""
+        """The proofs of this nanosecond that open an obligation and have no order against its other events (CO-5)."""
 
         low, high = bisect.bisect_left(self.trigger_times, now), bisect.bisect_right(self.trigger_times, now)
         return tuple(
             item.proof_digest
             for item in self.triggers[low:high]
-            if item.order is _ORDER.UNPROVEN
-            and item.trigger_kind in _FULL_CLOSURE
-            and not excursion.is_open(_FULL_CLOSURE)
+            if item.order is _ORDER.UNPROVEN and item.trigger_kind not in excursion.obligations
         )
 
-    def _next_attempt(  # noqa: PLR0913 - one resolved exit
-        self,
-        excursion: _Excursion,
-        kind: HistoricalProtectiveObligationKind | None,
-        reason: str,
-        now: int,
-        exit_id: str,
+    def _starts_unordered(self, excursion: _Excursion, now: int) -> tuple[str, ...]:
+        """Those of them that would start a reference: its gate may or may not bind an exit that executes here."""
+
+        return () if excursion.is_open(_FULL_CLOSURE) else self._unordered(excursion, now)
+
+    def _next_attempt(
+        self, excursion: _Excursion, kind: HistoricalProtectiveObligationKind | None, reason: str, now: int
     ) -> None:
         """EX-16: from where the next exit of its kind may follow."""
 
@@ -2327,7 +2410,6 @@ class _Walk:
             if excursion.v1 is not None:
                 excursion.v1.resume = self._next_start(now, both=False) if no_authority else now
             return
-        excursion.book_rejected_exit = exit_id if reason in _BOOK_REJECTIONS else ""
         if no_authority:
             self._resume_child(excursion, now, both=kind in HISTORICAL_PROTECTIVE_INTEGRITY_KINDS)
         elif reason in _BOOK_REJECTIONS:
@@ -2651,14 +2733,15 @@ def derive_governed_paper_protective_lifecycle_ledger(
     outcome: HistoricalExecutionGovernedPaperOutcome,
     ladder: GovernedPaperKillSwitchLadder,
     system_states: Sequence[GovernedPaperSystemStateReading],
-    decision_instants: Sequence[int],
 ) -> GovernedPaperProtectiveLifecycleEvidence:
     """The ledger of one governed evaluation (module docstring). Pure.
 
-    ``outcome`` is that evaluation's one engine re-run under a schedule v11 (outcome v6), ``ladder`` and ``system_states``
-    the kill-switch ladder and the system-state readings of the same re-run, and ``decision_instants`` every decision instant
-    of its run. The schedule's halt and flatten windows must be exactly those the integrity proofs imply. Malformed or
-    foreign input, and an outcome this reconstruction contradicts, raise ``GovernedPaperProtectiveLifecycleLedgerError``.
+    ``outcome`` is that evaluation's one engine re-run under a schedule v11 (outcome v6), and ``ladder`` and
+    ``system_states`` are the kill-switch ladder and the system-state readings of the same re-run. The schedule's DEC-1
+    windows must be exactly those of the proven authority, its halt and flatten windows exactly those the integrity proofs
+    imply. Malformed or foreign input, and an outcome this reconstruction contradicts, raise
+    ``GovernedPaperProtectiveLifecycleLedgerError``; a ladder or a reading that is not authentic, or not of this evaluation,
+    raises ``GovernedPaperProtectivePlanError``.
     """
 
     if type(sources) is not GovernedPaperProtectiveSources:
@@ -2693,13 +2776,9 @@ def derive_governed_paper_protective_lifecycle_ledger(
         raise _fail("outcome_not_of_the_sources")
     if type(ladder) is not GovernedPaperKillSwitchLadder or ladder.governed_outcome_digest != outcome.outcome_digest:
         raise _fail("ladder_not_of_this_re_run")
-    instants = tuple(decision_instants)
-    if any(not historical_execution_wire_int_is_valid(item, minimum=0) for item in instants) or any(
-        later <= earlier for earlier, later in zip(instants, instants[1:], strict=False)
-    ):
-        raise _fail("decision_instants_malformed")
-    if any(item.decision_time_ns not in instants for item in outcome.intents):
-        raise _fail("outcome_not_of_these_decisions")
+    readings = tuple(system_states)
+    if outcome.schedule.protective_windows != sources.protective_windows:
+        raise _fail("schedule_protective_windows_not_of_the_proven_authority")
     context = GovernedPaperProtectiveLedgerContext(sources.integrity_proofs)
     halt, windows = governed_paper_protective_ledger_schedule_bounds(
         context, book_source_digest=sources.book_source_digest, horizon_ns=sources.horizon_ns
@@ -2709,15 +2788,16 @@ def derive_governed_paper_protective_lifecycle_ledger(
     plan = outcome.schedule.protective_plan
     if plan is None or plan.liquidity_windows:
         raise _fail("liquidity_state_has_no_authorized_producer")
+    if any(
+        item.order is _ORDER.UNPROVEN and item.trigger_kind not in HISTORICAL_PROTECTIVE_INTEGRITY_KINDS
+        for item in plan.triggers
+    ):
+        raise _fail("only_an_integrity_proof_comes_without_an_order")
     if sources.method.compliant_splitting_construction:
         raise _fail("splitting_construction_never_proven")
-    derived = derive_governed_paper_protective_plan(
-        sources,
-        ladder=ladder,
-        system_states=system_states,
-        protective_windows=outcome.schedule.protective_windows,
-    )
-    excursions = _Walk(sources, outcome, instants).run()
+    derived = derive_governed_paper_protective_plan(sources, ladder=ladder, system_states=readings)
+    excursions = _Walk(sources, outcome).run()
+    authorized = [(item.window_start_ns, item.window_end_ns) for item in sources.protective_windows]
     seed = GovernedPaperProtectiveLifecycleEvidence(
         schema_version=GOVERNED_PAPER_PROTECTIVE_LIFECYCLE_LEDGER_EVIDENCE_SCHEMA,
         contract_id=GOVERNED_PAPER_PROTECTIVE_LIFECYCLE_LEDGER_CONTRACT_ID,
@@ -2729,10 +2809,14 @@ def derive_governed_paper_protective_lifecycle_ledger(
         horizon_ns=sources.horizon_ns,
         governed_outcome_digest=outcome.outcome_digest,
         kill_switch_ladder_digest=ladder.ladder_digest,
+        system_state_reading_digests=tuple(item.reading_digest for item in readings),
         position_management_policy_digest=sources.management_policy.policy_digest,
         book_source_digest=sources.book_source_digest,
         ctr_source_digests=sources.ctr_digests,
         market_volume_source_digests=sources.volume_digests,
+        protective_authority_digest=sources.protective_authority_digest,
+        protective_revocation_digests=sources.protective_revocation_digests,
+        protective_window=authorized[0] if authorized else None,
         integrity_triggers=tuple(
             GovernedPaperIntegrityTrigger(
                 trigger_time_ns=proof.trigger_time_ns,

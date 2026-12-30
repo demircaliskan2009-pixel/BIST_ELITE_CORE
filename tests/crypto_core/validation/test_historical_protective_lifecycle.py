@@ -379,10 +379,34 @@ def test_every_reference_keeps_its_own_gate() -> None:
     assert opened_by_closure.splitting_gates() == (False,)  # KS-4 joins an open full closure and starts nothing
 
 
-def test_a_reference_with_two_possible_parents_proves_only_what_both_agree_on() -> None:
-    # WC-77, CO-5
-    for parents, answer in (((F(50), F(49)), True), ((F(50), F(40)), None), ((F(48), F(40)), False)):
-        assert HistoricalProtectiveReference(0, parents, F(4800)).exceeds(F(1, 100)) is answer
+def test_a_reference_with_two_possible_parents_answers_no_test_on_its_parent() -> None:
+    # WC-24, WC-77, FC-3, CO-5; R-14, E-34
+    # at an ADV of 4,800 the splitting gate starts above 48 and the market-volume test above 240
+    for ratio, bound in ((F(1, 100), F(48)), (F(1, 20), F(240))):
+        for parents in (
+            (bound - 1, bound - 2),  # both below
+            (bound, bound - UNIT),  # equality is below
+            (bound + UNIT, bound),  # the smallest pair on both sides of it
+            (bound + 2, bound - 2),
+            (bound + 2, bound + UNIT),  # both above
+        ):
+            assert HistoricalProtectiveReference(0, parents, F(4800)).exceeds(ratio) is None
+            # each of the two has its answer as soon as it is the proven one
+            alone = [HistoricalProtectiveReference(0, (one,), F(4800)).exceeds(ratio) for one in parents]
+            assert alone == [one > bound for one in parents]
+
+
+def test_a_schedule_on_two_possible_parents_proves_no_gate_and_no_allowance() -> None:
+    # WC-77, FC-3, CO-5; R-15, E-34
+    for parents in ((F(40), F(20)), (F(60), F(50))):  # both below the gate, both above it
+        anchored = HistoricalProtectiveScheduleState(numbers(), anchor_ns=0, quantity=parents[-1], reference=parents)
+        anchored.add(KS4, time_ns=0, adv=F(4800))
+        joining = opened(SS2, 60)
+        joining.add(KS4, time_ns=MINUTE, adv=F(4800), parents=parents)
+        for state, gates in ((anchored, (None,)), (joining, (True, None))):
+            assert state.splitting_gates() == gates
+            assert allowed(state, 2 * MINUTE) is None
+            assert state.demand(2 * MINUTE) == state.remaining  # the whole remainder is demanded all the same
 
 
 def test_an_anchor_needs_a_position() -> None:

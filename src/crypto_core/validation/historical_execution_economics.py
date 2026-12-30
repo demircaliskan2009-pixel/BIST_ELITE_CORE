@@ -286,8 +286,9 @@ one, so every v1 and v2 result and every v2-v9 schedule is exactly the accepted 
 * Transitions. A nanosecond has at most two: one in the PROTECTIVE phase, before its decisions and fills, and one after the
   last of its fills. A declared fact acts only in the transition its order names, so a reading of the DECISION phase never
   reaches the PROTECTIVE phase of its nanosecond. A proof whose order against the fills of its nanosecond is unproven acts
-  after them, and a reference it starts is tested with the quantity before and after them. In one transition the v1 triggers
-  and their attempt come first, then the declared triggers in the policy's order, then at most one child.
+  after them, and no nonurgent child is derived in the transition before it. Where a fill shares that nanosecond the parent
+  quantity of a reference it starts is unproven too, whatever both possible quantities would answer. In one transition the
+  v1 triggers and their attempt come first, then the declared triggers in the policy's order, then at most one child.
 * Schedule. A reduction trigger (KS-2, SS-2) opens the position's schedule or adds its target to it, a closure (KS-3,
   SS-3) and a proven integrity trigger (KS-4, SS-4) ask for everything, and a repeat of an open kind adds nothing. The
   first of them fixes the anchor quantity and instant, the first full closure fixes a second reference, and neither ever
@@ -301,16 +302,21 @@ one, so every v1 and v2 result and every v2-v9 schedule is exactly the accepted 
   Without a declared bound, reference ADV or book none is derived. Without a declared liquidity window the lower
   participation rate applies.
 * Splitting gate. A reference whose quantity exceeds a hundredth of its frozen ADV needs a construction nobody approved, so
-  no nonurgent child is derived and no child, an integrity one included, is admitted at execution. An unproven ADV refuses
-  the same. The refusal of an integrity child is recorded once per remainder.
+  no nonurgent child is derived and no child, an integrity one included, is admitted at execution. An unproven ADV or parent
+  quantity refuses the same. The refusal of an integrity child is recorded once per remainder.
 * Execution. A child waits for its first eligible book, then needs a protective window (an integrity child a flatten window
   as well), an open gate, and, when nonurgent, its request, as it was sent, strictly below the bound of THAT book at THAT
   instant. A refusal is whole (``governed_paper_protective_refused:<reason>``): no fee, no transition, no resize. After an
   unusable book the next attempt waits 30 s, after a missing authority it waits for the next window, and after any other
   refusal it needs a later coordinate. A nonurgent fill beyond 1% of its decision mid pauses further ones for 300 s.
+* Cancelled quantity. Everything but the strict bound is asked of a protective order before the fill model reads the book, a
+  v1 attempt's window included. An order that is refused, or still pending at the end, was never judged by the model, so its
+  record states nothing as cancelled. Only what the model leaves of an order it did judge is cancelled: the rest of a
+  partial fill, or the whole request where it rejects the book.
 
-The plan only declares facts; ``governed_paper_protective_plan`` proves them, and ``governed_paper_protective_lifecycle_ledger``
-rebuilds this whole path independently, missed deadlines included, which this engine does not record.
+The engine executes under what the schedule declares, its DEC-1 windows and its plan included, and proves none of it.
+``governed_paper_protective_plan`` proves those facts, and ``governed_paper_protective_lifecycle_ledger`` rebuilds this whole
+path independently on them, missed deadlines included, which this engine does not record.
 
 Governed decision portfolio. ``simulate_historical_execution_governed_paper_decision_portfolio`` (schedule v4 only) is the
 same governed re-run, which also records, at every decision of the frozen trace, the portfolio as known at that instant
@@ -575,7 +581,11 @@ class HistoricalExecutionIntent:
 
 @dataclass(frozen=True)
 class HistoricalExecutionFill:
-    """Deterministic simulated fill outcome of one intent (filled, partial, rejected or unfilled)."""
+    """Deterministic simulated fill outcome of one intent (filled, partial, rejected or unfilled).
+
+    ``cancelled_quantity`` is what is left of the request. Under a policy v3 a protective order states only what the fill
+    model cancelled of it: zero where an admission refused the order or the evaluation ended before its book.
+    """
 
     fill_id: str
     intent_id: str
@@ -885,10 +895,10 @@ class HistoricalExecutionScheduleEventKind(str, Enum):
 class HistoricalExecutionScheduleEvent:
     """One event of one excursion's position schedule under schedule v11, in the order the engine applied it.
 
-    An event states the closed quantity ``C``, its shared v2 consumption ``F`` and the remainder right after it. Only an
-    event that starts a reference carries one: the parent quantity (two where the proof has no order against a fill of its
-    own nanosecond: the position before and after that fill), the ADV frozen there (None: unproven) with the digest of its
-    reading, and the splitting gate's answer.
+    An event states the closed quantity ``C`` (every close-only fill proven to follow the anchor), its shared v2 consumption
+    ``F`` and the remainder right after it. Only an event that starts a reference carries one: the parent quantity (two where
+    the proof has no order against a fill of its own nanosecond: the position before and after that fill, neither of them
+    proven), the ADV frozen there (None: unproven) with the digest of its reading, and the splitting gate's answer.
     """
 
     protection_id: str
@@ -2053,8 +2063,24 @@ class _Simulation:
         self.ledgers.fills.append(sealed)
         return sealed
 
+    def _unmodelled(self, order: _Order, outcome: HistoricalExecutionFillOutcome, reason: str) -> None:
+        """The record of an order the fill model never saw: refused at its own instant, or without a book to its end."""
+
+        self._fill_record(
+            order, outcome=outcome, reason=reason, cancelled_quantity=self._cancelled_without_the_model(order)
+        )
+
+    def _cancelled_without_the_model(self, order: _Order) -> str:
+        """What the record of such an order states as cancelled. The model cancelled nothing of it, and under a policy v3
+        the record of a protective order says so (EX-6, EX-14); every accepted contract states the whole request."""
+
+        protective = type(order) in (HistoricalExecutionProtectiveAttempt, HistoricalExecutionScheduleChild)
+        if self.numbers is not None and protective:
+            return _amount(Fraction(0), "cancelled_quantity")
+        return order.requested_quantity
+
     def _unfilled(self, order: _Order, reason: str) -> None:
-        self._fill_record(order, outcome=HistoricalExecutionFillOutcome.UNFILLED, reason=reason)
+        self._unmodelled(order, HistoricalExecutionFillOutcome.UNFILLED, reason)
 
     def _effective_slippage(self, effective: Fraction, book: _Book) -> Fraction:
         """The effective slippage of one fill; the historical model uses the governed value unchanged."""
@@ -2065,6 +2091,12 @@ class _Simulation:
         """The book observation one fill executes against; the historical model uses the authenticated record."""
 
         return book
+
+    def _admission_before_the_model(self, order: _Order, time_ns: int) -> str | None:
+        """Admission hook of an order at its execution, asked before the fill model reads the book: a refusal reason, or None
+        (only schedule v11 asks a protective order anything here)."""
+
+        return None
 
     def _intent_admission(self, intent: _Intent) -> str | None:
         """Admission hook at the decision instant: a refusal reason, or None (the historical model admits every one)."""
@@ -2677,7 +2709,7 @@ class _Simulation:
         obligation.resume_at = None
         refused = self._protective_admission(time_ns)
         if refused is not None:
-            self._fill_record(sealed, outcome=HistoricalExecutionFillOutcome.REJECTED, reason=refused)
+            self._unmodelled(sealed, HistoricalExecutionFillOutcome.REJECTED, refused)
             self._resume_after_refusal(protection, obligation, time_ns)
             return
         book, reason = self._select_protective_book(sealed)
@@ -2844,6 +2876,9 @@ class _Simulation:
             )
             return reason
 
+        refused = self._admission_before_the_model(record, book.visibility)
+        if refused is not None:
+            return reject(refused, cancelled_quantity=self._cancelled_without_the_model(record))
         if book.bid <= 0 or book.ask <= 0 or book.bid_quantity < 0 or book.ask_quantity < 0:
             return reject("book_invalid")
         prices = {
@@ -2889,7 +2924,7 @@ class _Simulation:
             return reject("fill_price_non_positive", **quoted)
         refused = admission(price, filled, book.visibility)
         if refused is not None:
-            return reject(refused, **quoted)
+            return reject(refused, cancelled_quantity=self._cancelled_without_the_model(record), **quoted)
         transition = _preview_transition(self.position, signed, price)
         if close_only and transition.kind not in (
             HistoricalExecutionTransitionKind.REDUCE,
@@ -5202,7 +5237,11 @@ class _ProtectivePlanSimulation(_GovernedPaperSimulation):
         self, protection: _Protection, schedule: HistoricalProtectiveScheduleState, time_ns: int, transition: str
     ) -> None:
         """At most one nonurgent child: the least of the demand, the remainder, every participation allowance and the
-        strict request bound, truncated to the grid (EX-6, EX-7)."""
+        strict request bound, truncated to the grid (EX-6, EX-7).
+
+        None is derived before a proof of the same nanosecond that has no order against it. Which of the two comes first is
+        unproven, and the child would take the one in-flight place from the class the proof opens (CO-4, CO-5).
+        """
 
         if (
             self._busy(time_ns)
@@ -5211,6 +5250,7 @@ class _ProtectivePlanSimulation(_GovernedPaperSimulation):
             or self.impact_pause_until is None
             or time_ns < self.impact_pause_until
             or any(gate is not False for gate in schedule.splitting_gates())
+            or (transition == _BEFORE_FILLS_TRANSITION and self._unordered_kinds(schedule, time_ns))
             or not self._supports_nonurgent(time_ns, transition)
         ):
             return
@@ -5248,6 +5288,18 @@ class _ProtectivePlanSimulation(_GovernedPaperSimulation):
             (item.order is HistoricalExecutionProofOrder.BEFORE_FILLS) is before
             for item in self.plan_triggers[low:high]
         )
+
+    def _unordered_kinds(
+        self, schedule: HistoricalProtectiveScheduleState, time_ns: int
+    ) -> list[HistoricalProtectiveObligationKind]:
+        """The kinds that a proof of this nanosecond opens without an order against its other events."""
+
+        low, high = bisect.bisect_left(self.trigger_times, time_ns), bisect.bisect_right(self.trigger_times, time_ns)
+        return [
+            item.trigger_kind
+            for item in self.plan_triggers[low:high]
+            if item.order is HistoricalExecutionProofOrder.UNPROVEN and item.trigger_kind not in schedule.opened
+        ]
 
     def _decision_book(self, time_ns: int) -> _Book | None:
         index = bisect.bisect_right(self.book_visibilities, time_ns)
@@ -5314,12 +5366,12 @@ class _ProtectivePlanSimulation(_GovernedPaperSimulation):
         self.child_resume_at = None
         refused = self._protective_admission(time_ns)  # DEC-1 first: without authority nothing else is asked
         if refused is not None:
-            self._fill_record(sealed, outcome=HistoricalExecutionFillOutcome.REJECTED, reason=refused)
+            self._unmodelled(sealed, HistoricalExecutionFillOutcome.REJECTED, refused)
             self._resume_schedule_child(kind, time_ns)
             return
         if refusal is not None:
             self.refused_remainder = schedule.remaining
-            self._fill_record(sealed, outcome=HistoricalExecutionFillOutcome.REJECTED, reason=refusal)
+            self._unmodelled(sealed, HistoricalExecutionFillOutcome.REJECTED, refusal)
             return
         execution, reason = self._select_protective_book(sealed)
         self.attempt_in_flight = True  # until its fill resolves, or, without a book before the end, to the end
@@ -5343,36 +5395,41 @@ class _ProtectivePlanSimulation(_GovernedPaperSimulation):
         else:
             self.child_resume_at = self.end_ns
 
-    def _schedule_fill_admission(self, child: _ScheduleChild, book: _Book) -> str | None:
-        """The execution admission of one child at its own coordinate (EX-9, EX-10, EX-12, EX-18), first refusal named.
+    def _admission_before_the_model(self, order: _Order, time_ns: int) -> str | None:
+        """Everything a protective order is asked at its own coordinate without a quote (EX-6, EX-10, EX-18), first refusal
+        named; it then never reaches the fill model. A v1 attempt needs its window alone.
 
-        A nonurgent child is asked again for its strict request bound, on this book and at this instant, with the request
-        as it was sent. A reference that started while it was in flight brings its gate; one whose start has no proven
-        order against this instant admits nothing (CO-5).
+        A reference that started while a child was in flight brings its gate; one whose start has no proven order against
+        this instant admits no nonurgent child (CO-5).
         """
 
-        time_ns, nonurgent = book.visibility, child.record.obligation_kind in HISTORICAL_PROTECTIVE_NONURGENT_KINDS
+        if type(order) not in (HistoricalExecutionProtectiveAttempt, HistoricalExecutionScheduleChild):
+            return None
         refused = self._protective_fill_admission(time_ns)
-        if refused is None and not nonurgent:
-            refused = self._flatten_fill_admission(time_ns)
-        schedule = self.position_schedule
-        if refused is not None:
+        if refused is not None or type(order) is not HistoricalExecutionScheduleChild:
             return refused
+        nonurgent = order.obligation_kind in HISTORICAL_PROTECTIVE_NONURGENT_KINDS
+        if not nonurgent:
+            refused = self._flatten_fill_admission(time_ns)
+            if refused is not None:
+                return refused
+        schedule = self.position_schedule
         if schedule is None:
             raise _EconomicFailure("protective_state_inconsistent")
         gate = self._gate_refusal(schedule)
         if gate is not None:
             return f"{gate}_at_fill"
-        if not nonurgent:
-            return None
-        low, high = bisect.bisect_left(self.trigger_times, time_ns), bisect.bisect_right(self.trigger_times, time_ns)
-        if any(
-            item.order is HistoricalExecutionProofOrder.UNPROVEN
-            and item.trigger_kind not in schedule.opened
-            and schedule.starts_a_reference(item.trigger_kind)
-            for item in self.plan_triggers[low:high]
-        ):
+        if nonurgent and any(schedule.starts_a_reference(kind) for kind in self._unordered_kinds(schedule, time_ns)):
             return "governed_paper_protective_refused:CAP_UNPROVEN:reference_order_at_fill"
+        return None
+
+    def _request_bound_admission(self, child: _ScheduleChild, book: _Book) -> str | None:
+        """EX-9 and EX-12 for a nonurgent child: the strict request bound of this book at this instant, with the request as
+        it was sent. It is read off the book, so it follows the fill model's own tests of that book."""
+
+        time_ns = book.visibility
+        if child.record.obligation_kind not in HISTORICAL_PROTECTIVE_NONURGENT_KINDS:
+            return None
         bound = self.request_bounds.get((time_ns, book.record.record_digest, child.record.side))
         if bound is not None and bound.passes_below is not None and child.requested < Fraction(bound.passes_below):
             return None
@@ -5386,7 +5443,7 @@ class _ProtectivePlanSimulation(_GovernedPaperSimulation):
             child.record,
             child.requested,
             book,
-            admission=lambda price, filled, visibility: self._schedule_fill_admission(child, book),
+            admission=lambda price, filled, visibility: self._request_bound_admission(child, book),
             close_only=True,
         )
         self.executing_child = None

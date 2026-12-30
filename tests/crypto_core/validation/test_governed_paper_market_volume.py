@@ -11,6 +11,7 @@ import ast
 import contextlib
 import datetime
 import inspect
+import random
 from collections.abc import Iterator, Sequence
 from dataclasses import replace
 from fractions import Fraction
@@ -42,7 +43,8 @@ from crypto_core.validation.governed_paper_market_volume import (
 
 SECOND = 1_000_000_000
 MINUTE = 60 * SECOND
-DAY = 86_400 * SECOND
+HOUR = 60 * MINUTE
+DAY = 24 * HOUR
 INS = "SYN-TEST-1"
 SEMANTICS = "synthetic-base-units"
 SYNTHETIC = GovernedPaperMarketVolumeApprovalKind.TEST_ONLY_SYNTHETIC
@@ -315,6 +317,180 @@ def test_the_adv_steps_are_exactly_the_readings_of_every_anchor(test_only: None)
         (2 * DAY + 9 * MINUTE, False),
     ]
     assert readings(None).adv_steps(0, DAY)[0][1].reason == "no_market_volume_source_supplied"
+
+
+def every_probe(given: GovernedPaperMarketVolumeContext, start: int, end: int) -> list[int]:
+    """Each instant of ``[start, end)`` around which an answer can change, and the nanoseconds beside it: every receipt, every
+    midnight, the approval, the revocations and the end of the capture."""
+
+    capture = given.capture
+    instants = {start, end - 1, given.qualification.approval_time_ns, capture.complete_through_receipt_ns}
+    instants |= {item.receipt_time_ns for item in (*capture.trades, *capture.statements)}
+    instants |= {item.effective_from_ns for item in given.revocations}
+    instants |= set(range(start // DAY * DAY, end + DAY, DAY))
+    return sorted({at + near for at in instants for near in (-1, 0, 1, 2) if start <= at + near < end})
+
+
+def changes_of(given: GovernedPaperMarketVolumeContext, start: int, end: int) -> list[tuple[int, str]]:
+    """``(first anchor after midnight, reason)`` of every step ("" for a proven ADV), after each step was compared with the
+    direct reading at every probe."""
+
+    source = readings(given)
+    steps = source.adv_steps(start, end)
+    assert steps[0][0] == start and [item[0] for item in steps] == sorted({item[0] for item in steps})
+    for probe in every_probe(given, start, end):
+        assert source.adv(probe) == [reading for instant, reading in steps if instant <= probe][-1], probe - MIDNIGHT
+    return [(instant - MIDNIGHT, "" if reading.available else reading.reason) for instant, reading in steps]
+
+
+def told_again(name: str) -> tuple[list[Trade], list[Statement], list[tuple[int, str]]]:
+    """What arrives on the day after the window beside its thirty proven days, and how the ADV of that day changes."""
+
+    noon, seen = FIRST + 3 * DAY + DAY // 2, MIDNIGHT + 2 * HOUR
+    trades, days = month(VOLUMES)
+    identity = "trade_identity_with_conflicting_contents"
+    contradicted = "completeness_statement_contradicted_by_the_received_trades"
+    after = 2 * HOUR + 1
+    # the last day is stated by two statements here, and the second one reaches one hour into the next day
+    edge = MIDNIGHT - DAY // 2
+    split = [statement(MIDNIGHT - DAY, edge, trades), statement(edge, MIDNIGHT + HOUR, trades, MIDNIGHT + HOUR)]
+    first = [statement(FIRST - HOUR, FIRST + DAY, trades, FIRST + DAY + MINUTE), *days[1:]]
+    cases: dict[str, tuple[list[Trade], list[Statement], list[tuple[int, str]]]] = {
+        "an identity of the window, executed today with another quantity": (
+            [Trade("t3", MIDNIGHT + HOUR, amount(7), seen)],
+            days,
+            [(after, f"day_3_of_30:{identity}")],
+        ),
+        "with the same quantity at another time": (
+            [Trade("t3", MIDNIGHT + HOUR, amount(4_800), seen)],
+            days,
+            [(after, f"day_3_of_30:{identity}")],
+        ),
+        "with another quantity at the same time": (
+            [Trade("t3", noon, amount(4_801), seen)],
+            days,
+            [(after, f"day_3_of_30:{identity}")],
+        ),
+        "or before the window": (
+            [Trade("t3", FIRST - HOUR, amount(4_800), seen)],
+            days,
+            [(after, f"day_3_of_30:{identity}")],
+        ),
+        "a trade of today, told again as one of the window": (
+            [Trade("new", MIDNIGHT + HOUR, amount(5), MIDNIGHT + HOUR), Trade("new", noon, amount(5), seen)],
+            days,
+            [(after, f"day_3_of_30:{identity}")],
+        ),
+        "told twice with one content": ([replace(trades[3], receipt_time_ns=seen)], days, []),
+        "two contents of today": (
+            [Trade("new", MIDNIGHT + HOUR, amount(value), seen + value) for value in (5, 6)],
+            days,
+            [],
+        ),
+        "two contents older than the window": (
+            [Trade("old", FIRST - HOUR, amount(value), seen + value) for value in (5, 6)],
+            days,
+            [],
+        ),
+        "a late trade of today inside a statement that reaches back": (
+            [Trade("new", MIDNIGHT + HOUR // 2, amount(5), seen)],
+            [*days[:29], *split],
+            [(after, f"day_29_of_30:{contradicted}")],
+        ),
+        "a late trade of today outside of it": (
+            [Trade("new", MIDNIGHT + HOUR, amount(5), seen)],
+            [*days[:29], *split],
+            [],
+        ),
+        "a late trade before the window inside a statement that reaches out of it": (
+            [Trade("old", FIRST - HOUR // 2, amount(5), seen)],
+            first,
+            [(after, f"day_0_of_30:{contradicted}")],
+        ),
+        "a late trade before that statement": ([Trade("old", FIRST - HOUR - 1, amount(5), seen)], first, []),
+    }
+    added, stated, expected = cases[name]
+    return [*trades, *added], stated, expected
+
+
+TOLD_AGAIN = (
+    "an identity of the window, executed today with another quantity",
+    "with the same quantity at another time",
+    "with another quantity at the same time",
+    "or before the window",
+    "a trade of today, told again as one of the window",
+    "told twice with one content",
+    "two contents of today",
+    "two contents older than the window",
+    "a late trade of today inside a statement that reaches back",
+    "a late trade of today outside of it",
+    "a late trade before the window inside a statement that reaches out of it",
+    "a late trade before that statement",
+)
+
+
+@pytest.mark.parametrize("name", TOLD_AGAIN)
+def test_the_adv_steps_follow_every_receipt_that_bears_on_the_window(test_only: None, name: str) -> None:
+    # WC-40, R-14, R-15, CO-6, VV-3
+    trades, stated, expected = told_again(name)
+    proven = MINUTE + 1 if len(stated) == 30 else HOUR + 1  # noqa: PLR2004 - the last statement of the window
+    found = changes_of(context(trades, stated), MIDNIGHT + MINUTE + 1, MIDNIGHT + DAY)
+    if proven != MINUTE + 1:
+        assert found.pop(0) == (MINUTE + 1, "day_29_of_30:interval_without_complete_coverage")
+    assert found == [(proven, ""), *expected]
+
+
+@pytest.mark.parametrize("near", [-2, -1, 0])
+def test_a_conflict_received_around_midnight_counts_from_the_next_nanosecond(test_only: None, near: int) -> None:
+    # WC-40, WC-53, R-15, CO-6
+    trades, days = month([*VOLUMES, 4_800])
+
+    def conflict(day: int) -> str:
+        return f"day_{day}_of_30:trade_identity_with_conflicting_contents"
+
+    missing = "day_29_of_30:interval_without_complete_coverage"  # until the statement of the day arrives
+    stated = DAY + MINUTE + 1
+    expected = {
+        # the first day leaves the window at midnight, and the day of its second content becomes the last one
+        ("t0", -2): [(DAY - 1, conflict(0)), (DAY, missing), (stated, conflict(29))],
+        ("t0", -1): [(DAY, missing), (stated, conflict(29))],
+        ("t0", 0): [(DAY, missing), (stated, conflict(29))],
+        # the fourth day stays in the window as its third one
+        ("t3", -2): [(DAY - 1, conflict(3)), (DAY, conflict(2))],
+        ("t3", -1): [(DAY, conflict(2))],
+        ("t3", 0): [(DAY, missing), (DAY + 1, conflict(2))],
+    }
+    for identity in ("t0", "t3"):
+        again = Trade(identity, MIDNIGHT + HOUR, amount(9), MIDNIGHT + DAY + near)
+        found = changes_of(context([*trades, again], days), MIDNIGHT + MINUTE + 1, MIDNIGHT + 2 * DAY)
+        assert found == [(MINUTE + 1, ""), *expected[identity, near]]
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_the_adv_steps_are_the_direct_readings_of_captures_nobody_chose(test_only: None, seed: int) -> None:
+    # WC-40, R-15, R-28, VV-3
+    draw = random.Random(seed)  # noqa: S311 - a reproducible choice of captures, no secret
+    trades, days = month([draw.choice((0, 10, 20)) for _ in range(33)])
+    added: list[Trade] = []
+    for index in range(12):
+        told = draw.choice([*trades, *added])
+        executed = draw.choice(
+            (told.execution_time_ns, FIRST - HOUR, FIRST + draw.randrange(33 * DAY), MIDNIGHT + draw.randrange(2 * DAY))
+        )
+        name = draw.choice((told.trade_id, told.trade_id, f"new-{index}"))
+        quantity = draw.choice((told.quantity, amount(3)))
+        received = max(executed, MIDNIGHT + draw.randrange(3 * DAY))
+        added.append(Trade(name, executed, quantity, received))
+    everything = [*trades, *added]
+    stated = [item for item in days if draw.random() < Fraction(29, 30)]
+    for _ in range(4):  # statements that cross a midnight, true or not
+        start = MIDNIGHT + draw.randrange(-2 * DAY, 2 * DAY)
+        end = start + draw.randrange(HOUR, 30 * HOUR)
+        known = everything if draw.random() < Fraction(1, 2) else trades
+        stated.append(statement(start, end, known, end + draw.randrange(HOUR)))
+    revoked = [MIDNIGHT + 3 * DAY - draw.randrange(DAY)] if draw.random() < Fraction(1, 2) else []
+    given = context(everything, stated, through=MIDNIGHT + 4 * DAY, revoked=revoked)
+    assert len(changes_of(given, MIDNIGHT - DAY, MIDNIGHT + 3 * DAY)) > 1
 
 
 def test_market_volume_is_half_open_complete_and_known_at_its_instant(test_only: None) -> None:

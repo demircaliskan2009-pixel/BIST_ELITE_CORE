@@ -6,10 +6,19 @@ and A2, over the accepted companion ``docs/crypto_core/s1_approved_doctrine_adop
 Paper-only, deterministic, point-in-time and fail-closed. Exact arithmetic, and no IO, clock, randomness or network.
 
 Sources. ``GovernedPaperProtectiveSources`` proves the inputs of one evaluation once: the archive and its books, marks and
-funding settlements, the two policies, the OHLC archive, the replayed economics that names the series, the IR-2 integrity
-proofs, the CTR source and the market-volume source. The plan and the ledger
-(``governed_paper_protective_lifecycle_ledger``) read every external fact through it, so both see the same evidence. What
-each concludes from that evidence is arithmetic of its own.
+funding settlements, the two policies, the OHLC archive, the replayed economics (rebuilt from its own bindings: it names the
+series, and it carries the run it replays with every decision), the DEC-1 authority, the IR-2 integrity proofs, the CTR
+source and the market-volume source. The plan and the ledger (``governed_paper_protective_lifecycle_ledger``) read every
+external fact through it, so both see the same evidence. What each concludes from that evidence is arithmetic of its own.
+
+Authority. ``GovernedPaperProtectiveAuthorityProof`` rebuilds the one DEC-1 authority of the genesis lineage from its own
+inputs and re-proves every human revocation of it; the window in which close-only protection is authorized is read off that
+rebuild. A window or an authority digest that a schedule states is a claim about it and proves nothing. An authority covers
+one lineage, so the sources take its proof only where the evaluation replays that very genesis, from its start and with its
+instrument, StrategySpec, executable binding, parameters, economics policy, source manifest and data requirements, under the
+position-management policy and the OHLC source the authority names. Without a proof no protective action is authorized at any
+instant, and ``genesis_digest`` is no more than the name the caller gives the lineage. A revocation nobody supplies is not
+seen here: the day seal keeps the list of a lineage append-only.
 
 Threatened sources. From the instant of an admitted integrity proof on, a source that proof names as threatened, or any
 source while its threat scope is not complete, proves nothing: no depth, no CTR, no ADV of a later reference and no market
@@ -28,8 +37,8 @@ reads (``HistoricalExecutionProtectivePlan``):
   remains proven after it;
 * the ADV every reference would freeze, by the instant it starts;
 * the strict request bound of EX-9, for both sides, at every instant and book where a nonurgent child can be derived or
-  executed: each visible book, each nonurgent trigger, each DEC-1 window start, and the retry after a book the fill model
-  can refuse. An instant without a proven bound has no entry, and the engine then derives and admits nothing there.
+  executed: each visible book, each nonurgent trigger, the start of the DEC-1 window, and the retry after a book the fill
+  model can refuse. An instant without a proven bound has no entry, and the engine then derives and admits nothing there.
 
 No liquidity-state producer is authorized, so a plan never declares a liquidity window and every rate is the lower one.
 A plan is derived, never accepted: the entry gate and the seal compare a schedule's plan with the one its own ladder and
@@ -40,11 +49,14 @@ from __future__ import annotations
 
 import bisect
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from crypto_core.validation.edge_artifact_core import (
     EdgeArtifactError,
+    EdgeEvidenceStatus,
+    EdgeGateVerdict,
+    edge_authority_binding_snapshot,
     edge_canonical_json,
     edge_is_hex64,
     edge_sha256_text,
@@ -60,6 +72,7 @@ from crypto_core.validation.governed_paper_ctr_qualification import (
     GovernedPaperVisibleDepth,
     governed_paper_ctr_depth_cap,
 )
+from crypto_core.validation.governed_paper_execution_authority import GovernedPaperApprovalKind
 from crypto_core.validation.governed_paper_kill_switch import (
     GovernedPaperKillSwitchLadder,
     governed_paper_kill_switch_ladder_digest,
@@ -72,6 +85,15 @@ from crypto_core.validation.governed_paper_market_volume import (
     GovernedPaperMarketVolumeReading,
     GovernedPaperMarketVolumeReadings,
 )
+from crypto_core.validation.governed_paper_protective_authority import (
+    GovernedPaperProtectiveAuthority,
+    GovernedPaperProtectiveAuthorityInputs,
+    GovernedPaperProtectiveContext,
+    GovernedPaperProtectiveRevocation,
+    governed_paper_protective_authority_context,
+    governed_paper_protective_window,
+    verify_governed_paper_protective_revocation,
+)
 from crypto_core.validation.governed_paper_protective_ledger import (
     GovernedPaperIntegrityTriggerProof,
     GovernedPaperProtectiveLedgerContext,
@@ -82,6 +104,10 @@ from crypto_core.validation.governed_paper_protective_ledger import (
 from crypto_core.validation.governed_paper_system_state import (
     GovernedPaperSystemStateReading,
     governed_paper_system_state_reading_digest,
+)
+from crypto_core.validation.historical_decision_run import (
+    HistoricalDecisionRecord,
+    historical_decision_run_from_payload,
 )
 from crypto_core.validation.historical_execution_economics import (
     HistoricalExecutionEconomicsResult,
@@ -94,12 +120,11 @@ from crypto_core.validation.historical_execution_economics import (
     HistoricalExecutionSide,
     HistoricalExecutionTriggerProof,
     historical_execution_close_only_exit_quote,
-    historical_execution_economics_digest,
+    verify_historical_execution_economics,
 )
 from crypto_core.validation.historical_execution_economics_policy import (
     HistoricalExecutionEconomicsPolicy,
     historical_execution_quantize_quantity,
-    historical_execution_wire_int_is_valid,
     verify_historical_execution_economics_policy,
 )
 from crypto_core.validation.historical_ohlc_bar_archive import (
@@ -193,8 +218,69 @@ class GovernedPaperProtectiveLifecycleContext:
     market_volume_source: GovernedPaperMarketVolumeContext | None
 
 
+@dataclass(frozen=True, eq=False, repr=False)
+class GovernedPaperProtectiveAuthorityProof:
+    """The DEC-1 authority of one genesis lineage and its revocations, proven once, here (in memory only).
+
+    The class is final: a subclass could skip that proof. ``authority`` must be the exact rebuild from ``inputs`` (genesis,
+    position-management policy with its approval, OHLC source, validity window and the authority's own approval), else
+    ``GovernedPaperProtectiveAuthorityError`` is raised. Every revocation must be an authentic human one of that authority, in
+    the order they take effect, each later than the one before. ``context`` is None for an authentic authority that is not
+    AUTHORIZED. ``window`` is the half-open window in which it authorizes a close-only action, from its start to its expiry
+    or its earliest revocation, whichever comes first, and None when that leaves none.
+    """
+
+    authority: GovernedPaperProtectiveAuthority
+    inputs: GovernedPaperProtectiveAuthorityInputs
+    revocations: tuple[GovernedPaperProtectiveRevocation, ...] = ()
+    context: GovernedPaperProtectiveContext | None = field(init=False)
+    window: HistoricalExecutionProtectiveWindow | None = field(init=False)
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        raise TypeError(f"{_PREFIX}:authority_proofs_are_final")
+
+    def __post_init__(self) -> None:
+        context = governed_paper_protective_authority_context(self.authority, self.inputs)
+        if type(self.revocations) is not tuple:
+            raise _fail("protective_revocations_malformed")
+        previous = -1
+        for item in self.revocations:
+            if not verify_governed_paper_protective_revocation(item).intact:
+                raise _fail("protective_revocation_not_authentic")
+            if item.authority_digest != self.authority.authority_digest:
+                raise _fail("protective_revocation_foreign")
+            if item.approval_kind is not GovernedPaperApprovalKind.HUMAN_GOVERNANCE:
+                raise _fail("protective_revocation_not_human_governance")
+            if item.effective_at_ns <= previous:
+                raise _fail("protective_revocations_not_ordered")
+            previous = item.effective_at_ns
+        window = None
+        if context is not None:  # the rebuilt authority, never the caller's object
+            window = governed_paper_protective_window(context.authority, revoked_from_ns=self.revoked_from_ns)
+        object.__setattr__(self, "context", context)
+        object.__setattr__(self, "window", window)
+
+    @property
+    def revoked_from_ns(self) -> int | None:
+        """The instant of the earliest revocation, from which nothing is authorized any more."""
+
+        return self.revocations[0].effective_at_ns if self.revocations else None
+
+
 def _visible(record: HistoricalPitRecord) -> int | None:
     return None if record.finalized_at_ns is None else max(record.available_at_ns, record.finalized_at_ns)
+
+
+# What the replayed economics and the genesis it replays state under one name; the run also starts where that genesis does.
+_GENESIS_FACTS = (
+    "instrument",
+    "strategy_spec_digest",
+    "executable_binding_digest",
+    "parameter_assignment_digest",
+    "economics_policy_digest",
+    "source_manifest_digest",
+    "data_requirement_registry_digest",
+)
 
 
 def _value(record: HistoricalPitRecord, name: str) -> Fraction:
@@ -207,13 +293,23 @@ def _value(record: HistoricalPitRecord, name: str) -> Fraction:
 class GovernedPaperProtectiveSources:
     """The authenticated inputs of one evaluation's protective lifecycle, proven once, here (in memory only).
 
-    The class is final: a subclass could skip that proof. ``economics`` is the replayed protective economics of the
-    evaluation, which binds the archive, both policies and the OHLC archive by digest and names the series; its consumer
-    re-proves it with the engine. ``ctr`` and ``market_volume`` are None where no source exists.
+    The class is final and an object of it is immutable: a subclass or an assignment could replace what was proven.
+    ``economics`` is the replayed protective economics of the evaluation. It binds the archive, both policies and the OHLC
+    archive by digest, names the series and carries the run it replays, so it is rebuilt here in full: a digest that recomputes
+    proves none of that. ``decisions`` and ``unit_quantity`` are what that run decided and the unit it trades. ``authority`` is
+    None where no DEC-1 authority is proven, and ``protective_windows`` is then empty, as it is for an authority that
+    authorizes nothing. ``ctr`` and ``market_volume`` are None where no source exists.
     """
+
+    _proven = False
 
     def __init_subclass__(cls, **kwargs: object) -> None:
         raise TypeError(f"{_PREFIX}:sources_are_final")
+
+    def __setattr__(self, name: str, value: object) -> None:
+        if self._proven:
+            raise AttributeError(f"{_PREFIX}:sources_are_immutable")
+        super().__setattr__(name, value)
 
     def __init__(  # noqa: PLR0913 - one evaluation's authoritative inputs
         self,
@@ -224,17 +320,21 @@ class GovernedPaperProtectiveSources:
         economics_policy: HistoricalExecutionEconomicsPolicy,
         management_policy: HistoricalPositionManagementPolicy,
         ohlc_archive: HistoricalOhlcBarArchive,
+        authority: GovernedPaperProtectiveAuthorityProof | None,
         integrity: GovernedPaperProtectiveLedgerContext,
         ctr: GovernedPaperCtrSourceContext | None,
         market_volume: GovernedPaperMarketVolumeContext | None,
     ) -> None:
         if not edge_is_hex64(genesis_digest):
             raise _fail("genesis_digest_malformed")
-        if (
-            type(economics) is not HistoricalExecutionEconomicsResult
-            or historical_execution_economics_digest(economics) != economics.result_digest
-        ):
+        if not verify_historical_execution_economics(economics).intact:
             raise _fail("economics_not_authentic")
+        if (economics.status, economics.gate_verdict, economics.simulated_economics_computed) != (
+            EdgeEvidenceStatus.READY,
+            EdgeGateVerdict.PASS,
+            True,
+        ):
+            raise _fail("economics_not_computed")
         if (
             type(economics_policy) is not HistoricalExecutionEconomicsPolicy
             or not verify_historical_execution_economics_policy(economics_policy).intact
@@ -262,8 +362,14 @@ class GovernedPaperProtectiveSources:
             or method.adv_day_count != GOVERNED_PAPER_MARKET_VOLUME_ADV_DAYS
         ):
             raise _fail("method_and_evidence_modules_disagree")
+        self._bind_authority(authority, genesis_digest, economics, ohlc_archive)
         self.genesis_digest = genesis_digest
         self.economics = economics
+        run = historical_decision_run_from_payload(edge_authority_binding_snapshot(economics.run_binding))
+        self.decisions: tuple[HistoricalDecisionRecord, ...] = run.decisions  # one per instant, in order
+        self.unit_quantity = next(  # exactly one valid unit, or these economics would not have been computed
+            Fraction(item.value) for item in run.parameter_assignment if item.parameter_id == "unit_size"
+        )
         self.instrument = economics.instrument
         self.start_ns, self.horizon_ns = economics.evaluation_start_ns, economics.evaluation_end_ns
         self.policy, self.management_policy, self.method = economics_policy, management_policy, method
@@ -305,6 +411,37 @@ class GovernedPaperProtectiveSources:
         self.ctr_threatened_from = self._threatened_from(self.ctr_digests)
         self.volume_threatened_from = self._threatened_from(self.volume_digests)
         self._read_archive(dataset)
+        self._proven = True
+
+    def _bind_authority(
+        self,
+        proof: GovernedPaperProtectiveAuthorityProof | None,
+        genesis_digest: str,
+        economics: HistoricalExecutionEconomicsResult,
+        ohlc_archive: HistoricalOhlcBarArchive,
+    ) -> None:
+        """The proven DEC-1 authority of the lineage this evaluation replays: its digest, its revocations and the window it
+        leaves."""
+
+        self.protective_authority_digest: str | None = None
+        self.protective_revocation_digests: tuple[str, ...] = ()
+        self.protective_windows: tuple[HistoricalExecutionProtectiveWindow, ...] = ()
+        if proof is None:
+            return
+        if type(proof) is not GovernedPaperProtectiveAuthorityProof:
+            raise _fail("protective_authority_not_proven")
+        genesis, given = proof.inputs.genesis, proof.authority  # both exact rebuilds, by the proof
+        if (
+            genesis.genesis_digest != genesis_digest
+            or genesis.genesis_start_ns != economics.evaluation_start_ns
+            or any(getattr(genesis, name) != getattr(economics, name) for name in _GENESIS_FACTS)
+            or given.position_management_policy_digest != economics.position_management_policy_digest
+            or given.ohlc_source_digest != ohlc_archive.source_digest
+        ):
+            raise _fail("protective_authority_not_of_the_evaluation")
+        self.protective_authority_digest = proof.authority.authority_digest
+        self.protective_revocation_digests = tuple(item.revocation_digest for item in proof.revocations)
+        self.protective_windows = () if proof.window is None else (proof.window,)
 
     def _threatened_from(self, digests: tuple[str, ...]) -> int | None:
         """The first proof under which none of ``digests`` is still independent of the threatened components (IR-4)."""
@@ -351,12 +488,13 @@ class GovernedPaperProtectiveSources:
             sorted(books, key=lambda item: (item.visible_ns, item.event_time_ns, item.sequence_id, item.record_digest))
         )
         self.settlements = tuple(sorted(settlements, key=lambda item: item.sequence_id))
-        self.book_instants = [item.visible_ns for item in self.books]
-        self._latest_book: list[GovernedPaperProtectiveBook] = []
+        self.book_instants = tuple(item.visible_ns for item in self.books)
+        latest: list[GovernedPaperProtectiveBook] = []
         for book in self.books:
-            best = self._latest_book[-1] if self._latest_book else None
+            best = latest[-1] if latest else None
             newer = best is None or (book.event_time_ns, book.sequence_id) > (best.event_time_ns, best.sequence_id)
-            self._latest_book.append(book if newer else best)  # type: ignore[arg-type]
+            latest.append(book if newer else best)  # type: ignore[arg-type]
+        self._latest_book = tuple(latest)
 
     # -- point-in-time readings --
 
@@ -598,9 +736,7 @@ def _may_refuse(policy: HistoricalExecutionEconomicsPolicy, book: GovernedPaperP
 
 
 def _request_bounds(
-    sources: GovernedPaperProtectiveSources,
-    triggers: tuple[HistoricalExecutionTriggerProof, ...],
-    protective_windows: tuple[HistoricalExecutionProtectiveWindow, ...],
+    sources: GovernedPaperProtectiveSources, triggers: tuple[HistoricalExecutionTriggerProof, ...]
 ) -> tuple[HistoricalExecutionRequestBound, ...]:
     """EX-9's strict bound wherever a nonurgent child can be derived or executed (module docstring)."""
 
@@ -611,7 +747,7 @@ def _request_bounds(
     if sources.book_threatened_from is not None:
         end = min(end, sources.book_threatened_from)
     known: dict[int, dict[str, GovernedPaperProtectiveBook]] = {}
-    instants = {*demanded, *(item.window_start_ns for item in protective_windows)}
+    instants = {*demanded, *(item.window_start_ns for item in sources.protective_windows)}
     for book in sources.books:
         if first <= book.visible_ns < end:
             known.setdefault(book.visible_ns, {})[book.record_digest] = book
@@ -658,23 +794,16 @@ def derive_governed_paper_protective_plan(
     *,
     ladder: GovernedPaperKillSwitchLadder | None,
     system_states: Sequence[GovernedPaperSystemStateReading],
-    protective_windows: tuple[HistoricalExecutionProtectiveWindow, ...],
 ) -> HistoricalExecutionProtectivePlan:
     """The plan one evaluation's proven risk states imply (module docstring).
 
     ``ladder`` and ``system_states`` are those of the evaluation itself; ``ladder=None`` states that none exists yet, which
-    leaves the integrity proofs as the only triggers. ``protective_windows`` are the schedule's DEC-1 windows. A malformed
-    or foreign input raises ``GovernedPaperProtectivePlanError``. Pure.
+    leaves the integrity proofs as the only triggers. A malformed or foreign input raises
+    ``GovernedPaperProtectivePlanError``. Pure.
     """
 
     if type(sources) is not GovernedPaperProtectiveSources:
         raise _fail("sources_malformed")
-    if type(protective_windows) is not tuple or any(
-        type(item) is not HistoricalExecutionProtectiveWindow
-        or not historical_execution_wire_int_is_valid(item.window_start_ns, minimum=0)
-        for item in protective_windows
-    ):
-        raise _fail("protective_windows_malformed")
     ladder = _canonical_ladder(sources, ladder)
     readings = _canonical_states(sources, system_states)
     triggers = _triggers(ladder, readings, sources.integrity_proofs)
@@ -683,13 +812,14 @@ def derive_governed_paper_protective_plan(
         state_steps=_state_steps(ladder, readings, sources.integrity_proofs),
         reference_advs=sources.adv_steps(),
         liquidity_windows=(),
-        request_bounds=_request_bounds(sources, triggers, protective_windows),
+        request_bounds=_request_bounds(sources, triggers),
     )
 
 
 __all__ = [
     "GOVERNED_PAPER_PROTECTIVE_DEPTH_MAX_AGE_NS",
     "GOVERNED_PAPER_PROTECTIVE_SOURCE_THREATENED",
+    "GovernedPaperProtectiveAuthorityProof",
     "GovernedPaperProtectiveBook",
     "GovernedPaperProtectiveLifecycleContext",
     "GovernedPaperProtectiveMark",

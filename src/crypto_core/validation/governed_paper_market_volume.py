@@ -738,34 +738,71 @@ class GovernedPaperMarketVolumeReadings:
     def adv_steps(self, start_ns: int, end_ns: int) -> tuple[tuple[int, GovernedPaperAdvReading], ...]:
         """Every ADV reading an anchor in ``[start, end)`` can freeze, each with the first anchor that freezes it.
 
-        The reading can change only at a UTC midnight, just after evidence about its 30 days was received, and where the
-        source itself starts or ends.
+        It is ``adv`` itself, asked wherever its answer can change: at a UTC midnight, where the source starts, ends or is
+        revoked, and just after every receipt that bears on the 30 days (``_receipts_behind_an_adv``).
         """
 
         if _instant(start_ns, "start_ns") >= _instant(end_ns, "end_ns"):
             raise _fail("adv_steps_interval_empty")
         instants = {start_ns, *range((start_ns // _DAY_NS + 1) * _DAY_NS, end_ns, _DAY_NS)}
         if self._context is not None:
-            capture = self._context.capture
             instants.add(self._context.qualification.approval_time_ns + 1)
-            instants.add(capture.complete_through_receipt_ns + 2)
+            instants.add(self._context.capture.complete_through_receipt_ns + 2)
             instants.update(item.effective_from_ns for item in self._context.revocations)
-            for received, first, last in (
-                *(
-                    (item.receipt_time_ns, item.execution_time_ns, item.execution_time_ns + 1)
-                    for item in capture.trades
-                ),
-                *((item.receipt_time_ns, item.interval_start_ns, item.interval_end_ns) for item in capture.statements),
-            ):
-                end = (received + 1) // _DAY_NS * _DAY_NS
-                if first < end and last > end - GOVERNED_PAPER_MARKET_VOLUME_ADV_DAYS * _DAY_NS:
-                    instants.add(received + 1)
+            instants.update(self._receipts_behind_an_adv(self._context.capture, start_ns, end_ns))
         steps: list[tuple[int, GovernedPaperAdvReading]] = []
         for instant in sorted(item for item in instants if start_ns <= item < end_ns):
             reading = self.adv(instant)
             if not steps or reading != steps[-1][1]:
                 steps.append((instant, reading))
         return tuple(steps)
+
+    def _receipts_behind_an_adv(
+        self, capture: GovernedPaperMarketVolumeCapture, start_ns: int, end_ns: int
+    ) -> set[int]:
+        """The instants of ``[start, end)`` that follow a receipt which can change the ADV asked for there.
+
+        What counts is not where the received trade itself was executed. Once an identity has two contents, no interval that
+        holds one of them is proven, so a trade of today matters when an earlier content of its identity lies in the 30
+        days. A statement that reaches out of the 30 days is contradicted there as well. So a trade bears on them when a
+        content received for its identity lies in them or in such a statement, and a statement when it touches them.
+        """
+
+        span = GOVERNED_PAPER_MARKET_VOLUME_ADV_DAYS * _DAY_NS
+        found: set[int] = set()
+        for statement in capture.statements:
+            instant = statement.receipt_time_ns + 1
+            end = instant // _DAY_NS * _DAY_NS
+            if (
+                start_ns <= instant < end_ns
+                and statement.interval_start_ns < end
+                and statement.interval_end_ns > end - span
+            ):
+                found.add(instant)
+        executed: dict[str, list[int]] = {}  # what was received so far, by identity
+        reaching: dict[int, list[GovernedPaperCompletenessStatement]] = {}  # by the day of the anchor
+        for trade in capture.trades:
+            contents = executed.setdefault(trade.trade_id, [])
+            contents.append(trade.execution_time_ns)
+            instant = trade.receipt_time_ns + 1
+            if not start_ns <= instant < end_ns:
+                continue
+            end = instant // _DAY_NS * _DAY_NS
+            if end not in reaching:
+                reaching[end] = [
+                    item
+                    for item in capture.statements
+                    if any(item.interval_start_ns < edge < item.interval_end_ns for edge in (end - span, end))
+                ]
+            intervals = [(end - span, end)]
+            intervals += [
+                (item.interval_start_ns, item.interval_end_ns)
+                for item in reaching[end]
+                if item.receipt_time_ns < instant
+            ]
+            if any(first <= content < last for content in contents for first, last in intervals):
+                found.add(instant)
+        return found
 
     def market_volume(self, start_ns: int, time_ns: int) -> GovernedPaperMarketVolumeReading:
         """The market volume executed in ``[start_ns, time_ns)`` and known at ``time_ns`` (HD-04 A3)."""

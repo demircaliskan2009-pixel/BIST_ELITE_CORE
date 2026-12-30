@@ -897,17 +897,20 @@ REAL_PAPER_EXECUTION and Stage-4 remain blocked.
 `S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1` builds the doctrine of sections 25 to 27 from accepted main, on the one paper
 engine. The [construction record](s1_unified_protective_construction_v1.md) holds the module chain, the order within one
 nanosecond, the missed-deadline record, the open items, and the coverage of all 103 requirements and of WC-1 to WC-95.
-Pending protected independent audit, exact-head CI and human merge authorization:
+Repaired once (2026-12-30) after its first independent audit; pending a second one, exact-head CI and human merge
+authorization:
 
 - position-management policy v3 states every adopted number, and the engine's schedule v11 runs it: the trailing stop with
   its state factors, the KS-2 and SS-2 reductions, the KS-3 and SS-3 closures, and the proven KS-4 and SS-4 flatten, with
   one position schedule and at most one attempt in flight;
-- `governed_paper_protective_plan.py` derives the facts that schedule declares from the run's own kill-switch ladder,
-  system-state readings, integrity proofs, CTR source and market-volume source. `governed_paper_market_volume.py` reads
-  the frozen ADV and the complete market volume of HD-04 from one qualified source;
-- `governed_paper_protective_lifecycle_ledger.py` (ledger rule v4) rebuilds every step with arithmetic of its own and
-  records each missed deadline with every cause that was true of it. Entry rule set v14 reads that ledger; day seal v15
-  and lineage evidence v15 bind it. Every earlier policy, schedule, outcome, rule set and seal keeps its bytes;
+- `governed_paper_protective_plan.py` proves the evaluation's DEC-1 authority with its revocations, and derives the
+  facts that schedule declares from the run's own kill-switch ladder, system-state readings, integrity proofs, CTR
+  source and market-volume source. `governed_paper_market_volume.py` reads the frozen ADV and the complete market volume
+  of HD-04 from one qualified source;
+- `governed_paper_protective_lifecycle_ledger.py` (ledger rule v4) takes no protective window but that of the proven
+  authority, rebuilds every step with arithmetic of its own, and records each missed deadline with every cause that was
+  true of it. Entry rule set v14 reads that ledger; day seal v15 and lineage evidence v15 bind it. Every earlier policy,
+  schedule, outcome, rule set and seal keeps its bytes;
 - admission effect: none. The production tables for market volume, CTR and integrity proofs are empty, four methods of
   policy v3 await human approval, no compliant splitting construction exists, and cancelling orders and disabling engines
   at a halt are recorded as not represented. REAL_PAPER_EXECUTION and Stage-4 remain blocked. Every record, proof and

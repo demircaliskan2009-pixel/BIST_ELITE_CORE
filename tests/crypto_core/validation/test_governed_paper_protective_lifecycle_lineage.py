@@ -31,6 +31,7 @@ import pytest
 from crypto_core.validation import governed_admitted_variant_paper_execution as seal_module
 from crypto_core.validation import governed_paper_entry_safety as gate
 from crypto_core.validation import governed_paper_kill_switch as ladder_module
+from crypto_core.validation import governed_paper_protective_plan as plan_module
 from crypto_core.validation import governed_paper_sizing_chain as sizing_module
 from crypto_core.validation import historical_position_management_policy as policy_module
 from crypto_core.validation.edge_artifact_core import edge_canonical_json, edge_sha256_text
@@ -67,6 +68,7 @@ from crypto_core.validation.governed_paper_protective_lifecycle_ledger import (
     governed_paper_protective_lifecycle_prefix_digest,
 )
 from crypto_core.validation.governed_paper_protective_plan import (
+    GovernedPaperProtectiveAuthorityProof,
     GovernedPaperProtectiveLifecycleContext,
     GovernedPaperProtectivePlanError,
 )
@@ -75,6 +77,7 @@ from crypto_core.validation.historical_execution_economics import (
     HistoricalExecutionLiquidityWindow,
     HistoricalExecutionProtectivePlan,
     historical_execution_admission_schedule_digest,
+    simulate_historical_execution_governed_paper,
 )
 from crypto_core.validation.historical_ohlc_bar_archive import HistoricalOhlcPriceSemantics
 from crypto_core.validation.historical_position_management_policy import (
@@ -156,11 +159,12 @@ ACCEPTED_MAIN_RULE_SET_V12_DIGEST = "145c99e321dd87f5abe4b419d99d126ba49be77581e
 
 @pytest.fixture(autouse=True, scope="module")
 def _remembered_lineage_proofs() -> Iterator[None]:
-    """Identity memos of two more pure re-proofs: one economics baseline, and the static identities of one genesis."""
+    """Identity memos of two more pure re-proofs: one economics result, and the static identities of one genesis."""
 
     with pt.remembered_proofs(), pytest.MonkeyPatch.context() as patch:
         proven = gpe.SameObjects(gate.governed_paper_incubation_lineage)
         patch.setattr(gate, "governed_paper_incubation_lineage", proven)
+        patch.setattr(plan_module, "verify_historical_execution_economics", pt.ECONOMICS_PROOF)
         yield
 
 
@@ -240,13 +244,15 @@ def ctr_source(day: int):  # noqa: ANN201
 
 
 @functools.cache
-def volume_source(day: int, revoked: tuple[int, ...] = (), adv: int = ADV):  # noqa: ANN201
+def volume_source(day: int, revoked: tuple[int, ...] = (), adv: int = ADV, again: int | None = None):  # noqa: ANN201
     """``adv`` units on every UTC day from 30 days before day 3 on, each stated at its very end, as captured until
-    E_(day + 1)."""
+    E_(day + 1). ``again`` receives a second content of the trade of 20 days before day 3, executed one ns earlier."""
 
     first, end = E(3) - 30 * DAY, E(day + 1)
     trades = gmvt.month([adv] * 34, first)[0]
     statements = [gmvt.statement(first + index * DAY, first + (index + 1) * DAY, trades) for index in range(34)]
+    if again is not None:
+        trades = [*trades, gmvt.Trade("t10", again - 1, gmvt.amount(7), again)]
     return gmvt.context(
         [item for item in trades if item.receipt_time_ns <= end],
         [item for item in statements if item.receipt_time_ns <= end],
@@ -540,10 +546,21 @@ def replayed(item: object) -> tuple:
     return kept[1]
 
 
+def authority_proof(item: object, *revoked: int) -> GovernedPaperProtectiveAuthorityProof:
+    """The proof the seal builds once per day, rebuilt from the day's own inputs; ``revoked`` adds revocations."""
+
+    given = item.seal_inputs.protection  # type: ignore[attr-defined]
+    more = tuple(prot.revocation(given.authority, at) for at in revoked)
+    return GovernedPaperProtectiveAuthorityProof(given.authority, given.authority_inputs, (*given.revocations, *more))
+
+
 def lifecycle_gate(
     item: object, critical: Fraction | None = None, schedule: object | None = None, **changes: object
 ) -> GovernedPaperEntrySafetyEvidence:
-    """The day's rule set v14 evaluation, rebuilt through the public builder from the day's own inputs."""
+    """The day's rule set v14 evaluation, rebuilt through the public builder from the day's own inputs.
+
+    A protection given in ``changes`` stands as it is; else it carries the authority proof exactly with the lifecycle.
+    """
 
     inputs = item.seal_inputs  # type: ignore[attr-defined]
     given = inputs.protection
@@ -570,7 +587,11 @@ def lifecycle_gate(
             "incubation": given.incubation,
             "protective_lifecycle": given.protective_lifecycle,
         }
-        return build_governed_paper_entry_safety_evidence(**{**arguments, **changes})  # type: ignore[arg-type]
+        arguments.update(changes)
+        if "protection" not in changes and arguments["protective_lifecycle"] is not None:
+            proof = authority_proof(item)
+            arguments["protection"] = replace(arguments["protection"], protective_authority=proof)  # type: ignore[type-var]
+        return build_governed_paper_entry_safety_evidence(**arguments)  # type: ignore[arg-type]
 
 
 # --- what a day proves -------------------------------------------------------------------------------------------------------
@@ -593,8 +614,15 @@ def evaluated(item: object, critical: Fraction | None = None) -> GovernedPaperEn
 def ledger_of(item: object, critical: Fraction | None = None) -> GovernedPaperProtectiveLifecycleEvidence:
     """The rebuilt lifecycle ledger of a day; the seal binds its digest, both prefixes and its open obligations."""
 
-    seal, ledger = item.seal, evaluated(item, critical).protective_lifecycle_evidence  # type: ignore[attr-defined]
+    found = evaluated(item, critical)
+    seal, ledger = item.seal, found.protective_lifecycle_evidence  # type: ignore[attr-defined]
     assert ledger is not None and ledger.plan_is_derived is True
+    # the risk states it was given are named, and they are the ones this gate and this seal derived
+    readings = tuple(reading.reading_digest for reading in found.system_state_evidence.readings)  # type: ignore[union-attr]
+    assert (ledger.kill_switch_ladder_digest, ledger.system_state_reading_digests) == (
+        seal.kill_switch_ladder_digest,
+        readings,
+    )
     assert (ledger.evidence_digest, ledger.open_obligation_count, ledger.governed_outcome_digest) == (
         seal.protective_lifecycle_evidence_digest,
         seal.open_protective_ledger_obligation_count,
@@ -786,19 +814,18 @@ def test_the_exact_pnl_is_refused_unless_the_engines_rendering_is_its_own() -> N
                 seal_module._realized_over_factors(fill, forged)  # noqa: SLF001
 
 
-def test_a_revoked_volume_source_leaves_only_the_v1_exit() -> None:
-    # WC-43, R-15, E-22, E-32, E-38
-    """Without an ADV the gate is unproven, so KS-3 stays owed across midnight."""
+def only_the_v1_exit(**lost: object) -> tuple:
+    """Days 5 and 6 on a volume source that proves no ADV when KS-3 anchors at the opening of day 5: the gate is unproven,
+    so KS-3 stays owed across midnight and MAX_HOLD closes."""
 
     days = stopped_days()
     for day in (5, 6):
-        source = lifecycle_of(volume_source(day, revoked=(E(5) + 1,)))
+        source = lifecycle_of(volume_source(day, **lost))  # type: ignore[arg-type]
         days = (*days, lifecycle_day(days, critical=CRITICAL, protective_lifecycle=source))
     fifth, sixth = days[5].seal, days[6].seal
     assert (fifth.status, sixth.status) == (SEALED, SEALED)
     assert (F(fifth.close_position_quantity), fifth.open_protective_ledger_obligation_count) == (-1, 1)
     assert (F(sixth.close_position_quantity), sixth.open_protective_ledger_obligation_count) == (0, 0)
-    assert fifth.market_volume_revocation_digests == sixth.market_volume_revocation_digests != ()
     excursion = ledger_of(days[6], CRITICAL).excursions[-1]
     assert [item.kind for item in excursion.events if item.kind is EVENT.CHILD_SENT] == []
     unproven = [
@@ -809,6 +836,22 @@ def test_a_revoked_volume_source_leaves_only_the_v1_exit() -> None:
     assert missed(excursion) == [(KS3, 1, (WHY.CAP_UNPROVEN,), unproven, [GATE.UNPROVEN])]
     assert executed(days[6])[3:] == [(E(6) + MINUTE + 2, "BUY", 1, F("40.02"))]  # MAX_HOLD needs no volume
     assert [row[0] for row in path(excursion)][-3:] == [EVENT.DISCHARGED, EVENT.DISCHARGED, EVENT.EXCURSION_CLOSED]
+    return days
+
+
+def test_a_revoked_volume_source_leaves_only_the_v1_exit() -> None:
+    # WC-43, R-15, E-22, E-32, E-38
+    fifth, sixth = (item.seal for item in only_the_v1_exit(revoked=(E(5) + 1,))[5:])
+    assert fifth.market_volume_revocation_digests == sixth.market_volume_revocation_digests != ()
+
+
+def test_a_trade_with_a_second_content_leaves_only_the_v1_exit() -> None:
+    # WC-40, WC-43, R-15, E-22, E-32, E-38, CO-6
+    """Its second content is executed on day 5, outside the thirty days, and unproves them from its receipt on. The day is
+    sealed with the reason it has: engine, ledger and seal read the same ADV."""
+
+    fifth, sixth = (item.seal for item in only_the_v1_exit(again=E(5) + 1)[5:])
+    assert fifth.market_volume_revocation_digests == sixth.market_volume_revocation_digests == ()
 
 
 def test_a_proven_integrity_trigger_halts_entries_and_its_child_waits_across_the_day() -> None:
@@ -848,6 +891,56 @@ def test_a_proven_integrity_trigger_halts_entries_and_its_child_waits_across_the
     assert fifth.schedule.entry_refused_decision_sequences == (2,)
     for item in days[3:5]:
         assert verified(item).intact is True
+
+
+def test_a_revocation_ends_the_exits_of_a_lineage_and_no_later_day_forgets_it() -> None:
+    # WC-22, R-27, E-23, E-36, E-38, EX-18, CO-7
+    """An hour into day 5 the authority is revoked: the stop of day 3 and the half of day 5 were filled before, and the
+    24 h deadline of day 6 finds no authority."""
+
+    authority, at = lifecycle_world()[2], E(5) + HOUR
+    first, second = prot.revocation(authority, at), prot.revocation(authority, E(6) + 1)
+    days = (*stopped_days(), lifecycle_day(stopped_days(), revocations=(first,)))
+    days = (*days, lifecycle_day(days, revocations=(first, second)))  # a day supplies all of them, its own last
+    seals = [item.seal for item in days]
+    assert [seal.status for seal in seals] == [SEALED] * 7
+    assert [seal.protective_revocation_digests for seal in seals[4:]] == [
+        (),
+        (first.revocation_digest,),
+        (first.revocation_digest, second.revocation_digest),
+    ]
+    assert [seal.protective_revoked_from_ns for seal in seals[4:]] == [None, at, at]  # the earliest ends it for good
+    assert [seal.schedule.protective_windows[0].window_end_ns for seal in seals[5:]] == [at, at]
+    untouched = reduced_days()
+    assert executed(days[6]) == executed(untouched[5])
+    assert [F(seal.close_position_quantity) for seal in seals[5:]] == [F(-1, 2), F(-1, 2)]
+    prefix, revoked = governed_paper_protective_lifecycle_prefix_digest, ledger_of(days[6])
+    assert prefix(revoked, before_ns=at) == prefix(ledger_of(untouched[6]), before_ns=at)
+    assert revoked.protective_revocation_digests == seals[6].protective_revocation_digests
+    excursion = revoked.excursions[-1]
+    half = F(1, 2)
+    assert (excursion.closed_ns, path(excursion)[-2:]) == (
+        None,
+        [(EVENT.V1_TRIGGERED, DAY, half, half, half), (EVENT.AUTHORITY_UNPROVEN, DAY, half, half, half)],
+    )
+    assert verified(days[6]).intact is True
+    evidence, verification = lineage_evidence(days)
+    assert (evidence.status, verification.intact) == (GovernedPaperExecutionStatus.READY, True)
+    assert evidence.terminal_protective_revoked_from_ns == at
+    outside, unproven = "protective_revocation_outside_the_sealed_day", "protective_revocations_not_authentic"
+    for given, reason in (
+        ((), "protective_revocations_rewritten"),
+        ((prot.revocation(authority, at + 1),), "protective_revocations_rewritten"),
+        ((first, prot.revocation(authority, E(6))), outside),
+        ((first, prot.revocation(authority, E(7) + 1)), outside),
+        ((second, first), unproven),  # not in the order they take effect
+        ((first, replace(second, effective_at_ns=E(6) + 2)), unproven),
+        ((first, prot.revocation(authority, E(6) + 1, authority_digest="c" * 64)), unproven),
+        ((first, prot.revocation(authority, E(6) + 1, approval_kind=prot.SYNTHETIC)), unproven),
+        ([first], unproven),
+    ):
+        with gpe.refused(reason):
+            lifecycle_day(days[:6], revocations=given)
 
 
 # --- what stays refused ---------------------------------------------------------------------------------------------------------
@@ -975,6 +1068,7 @@ def test_a_forged_lifecycle_fact_never_verifies_even_resealed() -> None:
     plan = schedule.protective_plan
     known = tuple(replace(step, adv=None if step.adv is None else "1") for step in plan.reference_advs)
     fast = HistoricalExecutionLiquidityWindow(E(5), E(6), "a" * 64)  # a liquidity state nobody may prove yet
+    (window,) = schedule.protective_windows
     forged_plans = (
         replace(plan, triggers=()),
         replace(plan, state_steps=plan.state_steps[:1]),
@@ -991,10 +1085,17 @@ def test_a_forged_lifecycle_fact_never_verifies_even_resealed() -> None:
         {"open_protective_ledger_obligation_count": 0},
         {"pending_protective_child_time_ns": E(6) - 1},
         {"incubation_prefix_digest_close": "0" * 64},
+        {"protective_revocation_digests": ("0" * 64,)},
+        {"protective_revoked_from_ns": E(5)},
     ]
-    for forged in forged_plans:
-        assert forged != plan
-        stated = replace(schedule, protective_plan=forged)
+    stated_schedules = [replace(schedule, protective_plan=forged) for forged in forged_plans]
+    stated_schedules += [
+        replace(schedule, protective_windows=(replace(window, authority_digest="f" * 64),)),
+        replace(schedule, protective_windows=(replace(window, window_end_ns=window.window_end_ns + 1),)),
+        replace(schedule, protective_windows=()),
+    ]
+    for stated in stated_schedules:
+        assert stated != schedule
         changes.append({"schedule": stated, "schedule_digest": historical_execution_admission_schedule_digest(stated)})
     assert verified(item).intact is True
     with one_rebuild():
@@ -1164,6 +1265,49 @@ def test_the_gate_refuses_a_lifecycle_without_its_policy_its_schedule_or_its_fac
         for one in (observation, replace(observation, protective_lifecycle=True))
     )
     assert {name for name, check in unified.items() if check.status is not plain[name].status} == set()
+
+
+def test_the_gate_takes_only_the_window_that_its_proven_authority_leaves() -> None:
+    # T-22, R-29, E-23, E-35, VV-3, VV-4, EX-18
+    """Over the 200-day genesis: a schedule may name an authority nobody gave, and the engine fills under it all the same."""
+
+    item = reduced_days()[5]
+    economics, schedule = replayed(item)[0], item.seal.schedule
+    (window,) = schedule.protective_windows
+    nobodys = replace(window, authority_digest="f" * 64)
+    stated = replace(schedule, protective_windows=(nobodys,))
+    forged = simulate_historical_execution_governed_paper(
+        economics, expected_result_digest=economics.result_digest, schedule=stated
+    )
+    assert [(fill.outcome, fill.filled_quantity) for fill in forged.fills] == [
+        (fill.outcome, fill.filled_quantity) for fill in replayed(item)[1].fills
+    ]
+    with lifecycle_tables():
+        proven, given = authority_proof(item), est.seal_protection(item)
+        ended = authority_proof(item, SECOND_OPENING)
+    assert (proven.window, ended.window) == (window, replace(window, window_end_ns=SECOND_OPENING))
+    foreign, unread = "protective_window_not_of_the_proven_authority", "protective_lifecycle_not_derivable"
+    for changes, declared, reason in (
+        ({}, schedule, foreign),  # a window without a proof
+        ({"protective_authority": ended}, schedule, foreign),  # or with the proof of a shorter one
+        ({"protective_authority": proven, "protective_window": None}, schedule, foreign),
+        ({"protective_authority": proven, "protective_window": nobodys}, stated, foreign),
+        ({"protective_authority": object()}, schedule, "protective_authority_proof_malformed"),
+        ({"protective_authority": proven}, stated, unread),  # the schedule alone names it
+        ({"protective_window": None}, schedule, unread),  # no authority at all, and a schedule that states one
+    ):
+        with pytest.raises(gate.GovernedPaperEntrySafetyError, match=f"^{est.code(reason)}$") as raised:
+            lifecycle_gate(item, schedule=declared, protection=replace(given, **changes))  # type: ignore[arg-type]
+        if reason == unread:
+            cause = "schedule_protective_windows_not_of_the_proven_authority"
+            assert str(raised.value.__cause__).endswith(f":{cause}")
+    # the accepted rule sets read no such proof
+    old = accepted_day(())
+    with lifecycle_tables():
+        carried = replace(est.seal_protection(old), protective_authority=authority_proof(old))
+    refused = "protective_authority_proof_without_the_protective_lifecycle"
+    with pytest.raises(gate.GovernedPaperEntrySafetyError, match=f"^{est.code(refused)}$"):
+        lifecycle_gate(old, protection=carried)
 
 
 # --- the fixed point -------------------------------------------------------------------------------------------------------------

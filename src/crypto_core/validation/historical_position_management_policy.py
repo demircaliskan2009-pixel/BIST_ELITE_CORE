@@ -522,7 +522,12 @@ POSITION_MANAGEMENT_V3_RULE_SET: dict[str, object] = {
     "coordinates": {
         "transitions_of_one_nanosecond": ["protective_phase", "after_the_fills"],
         "proof_acts_in": "the_first_transition_after_the_phase_that_made_it_available",
-        "timestamp_only_proof": "order_against_a_fill_of_that_nanosecond_is_unproven_no_nonurgent_child_is_admitted_there",
+        "timestamp_only_proof": {
+            "acts": "after_the_fills_of_its_nanosecond",
+            "nonurgent_child": "none_is_derived_there_before_it_acts_and_none_executes_there_if_it_starts_a_reference",
+            "parent_quantity": "unproven_where_a_fill_shares_that_nanosecond",
+            "closed_quantity": "where_it_opens_the_schedule_only_the_fills_proven_to_follow_it",
+        },
         "transition_order": [
             "preceding_fill_outcomes",
             "stop_and_max_hold",
@@ -567,6 +572,17 @@ POSITION_MANAGEMENT_V3_RULE_SET: dict[str, object] = {
         "strict_bound_gates": _NONURGENT,
         "strict_bound_instants": ["decision", "execution"],
         "strict_bound_never_gates": [*_V1_CLASSES, *_INTEGRITY],
+        "strict_bound_answers": {
+            "PASS": "strictly_below_a_proven_bound",
+            "FAIL": "at_or_above_the_bound_of_a_complete_depth_while_the_ctr_is_unknown_at_or_above_the_fraction_alone",
+            "BLOCKED": "neither_is_proven",
+        },
+        "execution_admission": {
+            "before_the_fill_model": ["protective_authority", "flatten_authority", "splitting_gate", "reference_order"],
+            "after_the_book_tests_of_the_model": ["strict_bound"],
+            "refused_or_pending": "never_judged_by_the_model_so_nothing_is_filled_charged_or_cancelled",
+            "cancelled": "what_the_model_left_of_a_request_it_judged_a_rejected_book_leaves_all_of_it",
+        },
         "execution_refusal": "typed_refusal_the_request_is_never_resized_the_next_child_only_from_a_strictly_later_coordinate",
         "class_of_an_attempt": "the_obligation_it_serves_until_its_outcome",
     },
@@ -581,6 +597,7 @@ POSITION_MANAGEMENT_V3_RULE_SET: dict[str, object] = {
         "undecided_for": _V1_CLASSES,
         "answered_by": "no_compliant_splitting_construction_is_proven",
         "unproven_operand": "blocks_like_a_gate_that_applies",
+        "two_possible_parents": "are_an_unproven_operand_of_both_tests_whatever_each_of_them_would_answer",
     },
     "missed_deadline": {
         "half_target": "judged_by_the_fills_at_or_before_the_deadline_against_half_of_the_anchor_quantity",

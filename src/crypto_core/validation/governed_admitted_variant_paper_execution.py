@@ -192,6 +192,9 @@ accepted line).
   context is the market-volume source, or none: the same qualification on every day, its revocations append-only and
   effective inside the day that adds them, and its capture complete through ``E_{k+1}`` and, across the lineage, append-only
   and never backfilled. The integrity proofs and the CTR source stay in the contexts that already carry them.
+* Its DEC-1 authority is proven once per day (``GovernedPaperProtectiveAuthorityProof``), and the entry gate, the plan and
+  the ledger all read that one proof. Its protective revocations are append-only too: every day supplies and every seal binds
+  all of them, each one effective inside the day that adds it. Seals v3 to v13 keep binding those of their own day alone.
 * Its schedule is the engine's schedule v11: schedule v9 with the protective plan (``governed_paper_protective_plan``): the
   proven triggers and risk states, the ADV each reference freezes and the strict request bounds. A plan rests on the ladder
   and the system-state readings of its own re-run, so the replay settles the one causal fixed point of the refusals, the
@@ -301,6 +304,7 @@ from crypto_core.validation.governed_paper_protective_lifecycle_ledger import (
     governed_paper_protective_lifecycle_prefix_digest,
 )
 from crypto_core.validation.governed_paper_protective_plan import (
+    GovernedPaperProtectiveAuthorityProof,
     GovernedPaperProtectiveLifecycleContext,
     GovernedPaperProtectivePlanError,
     GovernedPaperProtectiveSources,
@@ -735,7 +739,8 @@ _SEAL_V3_FIELDS = (
 class GovernedPaperDayProtectionInputs:
     """The protective inputs of one day of a protective lineage (PROTECTIVE_POSITION_LIFECYCLE_V1).
 
-    ``revocations`` are the human revocations effective inside this day. ``ohlc_archive`` holds the adopted source's bars
+    ``revocations`` are the human revocations effective inside this day; in a protective lifecycle lineage they are all of
+    the lineage so far, those of earlier days first. ``ohlc_archive`` holds the adopted source's bars
     known at ``E_{k+1}``. The excursion cycle is the cycle that decided the opening intent of an excursion the previous
     seal left open; it is None exactly when no excursion was open then. ``portfolio_no_trade`` selects the native
     portfolio NO-TRADE lineage (seal v4, entry rule set v3) for the whole lineage, ``market_data_integrity`` (only
@@ -1116,6 +1121,8 @@ def verify_governed_paper_outcome(
 
     Exact type, typed image, the carried ``outcome_digest`` recomputed over the engine's wire payload, then typed
     identity field by field against ``simulate_historical_execution_governed_paper`` over the authenticated ``result``.
+    It proves what the engine does under that schedule, not that anyone authorized it: the admissions, windows, bounds and
+    plan a schedule states stay claims until the day seal, or the ledger that reads them, proves them.
     """
 
     def rebuild() -> object:
@@ -1468,6 +1475,8 @@ class _DayProtection:
     protective_lifecycle: GovernedPaperProtectiveLifecycleContext | None = None
     # the market-volume source binding, like the CTR source's (re-proven)
     volume_binding: tuple[str, tuple[str, ...], str, int] = ("", (), "", 0)
+    # the one proof behind ``authority``, ``context`` and ``window`` (a protective lifecycle lineage only)
+    authority_proof: GovernedPaperProtectiveAuthorityProof | None = None
 
 
 def _risk_context(
@@ -1645,6 +1654,21 @@ def _market_volume_source(
     return qualification.qualification_digest, digests, capture.capture_digest, records
 
 
+def _lifecycle_revocations(
+    proof: GovernedPaperProtectiveAuthorityProof, prior: GovernedPaperDaySeal | None, *, start: int, end: int
+) -> tuple[tuple[str, ...], int | None]:
+    """The proven protective revocations of a lifecycle lineage: append-only across its days, each one effective inside the
+    day that adds it. Their digests, and the instant of the earliest."""
+
+    digests = tuple(item.revocation_digest for item in proof.revocations)
+    previous = () if prior is None else prior.protective_revocation_digests
+    if digests[: len(previous)] != previous:
+        raise _fail("protective_revocations_rewritten")
+    if any(not start < item.effective_at_ns <= end for item in proof.revocations[len(previous) :]):
+        raise _fail("protective_revocation_outside_the_sealed_day")
+    return digests, proof.revoked_from_ns
+
+
 def _regime_context(
     regime: GovernedPaperEntrySafetyRegimeContext,
     prior: GovernedPaperDaySeal | None,
@@ -1684,6 +1708,38 @@ def _regime_context(
     ):
         raise _fail("regime_policy_changed_inside_the_lineage")
     return policy_check.recomputed_digest, approval_check.recomputed_digest, archive_check.recomputed_digest
+
+
+def _day_revocations(
+    protection: GovernedPaperDayProtectionInputs, prior: GovernedPaperDaySeal | None, *, start: int, end: int
+) -> tuple[tuple[str, ...], int | None]:
+    """Human revocations effective inside this day; the earliest instant ever revoked persists."""
+
+    revocations = protection.revocations
+    if type(revocations) is not tuple or any(
+        type(item) is not GovernedPaperProtectiveRevocation for item in revocations
+    ):
+        raise _fail("protective_revocations_malformed")
+    digests: list[str] = []
+    previous_at: int | None = None
+    for revocation in revocations:
+        verification = verify_governed_paper_protective_revocation(revocation)
+        if not verification.intact:
+            raise _fail("protective_revocation_not_authentic")
+        if revocation.authority_digest != protection.authority.authority_digest:
+            raise _fail("protective_revocation_foreign")
+        if revocation.approval_kind is not GovernedPaperApprovalKind.HUMAN_GOVERNANCE:
+            raise _fail("protective_revocation_not_human_governance")
+        if not start < revocation.effective_at_ns <= end:
+            raise _fail("protective_revocation_outside_the_sealed_day")
+        if previous_at is not None and revocation.effective_at_ns <= previous_at:
+            raise _fail("protective_revocations_not_ordered")
+        previous_at = revocation.effective_at_ns
+        digests.append(verification.recomputed_digest)
+    revoked_from = None if prior is None else prior.protective_revoked_from_ns
+    if revoked_from is None and revocations:
+        revoked_from = revocations[0].effective_at_ns
+    return tuple(digests), revoked_from
 
 
 def _day_protection(  # noqa: C901 - one linear proof of the protective inputs
@@ -1790,10 +1846,17 @@ def _day_protection(  # noqa: C901 - one linear proof of the protective inputs
     authority, authority_inputs = protection.authority, protection.authority_inputs
     if type(authority) is not GovernedPaperProtectiveAuthority:
         raise _fail("protective_authority_malformed")
+    proof: GovernedPaperProtectiveAuthorityProof | None = None
     try:  # one re-proof: the canonical context of an AUTHORIZED authority, None for an authentic unauthorized one
-        context = governed_paper_protective_authority_context(authority, authority_inputs)
+        if lifecycle is None:
+            context = governed_paper_protective_authority_context(authority, authority_inputs)
+        else:
+            proof = GovernedPaperProtectiveAuthorityProof(authority, authority_inputs, protection.revocations)
+            context = proof.context
     except GovernedPaperProtectiveAuthorityError as exc:
         raise _fail("protective_authority_not_authentic") from exc
+    except GovernedPaperProtectivePlanError as exc:
+        raise _fail("protective_revocations_not_authentic") from exc
     if authority.genesis_digest != genesis.genesis_digest:
         raise _fail("protective_authority_foreign")
     unified = historical_position_management_protective_method(authority_inputs.position_management_policy) is not None
@@ -1802,31 +1865,11 @@ def _day_protection(  # noqa: C901 - one linear proof of the protective inputs
     if prior is not None and authority.authority_digest != prior.protective_authority_digest:
         raise _fail("protective_authority_changed_inside_the_lineage")
 
-    # Human revocations effective inside this day; the earliest instant ever revoked persists.
-    revocations = protection.revocations
-    if type(revocations) is not tuple or any(
-        type(item) is not GovernedPaperProtectiveRevocation for item in revocations
-    ):
-        raise _fail("protective_revocations_malformed")
-    digests: list[str] = []
-    previous_at: int | None = None
-    for revocation in revocations:
-        verification = verify_governed_paper_protective_revocation(revocation)
-        if not verification.intact:
-            raise _fail("protective_revocation_not_authentic")
-        if revocation.authority_digest != authority.authority_digest:
-            raise _fail("protective_revocation_foreign")
-        if revocation.approval_kind is not GovernedPaperApprovalKind.HUMAN_GOVERNANCE:
-            raise _fail("protective_revocation_not_human_governance")
-        if not start < revocation.effective_at_ns <= end:
-            raise _fail("protective_revocation_outside_the_sealed_day")
-        if previous_at is not None and revocation.effective_at_ns <= previous_at:
-            raise _fail("protective_revocations_not_ordered")
-        previous_at = revocation.effective_at_ns
-        digests.append(verification.recomputed_digest)
-    revoked_from = None if prior is None else prior.protective_revoked_from_ns
-    if revoked_from is None and revocations:
-        revoked_from = revocations[0].effective_at_ns
+    digests, revoked_from = (
+        _day_revocations(protection, prior, start=start, end=end)
+        if proof is None
+        else _lifecycle_revocations(proof, prior, start=start, end=end)
+    )
 
     # The adopted source's bars known at E_{k+1}.
     archive = protection.ohlc_archive
@@ -1860,7 +1903,7 @@ def _day_protection(  # noqa: C901 - one linear proof of the protective inputs
     return _DayProtection(
         authority=authority,
         context=context,
-        revocation_digests=tuple(digests),
+        revocation_digests=digests,
         revoked_from_ns=revoked_from,
         window=governed_paper_protective_window(authority, revoked_from_ns=revoked_from),
         archive=archive,
@@ -1882,6 +1925,7 @@ def _day_protection(  # noqa: C901 - one linear proof of the protective inputs
         incubation=incubation,
         protective_lifecycle=lifecycle,
         volume_binding=volume_binding,
+        authority_proof=proof,
     )
 
 
@@ -2272,6 +2316,7 @@ def _replay(
             position_management_policy=context.position_management_policy,
             ohlc_archive=protection.archive,
             protective_window=protection.window,
+            protective_authority=protection.authority_proof,
         )
     run = build_historical_decision_run(
         inputs.dataset,
@@ -2386,6 +2431,7 @@ def _replay(
                 economics_policy=authority.economics_policy,
                 management_policy=protection.context.position_management_policy,  # type: ignore[union-attr]
                 ohlc_archive=protection.archive,
+                authority=protection.authority_proof,
                 integrity=protection.protective_ledger,  # type: ignore[arg-type]
                 ctr=protection.sizing.ctr_source,  # type: ignore[union-attr]
                 market_volume=protection.protective_lifecycle.market_volume_source,
@@ -2397,7 +2443,6 @@ def _replay(
                     sources,
                     ladder=None if found is None else found.kill_switch_ladder,
                     system_states=() if found is None else found.system_state_evidence.readings,  # type: ignore[union-attr]
-                    protective_windows=schedule.protective_windows,
                 ),
             )
         except GovernedPaperProtectivePlanError as exc:

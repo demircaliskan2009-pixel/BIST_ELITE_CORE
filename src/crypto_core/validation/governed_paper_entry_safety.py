@@ -310,9 +310,11 @@ Protective lifecycle (``S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1``, rule set v14; n
 Rule sets v1-v12 hold for every evaluation without it. When the day seal opts in, on top of rule set v12 and under a
 position-management policy v3, the evaluation derives the lifecycle ledger of its horizon
 (``governed_paper_protective_lifecycle_ledger``) in place of the v2 ledger: from the same engine re-run under schedule v11,
-its kill-switch ladder, the system-state readings of its entries, the integrity proofs, the CTR source and the
-market-volume source. PROTECTIVE-LEDGER then reads that ledger: it FAILs while an obligation of the position schedule is
-open (a reduction, a full closure or an integrity flatten) and from the earliest proven integrity trigger on.
+its kill-switch ladder, the system-state readings of its entries, the DEC-1 authority, the integrity proofs, the CTR source
+and the market-volume source. PROTECTIVE-LEDGER then reads that ledger: it FAILs while an obligation of the position schedule
+is open (a reduction, a full closure or an integrity flatten) and from the earliest proven integrity trigger on. The
+protective window of the evaluation and that of its schedule must both be the window of the proven authority
+(``GovernedPaperProtectiveAuthorityProof``); any other one, and one without a proof, is refused.
 
 The evaluation is conditioned on the plan the schedule declares exactly as it is on the refusals the schedule declares: the
 ledger states whether that plan is the one this evaluation's own ladder and readings imply, and the day seal settles both.
@@ -430,6 +432,7 @@ from crypto_core.validation.governed_paper_protective_lifecycle_ledger import (
     governed_paper_protective_lifecycle_open_at,
 )
 from crypto_core.validation.governed_paper_protective_plan import (
+    GovernedPaperProtectiveAuthorityProof,
     GovernedPaperProtectiveLifecycleContext,
     GovernedPaperProtectivePlanError,
     GovernedPaperProtectiveSources,
@@ -943,12 +946,14 @@ class GovernedPaperEntrySafetyProtection:
 
     Supplied by the day seal from verified authorities: the position-management policy the replayed economics binds,
     its authenticated OHLC archive (known at the seal) and the DEC-1 protective window, or None when no protective
-    authority covers the lineage.
+    authority covers the lineage. ``protective_authority`` (rule set v14 only) is the proof behind that window: the window
+    must be the one it proves, and without a proof there is none.
     """
 
     position_management_policy: HistoricalPositionManagementPolicy
     ohlc_archive: HistoricalOhlcBarArchive
     protective_window: HistoricalExecutionProtectiveWindow | None
+    protective_authority: GovernedPaperProtectiveAuthorityProof | None = None
 
 
 @dataclass(frozen=True)
@@ -2774,6 +2779,8 @@ def governed_paper_entry_safety_rule_set(  # noqa: PLR0913
                 "source": "the_lifecycle_ledger_derived_from_the_one_engine_re_run_under_schedule_v11_its_kill_switch_"
                 "ladder_the_entries_system_state_readings_the_admitted_ir_2_integrity_proofs_the_ctr_source_and_the_"
                 "market_volume_source_never_accepted",
+                "protective_authority": "the_window_of_the_evaluation_and_of_its_schedule_is_that_of_the_dec1_authority_"
+                "proven_from_its_own_inputs_and_revocations_any_other_is_refused",
                 "PROTECTIVE-LEDGER": "fail_while_an_obligation_of_the_position_schedule_is_open_after_the_protective_"
                 "transitions_of_the_instant_or_from_the_earliest_proven_integrity_trigger_otherwise_pass",
                 "schedule": "v11_carries_every_bound_of_v5_to_v9_and_the_declared_protective_plan_only_with_a_policy_v3",
@@ -3585,7 +3592,9 @@ def _single_instrument_portfolio(authority: GovernedPaperGenesisAuthority) -> bo
     return len(envelope.sleeve_caps) == 1 and envelope.sleeve_caps[0].sleeve_id == genesis.sleeve_id
 
 
-def _canonical_protection(protection: object, *, instrument: str) -> GovernedPaperEntrySafetyProtection | None:
+def _canonical_protection(
+    protection: object, *, instrument: str, lifecycle: bool
+) -> GovernedPaperEntrySafetyProtection | None:
     if protection is None:
         return None
     if type(protection) is not GovernedPaperEntrySafetyProtection:
@@ -3617,6 +3626,15 @@ def _canonical_protection(protection: object, *, instrument: str) -> GovernedPap
         or window.window_end_ns <= window.window_start_ns
     ):
         raise _fail("protective_window_malformed")
+    proof = protection.protective_authority
+    if not lifecycle:
+        if proof is not None:
+            raise _fail("protective_authority_proof_without_the_protective_lifecycle")
+        return protection
+    if proof is not None and type(proof) is not GovernedPaperProtectiveAuthorityProof:
+        raise _fail("protective_authority_proof_malformed")
+    if window != (None if proof is None else proof.window):
+        raise _fail("protective_window_not_of_the_proven_authority")
     return protection
 
 
@@ -4333,8 +4351,9 @@ def build_governed_paper_entry_safety_evidence(
     attempts admitted before each, and binds the incubation evidence. ``protective_lifecycle`` (rule set v14, only with
     ``incubation`` and a policy v3) names the market-volume source the day seal supplies: the schedule under evaluation must
     be a schedule v11, the evaluation derives the lifecycle ledger from the same engine re-run, its ladder, the entries'
-    system-state readings and the sources, reads PROTECTIVE-LEDGER on it and binds it in place of the v2 ledger. A malformed
-    or foreign input raises ``GovernedPaperEntrySafetyError``. Pure.
+    system-state readings and the sources, reads PROTECTIVE-LEDGER on it and binds it in place of the v2 ledger; the
+    ``protection`` then carries the proof of the DEC-1 authority behind its window. A malformed or foreign input raises
+    ``GovernedPaperEntrySafetyError``. Pure.
     """
 
     if type(authority) is not GovernedPaperGenesisAuthority:
@@ -4382,7 +4401,9 @@ def build_governed_paper_entry_safety_evidence(
     if protective_lifecycle is not None and incubation is None:
         raise _fail("protective_lifecycle_without_the_incubation_rule_set")
     genesis = authority.genesis
-    protection = _canonical_protection(protection, instrument=genesis.instrument)
+    protection = _canonical_protection(
+        protection, instrument=genesis.instrument, lifecycle=protective_lifecycle is not None
+    )
     # The engine re-runs a schedule v11 under a policy v3 and no other schedule under one, so this settles the schedule too.
     if protection is not None and (
         historical_position_management_protective_method(protection.position_management_policy) is not None
@@ -4616,6 +4637,7 @@ def build_governed_paper_entry_safety_evidence(
                     economics_policy=policy,
                     management_policy=protection.position_management_policy,  # type: ignore[union-attr]
                     ohlc_archive=protection.ohlc_archive,  # type: ignore[union-attr]
+                    authority=protection.protective_authority,  # type: ignore[union-attr]
                     integrity=protective_ledger,  # type: ignore[arg-type]
                     ctr=sizing.ctr_source,  # type: ignore[union-attr]
                     market_volume=protective_lifecycle.market_volume_source,
@@ -4623,7 +4645,6 @@ def build_governed_paper_entry_safety_evidence(
                 outcome=governed.outcome,  # type: ignore[union-attr,arg-type]
                 ladder=ladder,  # type: ignore[arg-type]
                 system_states=system_states,
-                decision_instants=tuple(item.decision_time_ns for item in run.decisions),
             )
         except (GovernedPaperProtectivePlanError, GovernedPaperProtectiveLifecycleLedgerError) as exc:
             raise _fail("protective_lifecycle_not_derivable") from exc

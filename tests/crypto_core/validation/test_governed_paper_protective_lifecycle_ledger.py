@@ -47,7 +47,6 @@ from crypto_core.validation.governed_paper_protective_lifecycle_ledger import (
 from crypto_core.validation.historical_execution_economics import (
     HistoricalExecutionGovernedPaperOutcome,
     HistoricalExecutionLiquidityWindow,
-    HistoricalExecutionProtectiveWindow,
 )
 from crypto_core.validation.historical_position_management_policy import (
     HISTORICAL_PROTECTIVE_MISS_REASON_ORDER,
@@ -75,7 +74,7 @@ EVENT = GovernedPaperLifecycleEventKind
 CAP = GovernedPaperLifecycleCapStatus
 WHY = HistoricalProtectiveMissReason
 GATE = pt.GATE
-ANY, WINDOWS = pgt.ANY, pgt.WINDOWS
+ANY, authority_of = pgt.ANY, pgt.authority_of
 APPLIES, UNPROVEN, CLEAR = GATE.APPLIES, GATE.UNPROVEN, GATE.DOES_NOT_APPLY
 # the sense of ENGINE_UNREPRESENTABLE: a required split without a construction, or what is left when nothing else is proven
 SPLIT, RESIDUAL = "splitting_gate_applies", "no_fill_at_the_deadline_instant"
@@ -102,38 +101,31 @@ class Evaluation:
         *transitions: tuple[int, str, int, int],
         proofs: tuple = (),
         states: tuple = (),
-        windows: tuple[HistoricalExecutionProtectiveWindow, ...] = WINDOWS,
+        authority: object = ANY,
         ctr: object = ANY,
         volume: object = ANY,
     ) -> None:
         self.small, self.transitions, self.states = small, transitions, states
-        self.sources = pgt.sources_of(small, proofs=proofs, ctr=ctr, volume=volume)
-        self.plan = pgt.derive(self.sources, *transitions, states=states, windows=windows)
+        self.sources = pgt.sources_of(small, authority=authority, proofs=proofs, ctr=ctr, volume=volume)
+        self.plan = pgt.derive(self.sources, *transitions, states=states)
         halt, flatten = governed_paper_protective_ledger_schedule_bounds(
             GovernedPaperProtectiveLedgerContext(self.sources.integrity_proofs),
             book_source_digest=self.sources.book_source_digest,
             horizon_ns=self.sources.horizon_ns,
         )
         self.schedule = {
-            "protective_windows": windows,
+            "protective_windows": self.sources.protective_windows,
             "exposure_halt_from_ns": halt,
             "flatten_windows": flatten,
         }
         self.outcome = pt.governed(small, self.plan, **self.schedule)
-        self.instants = tuple(item.decision_time_ns for item in pt.small_world(small).run.decisions)  # type: ignore[attr-defined]
 
     def ledger(
         self, read: HistoricalExecutionGovernedPaperOutcome | None = None, **changes: object
     ) -> GovernedPaperProtectiveLifecycleEvidence:
         read = self.outcome if read is None else read
         ladder = pgt.ladder_of(self.sources, *self.transitions, governed_outcome_digest=read.outcome_digest)
-        arguments = {
-            "outcome": read,
-            "ladder": ladder,
-            "system_states": self.states,
-            "decision_instants": self.instants,
-            **changes,
-        }
+        arguments = {"outcome": read, "ladder": ladder, "system_states": self.states, **changes}
         return derive_governed_paper_protective_lifecycle_ledger(self.sources, **arguments)  # type: ignore[arg-type]
 
 
@@ -229,12 +221,6 @@ def night(join: int, small: dict[str, object], *books: Book) -> tuple[Small, dic
     return world, {"ctr": pgt.ctr_context(5, start=at(0) - 2 * MINUTE, end=at(75))}
 
 
-def ends_at(offset: int) -> tuple[HistoricalExecutionProtectiveWindow, ...]:
-    """DEC-1 authority that ends ``offset`` ns after the opening."""
-
-    return (HistoricalExecutionProtectiveWindow(lifet.ANCHOR, T0 + offset, "a" * 64),)
-
-
 # --- A. the chain from the obligation to the fill ------------------------------------------------------------------------------------
 
 
@@ -283,7 +269,8 @@ def test_a_v1_exit_asks_for_everything_outside_both_request_limits(side: str, ca
             (),
             (),
         )  # type: ignore[union-attr]
-        assert item.trigger_proof_digest == "" and item.protective_authority_digest == "a" * 64  # type: ignore[union-attr]
+        assert item.trigger_proof_digest == ""  # type: ignore[union-attr]
+        assert item.protective_authority_digest == evidence.protective_authority_digest is not None  # type: ignore[union-attr]
     results = [item.content for item in events(evidence, EVENT.BOOK_UNAVAILABLE, EVENT.V1_FILLED)]
     assert [(item.reason, None if item.fill is None else F(item.fill.filled_quantity)) for item in results] == [  # type: ignore[union-attr]
         ("book_crossed", None),
@@ -300,7 +287,6 @@ def test_a_stop_waits_for_its_protective_window_and_its_obligation_stays() -> No
     # WC-72, R-17, E-22, E-23
     small = Small(books=(Book(3 * MINUTE), Book(6 * MINUTE)), marks=((MINUTE, F(98)),), hours=1, deep=True)
     seen, opens = MINUTE + SECOND, 5 * MINUTE
-    later = HistoricalExecutionProtectiveWindow(T0 + opens, T0 + DAY, "b" * 64)
     refused = [(EVENT.V1_TRIGGERED, seen, 0, 0, 10), (EVENT.AUTHORITY_UNPROVEN, seen, 0, 0, 10)]
     closed = [
         (EVENT.V1_SENT, opens, 0, 0, 10),
@@ -308,8 +294,12 @@ def test_a_stop_waits_for_its_protective_window_and_its_obligation_stays() -> No
         (EVENT.DISCHARGED, 6 * MINUTE, 0, 0, 0),
         (EVENT.EXCURSION_CLOSED, 6 * MINUTE, 0, 0, 0),
     ]
-    for windows, expected in ((ends_at(MINUTE), refused), ((*ends_at(MINUTE), later), [*refused, *closed])):
-        evidence = verified(small, windows=windows)
+    for authority, expected in (
+        (authority_of(end=MINUTE), refused),  # it expired before the trigger was seen
+        (authority_of(MINUTE), refused),  # or was revoked
+        (authority_of(start=opens), [*refused, *closed]),
+    ):
+        evidence = verified(small, authority=authority)
         assert path(evidence)[2:] == expected
         attempt = events(evidence, EVENT.AUTHORITY_UNPROVEN)[0].content
         assert (attempt.exit_class, F(attempt.requested_quantity)) == ("STOP", 10)  # type: ignore[union-attr]
@@ -414,6 +404,7 @@ def same_day(minute: object) -> int:
     return round(F(minute) * MINUTE)  # type: ignore[arg-type]
 
 
+NINE = tuple(Book(minute * MINUTE, F(300)) for minute in range(1, 10))
 AT_30 = (Book(30 * MINUTE - FRESH),)
 CLOSURE = ((0, "FILL", 0, 3),)  # KS-3 (and KS-2, which it covers) right behind the opening fill
 REDUCTION = (pgt.state_reading(0, 2),)  # SS-2 there
@@ -548,7 +539,7 @@ THROUGH_THE_STOP = ((MINUTE - 31 * SECOND, F(98)),)  # visible at second 30
         (None, {}),
         (WHY.V1_PRECEDENCE, {"marks": THROUGH_THE_STOP}),
         (WHY.INTEGRITY_UNPROVEN, {"threatened": True}),
-        (WHY.AUTHORITY_UNPROVEN, {"windows": ends_at(30 * SECOND)}),
+        (WHY.AUTHORITY_UNPROVEN, {"ends": 30 * SECOND}),
     ],
     ids=["nothing else", "a STOP is outstanding", "its only book is threatened", "no DEC-1 window"],
 )
@@ -562,7 +553,7 @@ def test_an_integrity_obligation_misses_its_own_instant_and_names_what_stood_fir
     evidence = verified(
         small,
         proofs=(pgt.proof(MINUTE, **scope),),
-        windows=changes.get("windows", WINDOWS),
+        authority=authority_of(end=changes.get("ends"), unit=small.quantity),
         volume=ANY if proven else None,
     )
     causes = (*(() if why is None else (why,)), ENG if proven else UNP)
@@ -643,8 +634,8 @@ def test_the_owner_of_a_deadline_decides_which_caps_can_bind_it() -> None:
         assert [item.kind for item in misses(evidence)[1].open_integrity_obligations] == [SS4]
     # KS-4 was there first; the cap that KS-3 brings five minutes later still binds KS-3's own deadline
     small = Small(quantity=F(48), books=(Book(35 * MINUTE - SECOND, age=5 * SECOND),), hours=2, deep=True)
-    windows = (HistoricalExecutionProtectiveWindow(T0 + 35 * MINUTE - 3 * SECOND, T0 + DAY, "b" * 64),)
-    evidence = verified(small, (5 * MINUTE, "FUNDING", 0, 3), proofs=(pgt.proof(MINUTE),), windows=windows)
+    late = authority_of(start=35 * MINUTE - 3 * SECOND, unit=small.quantity)
+    evidence = verified(small, (5 * MINUTE, "FUNDING", 0, 3), proofs=(pgt.proof(MINUTE),), authority=late)
     check(
         evidence,
         same_day,
@@ -846,7 +837,7 @@ def test_without_a_kill_switch_closure_the_gate_is_the_only_cause() -> None:
     [
         (WHY.V1_PRECEDENCE, {"marks": ((clock(20)(30) - 2 * SECOND, F(98)),)}),
         (WHY.CAP_UNPROVEN, {"ctr": pgt.ctr_context(5, start=clock(20)(-2), end=clock(20)(22))}),
-        (WHY.AUTHORITY_UNPROVEN, {"windows": ends_at(clock(20)(25))}),
+        (WHY.AUTHORITY_UNPROVEN, {"ends": clock(20)(25)}),
         (WHY.BOOK_UNAVAILABLE, {"crossed": True}),
     ],
     ids=["a STOP is outstanding", "no CTR reading", "no DEC-1 window", "the last child met no usable book"],
@@ -860,8 +851,11 @@ def test_what_stands_before_the_gate_is_named_and_the_gate_stays_on_the_record(
         books = [item for item in small.books if item.at != at(21)]
         small = replace(small, books=(*books, Book(at(15), half_spread=F(3, 10))))
     states = (pgt.state_reading(at(0), 2), pgt.state_reading(at(20), 3))
-    chosen = {name: changes[name] for name in ("ctr", "windows") if name in changes}
-    evidence = verified(small, volume=two_days(4800, 3600), **{**governance, "states": states, **chosen})
+    chosen = {name: changes[name] for name in ("ctr",) if name in changes}
+    until = authority_of(end=changes.get("ends"), unit=small.quantity)
+    evidence = verified(
+        small, authority=until, volume=two_days(4800, 3600), **{**governance, "states": states, **chosen}
+    )
     first = next(item for item in misses(evidence) if item.kind is SS2)
     assert (F(first.owed_quantity), first.causes, first.unrepresentable_because) == (19, (why, ENG), SPLIT)
     assert gates(first) == [CLEAR, APPLIES]
@@ -1125,7 +1119,7 @@ def test_each_further_cause_stands_beside_the_gate_and_the_cap(why: str, causes:
     small, governance, at = caught(**extra)
     small = replace(small, **changes)
     if why == "no DEC-1":
-        governance["windows"] = ends_at(at(F("29.5")))
+        governance["authority"] = authority_of(end=at(F("29.5")), unit=small.quantity)
     if why == "a threatened book":
         proof["scope"] = (pgt.sources_of(small).book_source_digest,)
     evidence = verified(small, proofs=(pgt.proof(at(29), **proof),), volume=two_days(4800, 3600), **governance)
@@ -1411,6 +1405,608 @@ def test_a_fill_whose_decision_mid_is_unknown_blocks_nonurgent_children_without_
     assert (miss.impact_pause_fill_id, miss.impact_pause_until_ns) == (paused.content.reference, None)  # type: ignore[union-attr]
 
 
+def test_a_book_the_model_would_reject_stays_a_cause_behind_the_refusal_that_came_first() -> None:
+    # WC-19, WC-86, R-19, E-06, E-07, E-32, E-34, EX-6
+    """The gate of a joined SS-3 refuses the child before the model sees its book: a crossed one all the same."""
+
+    small, governance, at = caught(at_the_deadline=Book(clock(29)(30) - 1, half_spread=F(-1, 100)))
+    governance["states"] = (*governance["states"], pgt.state_reading(at(29), 3))  # type: ignore[misc]
+    evidence = verified(small, volume=two_days(4800, 3600), **governance)
+    result = first_exit(evidence)[1].content
+    assert result.reason == f"{pt.REFUSED}:ENGINE_UNREPRESENTABLE:splitting_gate_at_fill"
+    assert (result.modelled, F(result.cancelled_quantity), result.fill) == (False, 0, None)
+    assert (result.book_rejection, result.request_test.status) == ("book_crossed", "BLOCKED")
+    found = {item.kind: item for item in misses(evidence)}
+    assert told(found[SS2]) == (SS2, 20, (UNP, WHY.BOOK_UNAVAILABLE, ENG), SPLIT)
+    assert found[SS2].book_rejected_exit_id == result.exit_id
+
+
+# --- C1. the authority behind every exit ------------------------------------------------------------------------------------------------
+
+EXITS = ("STOP", "MAX_HOLD", *(item.value for item in (KS4, SS4, KS3, SS3, KS2, SS2)))
+EACH_EXIT = [(kind, pt.SIDES[index % 2]) for index, kind in enumerate(EXITS)]
+SENT, MET = 10 * MINUTE, 12 * MINUTE
+NO_AUTHORITY = "schedule_protective_windows_not_of_the_proven_authority"
+
+
+def exit_world(kind: str, side: str = "LONG", **governance: object) -> tuple[Evaluation, int, int]:
+    """A world whose first exit is one of ``kind``, with the two offsets where it is sent and where it meets its book."""
+
+    sent = DAY if kind == "MAX_HOLD" else SENT
+    marks = ((sent - SECOND, pt.favourable(side, "-2")),) if kind == "STOP" else ()
+    books = tuple(Book(sent + minute * MINUTE) for minute in (0, 2, 4))
+    small = Small(side=side, books=books, marks=marks, hours=26 if kind == "MAX_HOLD" else 1, deep=True)
+    transitions = {"KS2_REDUCE": ((SENT, "FUNDING", 0, 2),), "KS3_CLOSE": CLOSURE}.get(kind, ())
+    levels = {"SS2_REDUCE": 2, "SS3_CLOSE": 3}
+    if kind in levels:
+        governance["states"] = (pgt.state_reading(0, levels[kind]),)
+    if kind.endswith("FLATTEN"):
+        governance["proofs"] = (pgt.proof(sent, pgt.OLD[kind]),)
+    return Evaluation(small, *transitions, **governance), sent, sent + 2 * MINUTE  # type: ignore[arg-type]
+
+
+def first_exit(evidence: GovernedPaperProtectiveLifecycleEvidence) -> tuple:
+    """The event of the first exit and that of its result: None where it was refused at once or is still in flight."""
+
+    built = next(item for item in events(evidence) if type(item.content) is ledger_module.GovernedPaperLifecycleExit)
+    results = [
+        item
+        for item in events(evidence)
+        if type(item.content) is ledger_module.GovernedPaperLifecycleExitResult
+        and item.content.exit_id == built.content.exit_id  # type: ignore[union-attr]
+    ]
+    return built, (results or [None])[0]
+
+
+@pytest.mark.parametrize(("kind", "side"), EACH_EXIT)
+def test_no_window_but_that_of_the_proven_authority_carries_an_exit(kind: str, side: str) -> None:
+    # T-22, R-29, E-23, E-35, VV-3, VV-4, EX-18
+    """A schedule may state any digest and any bounds: the engine fills under them, and every digest of it agrees."""
+
+    evaluation, sent, met = exit_world(kind, side)
+    evidence = evaluation.ledger()
+    built, result = first_exit(evidence)
+    assert (built.time_ns - T0, built.content.exit_class, result.time_ns - T0) == (sent, kind, met)
+    assert F(result.content.fill.filled_quantity) == F(built.content.requested_quantity) > 0
+    (window,) = evaluation.sources.protective_windows
+    proven = evaluation.sources.protective_authority_digest
+    assert {built.content.protective_authority_digest, result.content.protective_authority_digest} == {proven}
+    another = authority_of(authority_id="another-authority").window
+    assert another is not None and another == replace(window, authority_digest=another.authority_digest) != window
+    cut = T0 + sent + 1
+    claims = (
+        (replace(window, authority_digest="f" * 64),),  # an authority nobody gave
+        (another,),  # a true one, but not that of this evaluation
+        (replace(window, window_start_ns=window.window_start_ns + 1),),
+        (replace(window, window_end_ns=window.window_end_ns - 1),),
+        (replace(window, window_end_ns=window.window_end_ns + 1),),
+        (replace(window, window_end_ns=cut), replace(window, window_start_ns=cut)),  # the very same instants, in two
+        (),
+    )
+    unproven = exit_world(kind, side, authority=None)[0]
+    honest = [(item.outcome, item.execution_time_ns, item.filled_quantity) for item in evaluation.outcome.fills]
+    for claimed in claims:
+        schedule = {**evaluation.schedule, "protective_windows": claimed}
+        forged = pt.governed(evaluation.small, evaluation.plan, **schedule)
+        filled = [(item.outcome, item.execution_time_ns, item.filled_quantity) for item in forged.fills]
+        assert (filled == honest) is bool(claimed)  # the engine alone cannot tell them from the proven one
+        with pytest.raises(FAIL, match=f":{NO_AUTHORITY}$"):
+            evaluation.ledger(forged)
+        if claimed:  # and without a proven authority there is no window at all
+            with pytest.raises(FAIL, match=f":{NO_AUTHORITY}$"):
+                unproven.ledger(forged)
+    with pytest.raises(FAIL, match=f":{NO_AUTHORITY}$"):
+        unproven.ledger(evaluation.outcome)
+
+
+@pytest.mark.parametrize(("kind", "side"), EACH_EXIT)
+def test_an_exit_needs_its_authority_at_its_own_instant_and_again_at_its_fill(kind: str, side: str) -> None:
+    # WC-22, WC-72, R-17, E-07, E-16, E-22, E-23, EX-18
+    """Its window is half-open, and a revocation ends it exactly as its expiry does."""
+
+    sent = DAY if kind == "MAX_HOLD" else SENT
+    met = sent + 2 * MINUTE
+    v1 = kind in ("STOP", "MAX_HOLD")
+    for authority, admitted, filled in (
+        (authority_of(end=sent), False, False),
+        (authority_of(sent), False, False),
+        (authority_of(start=sent + 1), False, False),
+        (authority_of(end=sent + 1), True, False),
+        (authority_of(sent + 1), True, False),
+        (authority_of(end=met), True, False),
+        (authority_of(met), True, False),
+        (authority_of(end=met + 1), True, True),
+        (authority_of(met + 1), True, True),
+        (authority_of(start=sent), True, True),
+    ):
+        evidence = exit_world(kind, side, authority=authority)[0].ledger()
+        built, result = first_exit(evidence)
+        asked = F(built.content.requested_quantity)
+        assert (built.time_ns - T0, built.content.exit_class) == (sent, kind) and asked > 0
+        assert evidence.protective_authority_digest == authority.authority.authority_digest
+        assert evidence.protective_revocation_digests == tuple(item.revocation_digest for item in authority.revocations)
+        assert evidence.protective_window == (authority.window.window_start_ns, authority.window.window_end_ns)
+        if filled:
+            assert (result.time_ns - T0, result.content.modelled) == (met, True)
+            assert (F(result.content.fill.filled_quantity), F(result.content.cancelled_quantity)) == (asked, 0)
+            continue
+        if admitted:
+            assert (built.content.refused, result.kind, result.time_ns - T0) == ("", EVENT.AUTHORITY_UNPROVEN, met)
+            assert result.content.reason == pt.NO_WINDOW_AT_FILL
+            assert (result.content.fill, result.content.modelled, result.content.book_rejection) == (None, False, "")
+            assert F(result.content.cancelled_quantity) == 0 and result.content.protective_authority_digest == ""
+            assert (result.content.request_test is None) is (v1 or kind.endswith("FLATTEN"))
+        else:
+            assert (built.kind, result, built.content.protective_authority_digest) == (
+                EVENT.AUTHORITY_UNPROVEN,
+                None,
+                "",
+            )
+            assert built.content.refused == pt.NO_WINDOW
+        # nothing was filled, charged or discharged there, and what is owed stays owed
+        refused = result if admitted else built
+        assert (F(refused.closed_quantity), F(refused.remaining_quantity)) == (0, 10)
+        until = {item.kind for item in events(evidence) if item.time_ns <= refused.time_ns}
+        assert not until & {EVENT.DISCHARGED, EVENT.EXCURSION_CLOSED, EVENT.CHILD_FILLED, EVENT.V1_FILLED}
+
+
+def test_a_revocation_ends_what_follows_it_and_no_fill_before_it() -> None:
+    # WC-22, R-27, E-23, E-36, EX-18, CO-7
+    small = Small(quantity=F(20), books=NINE, deep=True)
+    proofs = (pgt.proof(MINUTE),)
+    untouched, revoked = authority_of(unit=small.quantity), authority_of(3 * MINUTE + 1, unit=small.quantity)
+    whole, ended = (verified(small, proofs=proofs, authority=item) for item in (untouched, revoked))
+    exits = (EVENT.CHILD_SENT, EVENT.CHILD_FILLED, EVENT.AUTHORITY_UNPROVEN)
+    assert path(whole, *exits)[:5] == path(ended, *exits)[:5]
+    assert path(ended, *exits) == [
+        (EVENT.CHILD_SENT, MINUTE, 0, 0, 20),
+        (EVENT.CHILD_FILLED, 2 * MINUTE, 6, 6, 14),
+        (EVENT.CHILD_SENT, 2 * MINUTE, 6, 6, 14),
+        (EVENT.CHILD_FILLED, 3 * MINUTE, 12, 12, 8),
+        (EVENT.CHILD_SENT, 3 * MINUTE, 12, 12, 8),
+        (EVENT.AUTHORITY_UNPROVEN, 4 * MINUTE, 12, 12, 8),  # sent in time, refused at its fill, and followed by none
+    ]
+    assert (whole.open_obligation_count, ended.open_obligation_count) == (0, 1)
+    prefix, cut = governed_paper_protective_lifecycle_prefix_digest, T0 + 3 * MINUTE + 1
+    assert prefix(whole, before_ns=cut) == prefix(ended, before_ns=cut)
+    assert prefix(whole, before_ns=cut + MINUTE) != prefix(ended, before_ns=cut + MINUTE)
+    assert whole.protective_authority_digest == ended.protective_authority_digest
+    assert (whole.protective_revocation_digests, len(ended.protective_revocation_digests)) == ((), 1)
+    assert ended.protective_window == (whole.protective_window[0], cut)  # type: ignore[index]
+    # neither evaluation's outcome is one of the other
+    first, second = (Evaluation(small, proofs=proofs, authority=item) for item in (untouched, revoked))
+    for evaluation, outcome in ((first, second.outcome), (second, first.outcome)):
+        with pytest.raises(FAIL, match=f":{NO_AUTHORITY}$"):
+            evaluation.ledger(outcome)
+
+
+@pytest.mark.parametrize(("kind", "side"), EACH_EXIT)
+def test_without_a_proven_authority_every_exit_is_refused_and_the_entry_stands(kind: str, side: str) -> None:
+    # WC-72, R-32, E-23, E-40, EX-18
+    """The permission to enter is none to close, and an authority that no human has approved is none at all."""
+
+    unapproved = authority_of(approval=None)
+    assert (unapproved.context, unapproved.window) == (None, None)
+    for authority, digest in ((None, None), (unapproved, unapproved.authority.authority_digest)):
+        evidence = exit_world(kind, side, authority=authority)[0].ledger()
+        assert (evidence.protective_authority_digest, evidence.protective_window) == (digest, None)
+        exits = [item for item in events(evidence) if hasattr(item.content, "exit_id")]
+        assert {(item.kind, item.content.refused) for item in exits} == {(EVENT.AUTHORITY_UNPROVEN, pt.NO_WINDOW)}  # type: ignore[union-attr]
+        (excursion,) = evidence.excursions
+        assert (excursion.closed_ns, F(excursion.events[-1].remaining_quantity)) == (None, 10)
+
+
+# --- C2. a parent quantity that no order proves -------------------------------------------------------------------------------------------
+
+DECIDED = D1 + 21 * SECOND  # the second decision closes 40, and its one book fills 20 of them here
+
+
+def decided(  # noqa: ANN201
+    at: int,
+    kind: object = pgt.OLD.KS4_FLATTEN,
+    *,
+    volume: object = None,
+    side: str = "LONG",
+    depth: int = 1000,
+    **more: object,
+):
+    """An integrity proof ``at`` ns beside the partial fill of a decision exit; every later book could fill the rest."""
+
+    books = (Book(DECIDED, F(depth)), *(Book(DECIDED + minute * MINUTE, F(10_000)) for minute in (1, 2)))
+    small = Small(side=side, quantity=F(40), books=books, hours=9, rates=(lifet.NEUTRAL,), deep=True)
+    volume = pgt.volume_context() if volume is None else volume
+    return verified(small, proofs=(pgt.proof(DECIDED + at, kind),), volume=volume, **more)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(("kind", "side"), [(pgt.OLD.KS4_FLATTEN, "LONG"), (pgt.OLD.SS4_FLATTEN, "SHORT")])
+def test_two_possible_parents_answer_neither_test_and_admit_no_attempt(kind: object, side: str) -> None:
+    # WC-53, WC-77, R-14, R-15, R-22, R-26, E-33, E-34, FC-3, CO-5
+    """The proof states an instant and no order against the fill there: 40 or 20 started its reference, whatever the ADV
+    makes of either. One nanosecond away the order is proven, and the one parent gets its own answer."""
+
+    # 1/100 of the first five holds both parents, meets 40, parts them, meets 20, holds neither; 1/20 of the others again
+    for adv in (4800, 4000, 3999, 2000, 1999, 800, 799, 400, 399):
+        for at, parents in ((-1, (40,)), (0, (40, 20)), (1, (20,))):
+            evidence = decided(at, kind, volume=pgt.volume_context(adv), side=side)
+            (decision,) = events(evidence, EVENT.DECISION_FILLED)
+            assert (decision.time_ns - T0, F(decision.remaining_quantity)) == (DECIDED, 20)
+            assert (F(decision.content.filled_quantity), F(decision.content.cancelled_quantity)) == (20, 20)  # type: ignore[union-attr]
+            opened = events(evidence, EVENT.OPENED)[0].content
+            started = opened.reference  # type: ignore[union-attr]
+            assert started.parent_quantities == tuple(pt.d(item) for item in parents)
+            assert F(started.adv) == adv  # the ADV it froze is proven either way
+            (miss,) = misses(evidence)
+            end = events(evidence)[-1]
+            if at:
+                gate, volume = (APPLIES if parents[0] > F(adv, share) else CLEAR for share in (100, 20))
+                assert (started.splitting_gate, started.market_volume_test) == (gate, volume)
+                assert F(opened.anchor_quantity) == F(opened.demand) == parents[0]  # type: ignore[union-attr]
+                assert (miss.causes, miss.unrepresentable_because) == ((ENG,), SPLIT if gate is APPLIES else RESIDUAL)
+                assert F(end.remaining_quantity) == (20 if gate is APPLIES else 0)
+                continue
+            assert (started.splitting_gate, started.market_volume_test) == (UNPROVEN, UNPROVEN)
+            # which of them the schedule started from is unproven, and the whole remaining position is owed either way
+            assert (opened.anchor_quantity, opened.closure_target, F(opened.demand)) == (None, None, 20)  # type: ignore[union-attr]
+            attempts = [item for item in events(evidence) if hasattr(item.content, "exit_id")]
+            assert {(item.kind, item.content.refused, F(item.content.requested_quantity)) for item in attempts} == {  # type: ignore[union-attr]
+                (EVENT.CAP_UNPROVEN, pt.refusal("CAP_UNPROVEN", "splitting_gate"), F(20))
+            }
+            assert told(miss) == (miss.kind, 20, (UNP,), "") and miss.kind.value == kind.value  # type: ignore[attr-defined]
+            assert (F(end.remaining_quantity), F(end.consumed_quantity), evidence.open_obligation_count) == (20, 0, 1)
+            assert evidence.excursions[0].position_proven is True
+
+
+@pytest.mark.parametrize("adv", [4800, 4000])
+def test_an_unproven_parent_behind_a_reduction_leaves_the_reduction_its_own_facts(adv: int) -> None:
+    # WC-94, R-12, R-13, R-15, R-19, E-25, E-32, E-33, E-34, CO-5
+    """SS-2 opens on 40 five minutes before the decision exit; its anchor and its gate are proven, the new reference's not."""
+
+    states, volume = (pgt.state_reading(DECIDED - 5 * MINUTE, 2),), pgt.volume_context(adv)
+    due = DECIDED + 25 * MINUTE
+    evidence = decided(0, states=states, volume=volume)
+    merged = events(evidence, EVENT.MERGED)[0].content
+    assert (F(merged.anchor_quantity), merged.closure_target, F(merged.demand)) == (40, None, 20)  # type: ignore[union-attr]
+    assert merged.reference.parent_quantities == (pt.d(40), pt.d(20))  # type: ignore[union-attr]
+    (miss,) = misses(evidence)
+    assert told(miss) == (KS4, 20, (UNP,), "") and gates(miss) == [CLEAR, UNPROVEN]
+    # half of 40 is closed by the decision exit alone, and no other exit follows
+    met = events(evidence, EVENT.REDUCTION_SATISFIED, EVENT.DEADLINE_MET)
+    assert [(item.kind, F(item.closed_quantity), F(item.consumed_quantity)) for item in met] == [
+        (EVENT.REDUCTION_SATISFIED, 20, 0),
+        (EVENT.DEADLINE_MET, 20, 0),
+    ]
+    assert not events(evidence, EVENT.CHILD_SENT) and F(events(evidence)[-1].remaining_quantity) == 20
+    # where the exit fills only 10, the reduction still owes 10, and the unproven gate is why no child may close them
+    evidence = decided(0, states=states, volume=volume, depth=500)
+    first, second = misses(evidence)
+    assert told(first) == (KS4, 30, (UNP,), "")
+    assert (told(second), second.deadline_ns - T0) == ((SS2, 10, (UNP,), ""), due)
+    assert gates(second) == [CLEAR, UNPROVEN]
+    # one nanosecond later the parent is 20, below a hundredth of either ADV, and the attempt fills
+    evidence = decided(1, states=states, volume=volume)
+    assert events(evidence, EVENT.MERGED)[0].content.reference.parent_quantities == (pt.d(20),)  # type: ignore[union-attr]
+    assert path(evidence)[-1] == (EVENT.EXCURSION_CLOSED, DECIDED + MINUTE, 40, 20, 0)
+
+
+def test_a_proof_behind_an_open_full_closure_starts_nothing_and_needs_no_order() -> None:
+    # WC-78, WC-90, R-12, E-24, E-34
+    """SS-3 already requires everything: no parent rests on the missing order, and the attempt is admitted."""
+
+    states = (pgt.state_reading(DECIDED - 5 * MINUTE, 3),)
+    evidence = decided(0, states=states)
+    merged = events(evidence, EVENT.MERGED)[-1].content
+    assert (merged.kind, merged.reference, F(merged.demand)) == (KS4, None, 20)  # type: ignore[union-attr]
+    assert path(evidence)[-1] == (EVENT.EXCURSION_CLOSED, DECIDED + MINUTE, 40, 20, 0)
+
+
+def test_a_v1_exit_goes_on_beside_a_proof_that_has_no_order_against_its_fill() -> None:
+    # R-21, R-26, E-21, E-22, E-33, E-34, CO-4, CO-5
+    books = (Book(2 * MINUTE, F(300)), Book(3 * MINUTE, F(300)), Book(4 * MINUTE))
+    small = Small(books=books, marks=((MINUTE - SECOND, F(98)),), deep=True)
+    evidence = verified(small, proofs=(pgt.proof(2 * MINUTE),))
+    assert events(evidence, EVENT.OPENED)[0].content.reference.parent_quantities == (pt.d(10), pt.d(4))  # type: ignore[union-attr]
+    assert path(evidence, EVENT.V1_SENT, EVENT.V1_FILLED, EVENT.EXCURSION_CLOSED) == [
+        (EVENT.V1_SENT, MINUTE, 0, 0, 10),
+        (EVENT.V1_FILLED, 2 * MINUTE, 0, 0, 4),
+        (EVENT.V1_SENT, 2 * MINUTE, 0, 0, 4),
+        (EVENT.V1_FILLED, 3 * MINUTE, 4, 0, 0),
+        (EVENT.EXCURSION_CLOSED, 3 * MINUTE, 4, 0, 0),
+    ]
+    (miss,) = misses(evidence)
+    assert told(miss) == (KS4, 4, (WHY.V1_PRECEDENCE, UNP), "")
+
+
+@pytest.mark.parametrize(("at", "served", "asked"), [(-1, KS4, 10), (0, KS4, 10), (1, KS2, 5)])
+def test_no_nonurgent_child_is_built_beside_a_proof_without_an_order(at: int, served: object, asked: int) -> None:
+    # R-22, R-26, E-33, E-34, CO-4, CO-5
+    """KS-2 is owed since minute 1, and its first usable book comes ``at`` ns before the integrity proof."""
+
+    small = Small(books=(Book(SENT), Book(MET), Book(MET + 2 * MINUTE)), deep=True)
+    evidence = verified(small, (MINUTE, "FUNDING", 0, 2), proofs=(pgt.proof(SENT + at),))
+    built, result = first_exit(evidence)
+    assert (built.time_ns - T0, built.content.exit_class) == (SENT + min(at, 0), served.value)  # type: ignore[attr-defined]
+    assert (F(built.content.requested_quantity), result.time_ns - T0) == (asked, MET)
+    assert F(result.content.fill.filled_quantity) == asked and F(events(evidence)[-1].remaining_quantity) == 0
+
+
+# --- C3. an ADV that a later receipt takes away -------------------------------------------------------------------------------------------
+
+JOIN = 5 * MINUTE  # where the reference under test starts
+
+
+@functools.cache
+def twice_told(received: int, quantity: object = 7):  # noqa: ANN201
+    """The volume source of ``pgt.volume_context()``, whose trade of the fourth day arrives a second time ``received`` ns
+    after the opening: executed on the evaluation's first day and with another quantity, or (None) exactly as before."""
+
+    trades, statements = gmvt.month([4800] * 30, lifet.ANCHOR - 30 * DAY)
+    known, seen = trades[3], T0 + received
+    again = replace(known, receipt_time_ns=seen)
+    if quantity is not None:
+        again = gmvt.Trade(known.trade_id, T0 + MINUTE, gmvt.amount(quantity), seen)  # type: ignore[arg-type]
+    return gmvt.context([*trades, again], statements, through=lifet.ANCHOR + 40 * DAY, source=pgt.volume_source())
+
+
+@pytest.mark.parametrize("kind", [KS4, SS4, KS3, SS3, KS2, SS2])
+@pytest.mark.parametrize(
+    ("received", "quantity", "known"),
+    [(-1, 7, True), (0, 7, False), (1, 7, False), (-1, None, False)],
+    ids=["just before the start", "at the start", "just after it", "the same trade once more"],
+)
+def test_a_reference_freezes_the_adv_that_is_proven_where_it_starts(
+    kind: object, received: int, quantity: object, known: bool
+) -> None:
+    # WC-40, WC-43, WC-53, R-14, R-15, R-19, E-25, E-32, E-34, CO-7, VV-3
+    """A trade of the window told again with other contents unproves its day from the nanosecond after it arrived."""
+
+    name = kind.value  # type: ignore[attr-defined]
+    transitions = {"KS2_REDUCE": ((JOIN, "FUNDING", 0, 2),), "KS3_CLOSE": ((JOIN, "FUNDING", 0, 3),)}.get(name, ())
+    levels = {"SS2_REDUCE": 2, "SS3_CLOSE": 3}
+    states = (pgt.state_reading(JOIN, levels[name]),) if name in levels else ()
+    proofs = (pgt.proof(JOIN, pgt.OLD[name]),) if name.endswith("FLATTEN") else ()
+    small = Small(books=tuple(Book(minute * MINUTE) for minute in (5, 7, 12, 13, 25, 26)), hours=1, deep=True)
+    volume = twice_told(JOIN + received, quantity)
+    evidence = verified(small, *transitions, states=states, proofs=proofs, volume=volume)
+    started = events(evidence, EVENT.OPENED)[0].content.reference  # type: ignore[union-attr]
+    filled = events(evidence, EVENT.CHILD_FILLED)
+    if not known:  # frozen as it was proven there, whatever arrives later
+        assert (F(started.adv), started.splitting_gate, started.market_volume_test) == (4800, CLEAR, CLEAR)
+        assert filled and not events(evidence, EVENT.CAP_UNPROVEN)
+        return
+    assert (started.adv, started.splitting_gate, started.market_volume_test) == (None, UNPROVEN, UNPROVEN)
+    assert started.adv_reason == "day_3_of_30:trade_identity_with_conflicting_contents"
+    assert not filled and not events(evidence, EVENT.CHILD_SENT)
+    assert (F(events(evidence)[-1].remaining_quantity), evidence.open_obligation_count) == (10, 1)
+    owed = {KS2: [], SS2: [5]}.get(kind, [10])  # type: ignore[call-overload]
+    assert [(F(item.owed_quantity), item.causes, gates(item)) for item in misses(evidence)] == [
+        (item, (UNP,), [UNPROVEN]) for item in owed
+    ]
+
+
+@pytest.mark.parametrize(
+    ("received", "causes", "second", "closed"),
+    [(-1, (UNP, BIND), UNPROVEN, F("2.5")), (0, (BIND,), CLEAR, F("2.5") + grid(F(1, 6)))],
+    ids=["known at the join", "one nanosecond too late"],
+)
+def test_a_second_reference_meets_the_conflict_and_the_first_keeps_what_it_froze(
+    received: int, causes: tuple, second: object, closed: Fraction
+) -> None:
+    # WC-75, R-12, R-13, R-14, R-15, R-19, E-21, E-25, E-32, E-34
+    # SS-2 opens on 10 at minute 0: its child of minute 15 closes 2.5, and the one of minute 16 asks for the next sixth and
+    # is still in flight when KS-3 joins at minute 20
+    joins = 20 * MINUTE
+    books = (Book(15 * MINUTE), Book(16 * MINUTE), Book(30 * MINUTE - FRESH), Book(50 * MINUTE - FRESH))
+    small = Small(books=books, hours=2, deep=True)
+    evidence = verified(small, (joins, "FUNDING", 0, 3), states=REDUCTION, volume=twice_told(joins + received))
+    later = [OPEN, OPEN] if second is UNPROVEN else [binds(0), NO]  # far more is consumed than either reference accrued
+    check(
+        evidence,
+        same_day,
+        (SS2, 30, 5 - closed, causes, "", [CLEAR, second], [binds(0), NO, *later, WIDE]),
+        (KS3, 50, 10 - closed, causes, "", [CLEAR, second], [binds(0), NO, *later, WIDE]),
+    )
+    last = [
+        item.content
+        for item in events(evidence)
+        if item.time_ns == T0 + 30 * MINUTE - FRESH and item.coordinate == "FILL"
+    ]
+    assert [item.reason for item in last] == [  # type: ignore[union-attr]
+        pt.refusal("CAP_UNPROVEN", "splitting_gate_at_fill") if second is UNPROVEN else "filled"
+    ]
+    opened, merged = (events(evidence, kind)[0].content.reference for kind in (EVENT.OPENED, EVENT.MERGED))  # type: ignore[union-attr]
+    assert F(opened.adv) == 4800 and (merged.adv is None) is (second is UNPROVEN)
+
+
+@pytest.mark.parametrize(
+    ("at", "received", "known"),
+    [(-1, -2, True), (-1, -1, False), (0, -1, True), (0, 0, False), (0, 1, False), (1, 0, True), (1, 1, False)],
+)
+def test_an_unproven_order_and_an_unproven_adv_are_two_facts(at: int, received: int, known: bool) -> None:
+    # R-14, R-15, R-26, E-33, E-34, CO-5
+    """The proof comes ``at`` ns and the conflicting trade ``received`` ns after a fill that takes 40 down to 20."""
+
+    evidence = decided(at, volume=twice_told(DECIDED + received))
+    started = events(evidence, EVENT.OPENED)[0].content.reference  # type: ignore[union-attr]
+    assert started.adv == (None if known else "4800")
+    assert started.parent_quantities == tuple(pt.d(item) for item in {-1: (40,), 0: (40, 20), 1: (20,)}[at])
+    unproven = known or at == 0
+    assert started.splitting_gate is started.market_volume_test is (UNPROVEN if unproven else CLEAR)
+    assert F(events(evidence)[-1].remaining_quantity) == (20 if unproven else 0)
+    assert misses(evidence)[0].causes == ((UNP,) if unproven else (ENG,))
+
+
+# --- C4. one request against the bound its evidence proves ----------------------------------------------------------------------------------
+
+ASKED = F("1.9")
+JUDGED = {  # the book and the CTR at the execution, then the answer and the bound they prove
+    "the CTR doubled": ({"depth": F(100)}, 10, "FAIL", F(1)),
+    "and the bound is the request": ({"depth": F(190)}, 10, "FAIL", ASKED),
+    "one unit below it": ({"depth": F(190) - 100 * UNIT}, 10, "FAIL", ASKED - UNIT),
+    "one unit above it": ({"depth": F(190) + 100 * UNIT}, 10, "PASS", ASKED + UNIT),
+    "a thinner book": ({"depth": F(95)}, 5, "FAIL", ASKED),
+    "not quite as thin": ({"depth": F(95) + 50 * UNIT}, 5, "PASS", ASKED + UNIT),
+    "no CTR, and 2% is the request": ({"depth": F(95)}, 0, "FAIL", None),
+    "no CTR, and 2% is one unit more": ({"depth": F(95) + 50 * UNIT}, 0, "BLOCKED", None),
+    "no CTR": ({"depth": F(100)}, 0, "BLOCKED", None),
+    "nothing within 5 bps": ({"half_spread": F(6, 100)}, 0, "FAIL", F(0)),
+    # its 49 further levels hold one unit each and end inside the 5 bps: what lies behind them is unknown
+    "at least 100, the CTR doubled": ({"depth": F(100), "covered": False}, 10, "BLOCKED", 1 + 49 * UNIT / 100),
+    "at least 200, the CTR doubled": ({"depth": F(200), "covered": False}, 10, "PASS", 2 + 49 * UNIT / 100),
+    "at least 100, no CTR": ({"depth": F(100), "covered": False}, 0, "BLOCKED", None),
+    "11 seconds old": ({"depth": F(10**6), "age": 11 * SECOND}, 5, "BLOCKED", None),
+}
+
+
+def turned(cancels: int) -> object:
+    """A CTR of 5 until the child is sent, and of ``cancels`` once it meets its book (0: nothing is received by then)."""
+
+    if not cancels:
+        return pgt.ctr_context(5, gap=(SENT + 30 * SECOND, MET + MINUTE))
+    return pgt.ctr_context(5, then=(SENT + 30 * SECOND, cancels))
+
+
+def judged(kind: object, met: dict[str, object], cancels: int):  # noqa: ANN201
+    """A child of ``kind`` that asks for 1.9 at minute 10, against a depth of 100 and a CTR of 5, and its result."""
+
+    name = kind.value  # type: ignore[attr-defined]
+    owed = {"KS2_REDUCE": "3.8", "SS2_REDUCE": "11.4", "KS3_CLOSE": "5.7", "SS3_CLOSE": "2.85"}[name]
+    transitions = {"KS2_REDUCE": ((SENT, "FUNDING", 0, 2),), "KS3_CLOSE": CLOSURE}.get(name, ())
+    levels = {"SS2_REDUCE": 2, "SS3_CLOSE": 3}
+    states = (pgt.state_reading(0, levels[name]),) if name in levels else ()
+    small = Small(quantity=F(owed), books=(Book(SENT, F(100)), Book(MET, **met)), hours=1, deep=True)  # type: ignore[arg-type]
+    volume = pgt.volume_context(48_000_000)  # no participation allowance comes near the request
+    return verified(small, *transitions, states=states, ctr=turned(cancels), volume=volume)
+
+
+@pytest.mark.parametrize("kind", [KS3, SS3, KS2, SS2])
+@pytest.mark.parametrize("case", JUDGED)
+def test_a_request_fails_at_a_proven_bound_and_is_blocked_only_where_none_is_proven(kind: object, case: str) -> None:
+    # WC-58, WC-59, WC-60, WC-73, R-17, E-07, E-10, E-11, E-21, VV-3
+    """1.9 passed below a bound of 2 when it was sent, and it is asked again, as it was sent, where it executes."""
+
+    met, cancels, status, bound = JUDGED[case]
+    built, result = first_exit(judged(kind, met, cancels))
+    asked, found = built.content, result.content
+    assert (built.time_ns - T0, asked.exit_class, F(asked.requested_quantity)) == (SENT, kind.value, ASKED)  # type: ignore[attr-defined]
+    assert (asked.request_test.status, F(asked.request_test.bound)) == ("PASS", 2)
+    assert (result.time_ns - T0, found.exit_class, found.exit_id) == (MET, asked.exit_class, asked.exit_id)
+    test = found.request_test
+    assert (test.status, None if test.bound is None else F(test.bound)) == (status, bound)
+    assert (test.alpha is None) is (cancels == 0) and (not cancels or test.cancel_count == 2 * cancels)
+    if status == "PASS":
+        assert (result.kind, found.modelled, F(found.cancelled_quantity)) == (EVENT.CHILD_FILLED, True, 0)
+        assert F(found.fill.filled_quantity) == F(result.closed_quantity) == ASKED
+        return
+    code, event = (
+        ("DEPTH_CAP_EXCEEDED", EVENT.CAP_BINDING) if status == "FAIL" else ("CAP_UNPROVEN", EVENT.CAP_UNPROVEN)
+    )
+    assert (result.kind, found.reason) == (event, pt.refusal(code, "request_bound_at_fill"))
+    assert (found.outcome, found.fill, found.modelled, found.book_rejection) == (pt.REJECTED, None, False, "")
+    assert F(found.cancelled_quantity) == F(result.closed_quantity) == F(result.consumed_quantity) == 0
+
+
+@pytest.mark.parametrize("cancels", [10, 0], ids=["a CTR of 10", "no CTR"])
+@pytest.mark.parametrize("kind", ["STOP", "MAX_HOLD", "KS4_FLATTEN", "SS4_FLATTEN"])
+def test_no_exempt_exit_meets_the_request_bound_and_the_model_still_caps_its_fill(kind: str, cancels: int) -> None:
+    # WC-44, WC-56, WC-57, T-26, R-22, E-01, E-10, E-11, E-12, E-15
+    """The same evidence that refuses 1.9 of a reduction: these ask for all 10, and 2% of the visible 100 are filled."""
+
+    evaluation, sent, met = exit_world(kind)
+    books = tuple(replace(item, depth=F(100)) for item in evaluation.small.books)
+    world = replace(evaluation.small, books=books)
+    proofs = evaluation.sources.integrity_proofs
+    built, result = first_exit(verified(world, proofs=proofs, ctr=turned(cancels) if kind != "MAX_HOLD" else None))
+    assert (built.content.request_test, result.content.request_test, F(built.content.requested_quantity)) == (
+        None,
+        None,
+        10,
+    )
+    assert (built.time_ns - T0, result.time_ns - T0, result.content.modelled) == (sent, met, True)
+    assert (F(result.content.fill.filled_quantity), F(result.content.cancelled_quantity)) == (2, 8)
+
+
+# --- C5. what the model cancels, and what it never saw --------------------------------------------------------------------------------------
+
+
+def kept_open(case: str) -> Evaluation:
+    """Worlds whose exits are refused, rejected, filled in part, filled whole or still in flight."""
+
+    deep, crossed = {"deep": True}, {"half_spread": F(-1, 100)}
+    if case == "the gate of a flatten":
+        return Evaluation(
+            Small(quantity=F(40), books=NINE[:3], **deep), proofs=(pgt.proof(MINUTE),), volume=pgt.volume_context(3600)
+        )
+    if case == "the bound of a reduction":
+        small = Small(quantity=F("3.8"), books=(Book(SENT, F(100)), Book(MET, F(90))), **deep)
+        return Evaluation(small, (MINUTE, "FUNDING", 0, 2))
+    if case == "the window of a stop":
+        small = Small(books=(Book(3 * MINUTE), Book(6 * MINUTE)), marks=((MINUTE, F(98)),), **deep)
+        return Evaluation(small, authority=authority_of(end=2 * MINUTE))
+    if case == "the window of a flatten":
+        return Evaluation(
+            Small(books=NINE, **deep), proofs=(pgt.proof(MINUTE),), authority=authority_of(2 * MINUTE + 1)
+        )
+    if case == "a crossed book, a part and the rest":
+        books = (Book(2 * MINUTE, **crossed), Book(3 * MINUTE, F(300)), Book(4 * MINUTE))
+        return Evaluation(Small(books=books, **deep), proofs=(pgt.proof(MINUTE),))
+    if case == "a stop at a crossed book":
+        books = (Book(2 * MINUTE, **crossed), Book(3 * MINUTE, F(300)), Book(4 * MINUTE))
+        return Evaluation(Small(books=books, marks=((MINUTE, F(98)),), **deep))
+    small = Small(books=(Book(SENT),), **deep)  # a reduction whose book never comes
+    return Evaluation(small, (SENT, "FUNDING", 0, 2))
+
+
+GATED, BOUND, CROSSED = (
+    pt.refusal("ENGINE_UNREPRESENTABLE", "splitting_gate"),
+    pt.refusal("DEPTH_CAP_EXCEEDED", "request_bound_at_fill"),
+    "book_crossed",
+)
+PART = "visible_depth_cap_partial_remainder_cancelled"
+ACCOUNTS = {  # (reason, requested, filled, cancelled) of the first exits
+    "the gate of a flatten": [(GATED, 40, 0, 0)],
+    "the bound of a reduction": [(BOUND, F("1.9"), 0, 0)],
+    "the window of a stop": [(pt.NO_WINDOW_AT_FILL, 10, 0, 0)],
+    "the window of a flatten": [(PART, 10, 6, 4), (pt.NO_WINDOW_AT_FILL, 4, 0, 0)],
+    "a crossed book, a part and the rest": [(CROSSED, 10, 0, 10), (PART, 10, 6, 4), ("filled", 4, 4, 0)],
+    "a stop at a crossed book": [(CROSSED, 10, 0, 10), (PART, 10, 6, 4), ("filled", 4, 4, 0)],
+    "a book that never comes": [("no_eligible_book_observation", 5, 0, 0)],
+}
+
+
+@pytest.mark.parametrize("case", ACCOUNTS)
+def test_only_the_model_cancels_and_no_other_cancelled_quantity_survives(case: str) -> None:
+    # WC-18, WC-20, WC-28, WC-48, T-22, R-29, E-07, E-12, E-14, E-15, E-16, E-17, E-35, EX-6, EX-14
+    """A request that was not admitted is still demanded, so nothing of it was cancelled; a pending one says nothing yet."""
+
+    evaluation, wanted = kept_open(case), ACCOUNTS[case]
+    outcome, evidence = evaluation.outcome, evaluation.ledger()
+    assert pt.accounts(outcome)[: len(wanted)] == wanted
+    results = [
+        item.content
+        for item in events(evidence)
+        if type(item.content) is ledger_module.GovernedPaperLifecycleExitResult
+    ]
+    judged_here = [row for row in wanted if row[0] not in (GATED, "no_eligible_book_observation")]
+    assert [(item.reason, F(item.cancelled_quantity)) for item in results][: len(judged_here)] == [
+        (reason, left) for reason, _, _, left in judged_here
+    ]
+    assert all(item.modelled is (item.reason in (PART, "filled", CROSSED)) for item in results)
+    for index, record in enumerate(outcome.fills):
+        requested, filled = F(record.requested_quantity), F(record.filled_quantity)
+        actual = F(record.cancelled_quantity)
+        others_ = {F(0), requested, requested - filled, requested / 2, actual + UNIT, max(F(0), actual - UNIT)} - {
+            actual
+        }
+        for other in sorted(others_):
+            changed = replace(record, cancelled_quantity=pt.d(other))
+            forged = resealed(outcome, {"fills": (*outcome.fills[:index], changed, *outcome.fills[index + 1 :])})
+            with pytest.raises(FAIL, match=":outcome_contradicted:fill:cancelled_quantity$"):
+                evaluation.ledger(forged)
+    if case == "a book that never comes":  # in flight at the end: neither filled, refused nor cancelled
+        assert (results, outcome.fills[-1].outcome.value) == ([], "UNFILLED")
+        assert outcome.pending_protective_child_time_ns == T0 + SENT
+
+
 def test_no_integrity_attempt_exists_without_its_proof_and_a_proof_without_an_instant_is_none() -> None:
     # WC-23, WC-55, WC-62, WC-73, E-24
     """What the kill switch cannot enter by itself is absent from every derived plan, and a declared one is not derived."""
@@ -1559,16 +2155,14 @@ def forgeries(outcome: HistoricalExecutionGovernedPaperOutcome) -> Iterable[tupl
             yield f"outcome.{name}", {name: other}
 
 
-# What this ledger takes as given: the engine's own names (their links are verified, their spelling is not), and the entry side.
+# What this ledger takes as given: the engine's own names (their links are verified, their spelling is not), and why an entry
+# rule refused an order.
 GIVEN = {
     "fills.fill_id",
     "position_transitions.transition_id",
     "fee_cashflows.fee_id",
     "funding_cashflows.cashflow_id",
     "protective_schedule_events.obligation_id",  # of an obligation no child has served
-    "intents.resulting_direction",
-    "intents.target_quantity",
-    "intents.close_only_clamped",
     "fills.reason",  # of a decision its admission rules refused
 }
 # Three amounts of one transition that contradict its verified fill raise nothing: they unprove the position.
@@ -1578,12 +2172,21 @@ DOUBTED = {
     "position_transitions.post_quantity",
     "position_transitions: doubled",
 }
-NINE = tuple(Book(minute * MINUTE, F(300)) for minute in range(1, 10))
 
 
 @pytest.mark.parametrize(
     ("small", "transitions", "governance"),
     [
+        (
+            Small(quantity=F(40), books=NINE[:3], deep=True),
+            (),
+            {"proofs": (pgt.proof(MINUTE),), "volume": pgt.volume_context(3600)},
+        ),
+        (
+            Small(quantity=F("3.8"), books=(Book(SENT, F(100)), Book(MET, F(90)), Book(MET + MINUTE)), deep=True),
+            ((MINUTE, "FUNDING", 0, 2),),
+            {},
+        ),
         (Small(books=NINE, deep=True), (), {"proofs": (pgt.proof(MINUTE),)}),
         (
             Small(
@@ -1606,7 +2209,14 @@ NINE = tuple(Book(minute * MINUTE, F(300)) for minute in range(1, 10))
             {},
         ),
     ],
-    ids=["KS-4 to zero", "a STOP in two fills", "funding and a decision exit", "a reduction and a closure left open"],
+    ids=[
+        "KS-4 refused by its gate",
+        "a child refused at its book",
+        "KS-4 to zero",
+        "a STOP in two fills",
+        "funding and a decision exit",
+        "a reduction and a closure left open",
+    ],
 )
 def test_no_single_field_of_the_outcome_can_change_unnoticed(
     small: Small, transitions: tuple, governance: dict[str, object]
@@ -1625,7 +2235,7 @@ def test_no_single_field_of_the_outcome_can_change_unnoticed(
         try:
             evidence = evaluation.ledger(forged)
         except FAIL as error:
-            assert ":outcome_contradicted:" in str(error) or "outcome_not_of_these_decisions" in str(error), error
+            assert ":outcome_contradicted:" in str(error), error
             continue
         assert name in GIVEN or (name in DOUBTED and not evidence.excursions[0].position_proven), name
     assert tried > 250
@@ -1664,6 +2274,36 @@ def test_the_outcome_itself_must_be_sealed_whole_and_of_these_sources() -> None:
             evaluation.ledger(outcome, outcome=wrong)
 
 
+def test_a_position_that_the_run_never_decided_has_no_ledger() -> None:
+    # T-22, R-29, E-35, VV-3, VV-4
+    """An outcome of another run over the same archive, whole in itself and sealed as if it were of this one, tells of half
+    the position. Its STOP would discharge 10 units as 5, so the orders come from the run that the economics replay."""
+
+    small = Small(books=(Book(3 * MINUTE),), marks=((MINUTE, F(98)),), deep=True)
+    evaluation = Evaluation(small)
+    real = evaluation.outcome
+    assert path(evaluation.ledger(), EVENT.V1_FILLED) == [(EVENT.V1_FILLED, 3 * MINUTE, 0, 0, 0)]
+    half = pt.baseline(small, F(5))
+    other = engine.simulate_historical_execution_governed_paper(
+        half, expected_result_digest=half.result_digest, schedule=real.schedule
+    )
+    assert [F(item.post_quantity) for item in other.position_transitions] == [5, 0]
+    sealed = {"run_digest": real.run_digest, "baseline_result_digest": real.baseline_result_digest}
+    names = {
+        theirs.decision_digest: ours.decision_digest for theirs, ours in zip(other.intents, real.intents, strict=True)
+    }
+    renamed_orders = {
+        ledger: tuple(
+            replace(item, decision_digest=names.get(item.decision_digest, item.decision_digest))
+            for item in getattr(other, ledger)
+        )
+        for ledger in ("intents", "fills")
+    }
+    for changed, word in ((sealed, "decision_digest"), ({**sealed, **renamed_orders}, "target_quantity")):
+        with pytest.raises(FAIL, match=f"outcome_contradicted:intent:{word}"):
+            evaluation.ledger(resealed(other, changed))
+
+
 def test_foreign_or_malformed_inputs_build_no_ledger() -> None:
     # R-29, E-35
     evaluation = Evaluation(Small(books=NINE, deep=True), proofs=(pgt.proof(MINUTE),))
@@ -1676,9 +2316,6 @@ def test_foreign_or_malformed_inputs_build_no_ledger() -> None:
     for changes, word in (
         ({"ladder": ladder}, "ladder_not_of_this_re_run"),  # of another outcome
         ({"ladder": None}, "ladder_not_of_this_re_run"),
-        ({"decision_instants": ()}, "outcome_not_of_these_decisions"),
-        ({"decision_instants": (T0, T0)}, "decision_instants_malformed"),
-        ({"decision_instants": (True,)}, "decision_instants_malformed"),
         # a state no authorized producer proves, and windows or a halt that are not those the integrity proofs imply
         ({"outcome": pt.governed(small, healthy, **evaluation.schedule)}, "liquidity_state_has_no_authorized_producer"),
         ({"outcome": pt.governed(small, plan, **no_flatten)}, "bounds_not_derived"),
@@ -1693,12 +2330,33 @@ def test_foreign_or_malformed_inputs_build_no_ledger() -> None:
             outcome=evaluation.outcome,
             ladder=ladder,
             system_states=(),
-            decision_instants=evaluation.instants,
         )
     # the accepted schedules have their own ledger: this one reads no outcome of theirs
     older = replace(evaluation.outcome, schema_version="historical-execution-governed-paper-outcome.v4")
     with pytest.raises(FAIL, match="outcome_needs_the_schedule_v11_re_run"):
         evaluation.ledger(outcome=older)
+
+
+def test_the_evidence_names_the_risk_states_that_its_caller_gave() -> None:
+    # T-22, R-29, E-35, VV-3
+    """The ladder and the readings are proven where they are derived. Here one that is left out shows: the declared plan is
+    no longer the derived one, or, where the schedule leaves it out as well, the evidence does not name it."""
+
+    small, reduces = Small(books=(Book(10 * MINUTE),), hours=1, deep=True), (MINUTE, "FUNDING", 0, 2)
+    both = (pgt.state_reading(0, 2), pgt.state_reading(5 * MINUTE, 3))
+    evaluation, silent = (Evaluation(small, reduces, states=states) for states in (both, both[:1]))
+    named = [item.reading_digest for item in both]
+    evidence = evaluation.ledger()
+    given = pgt.ladder_of(evaluation.sources, reduces, governed_outcome_digest=evaluation.outcome.outcome_digest)
+    assert (evidence.plan_is_derived, evidence.kill_switch_ladder_digest) == (True, given.ladder_digest)
+    assert list(evidence.system_state_reading_digests) == named
+    for read, derived in ((evaluation, False), (silent, True)):
+        fewer = read.ledger(system_states=both[:1])
+        assert (fewer.plan_is_derived, list(fewer.system_state_reading_digests)) == (derived, named[:1])
+    forged = replace(both[0], decision_time_ns=both[0].decision_time_ns + 1)
+    for wrong, word in (((forged, both[1]), "reading_not_authentic"), (both[::-1], "readings_not_of_the_evaluation")):
+        with pytest.raises(pgt.GovernedPaperProtectivePlanError, match=word):
+            evaluation.ledger(system_states=wrong)
 
 
 def doubting(outcome: HistoricalExecutionGovernedPaperOutcome, how: str) -> HistoricalExecutionGovernedPaperOutcome:
@@ -2036,5 +2694,14 @@ def test_engine_and_ledger_agree_in_worlds_nobody_chose(part: int) -> None:
                 assert F(item.consumed_quantity) <= F(item.closed_quantity)
                 remaining, consumed = F(item.remaining_quantity), F(item.consumed_quantity)
             assert (remaining == 0) is (excursion.closed_ns is not None)
+            asked = {}
+            for item in excursion.events:
+                if type(item.content) is ledger_module.GovernedPaperLifecycleExit:
+                    asked[item.content.exit_id] = F(item.content.requested_quantity)
+                if type(item.content) is ledger_module.GovernedPaperLifecycleExitResult:  # the model alone cancels
+                    result = item.content
+                    filled = F(0) if result.fill is None else F(result.fill.filled_quantity)
+                    left = asked[result.exit_id] - filled if result.modelled else 0
+                    assert F(result.cancelled_quantity) == left and (result.modelled or not filled)
             kinds |= {item.kind for item in excursion.events}
     assert len(kinds) > 8  # noqa: PLR2004 - each part really meets the lifecycle
