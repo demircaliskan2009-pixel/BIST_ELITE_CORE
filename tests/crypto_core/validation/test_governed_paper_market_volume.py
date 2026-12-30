@@ -434,10 +434,9 @@ def test_the_adv_steps_follow_every_receipt_that_bears_on_the_window(test_only: 
     # WC-40, R-14, R-15, CO-6, VV-3
     trades, stated, expected = told_again(name)
     proven = MINUTE + 1 if len(stated) == 30 else HOUR + 1  # noqa: PLR2004 - the last statement of the window
+    uncovered = [] if proven == MINUTE + 1 else [(MINUTE + 1, "day_29_of_30:interval_without_complete_coverage")]
     found = changes_of(context(trades, stated), MIDNIGHT + MINUTE + 1, MIDNIGHT + DAY)
-    if proven != MINUTE + 1:
-        assert found.pop(0) == (MINUTE + 1, "day_29_of_30:interval_without_complete_coverage")
-    assert found == [(proven, ""), *expected]
+    assert found == [*uncovered, (proven, ""), *expected]
 
 
 @pytest.mark.parametrize("near", [-2, -1, 0])
