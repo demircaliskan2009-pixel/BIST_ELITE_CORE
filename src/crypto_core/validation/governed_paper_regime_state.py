@@ -1372,7 +1372,10 @@ _FORBIDDEN = {
 }
 
 
-def _activation_reading(entry: GovernedPaperRegimeEvaluation, latency_ns: int) -> GovernedPaperRegimeCheckReading:
+def _market_state_reading(entry: GovernedPaperRegimeEvaluation, latency_ns: int) -> GovernedPaperRegimeCheckReading:
+    """The volatility, liquidity, spread and modelled-latency columns of §1.5 row B: PASS once each is proven allowed. The
+    fill-rate and exchange-health legs of the execution column are not among them."""
+
     columns = (("volatility", entry.volatility), ("liquidity", entry.liquidity), ("spread", entry.spread))
     observed = f"{entry.volatility}/{entry.liquidity}/{entry.spread}/{latency_ns}"
     for name, state in columns:
@@ -1383,7 +1386,15 @@ def _activation_reading(entry: GovernedPaperRegimeEvaluation, latency_ns: int) -
     for name, state in columns:
         if state == "UNKNOWN":
             return _check("FB-ACTIVATION", _B, observed, f"{name}_unproven")
-    return _check("FB-ACTIVATION", _B, observed, "execution_fill_rate_and_exchange_health_unproven_on_the_paper_path")
+    return _check("FB-ACTIVATION", _P, observed, "volatility_liquidity_spread_and_modelled_latency_allowed")
+
+
+def _activation_reading(entry: GovernedPaperRegimeEvaluation, latency_ns: int) -> GovernedPaperRegimeCheckReading:
+    found = _market_state_reading(entry, latency_ns)
+    if found.status is not _P:
+        return found
+    reason = "execution_fill_rate_and_exchange_health_unproven_on_the_paper_path"
+    return _check("FB-ACTIVATION", _B, found.observed, reason)
 
 
 def _cell_reading(entry: GovernedPaperRegimeEvaluation) -> GovernedPaperRegimeCheckReading:
@@ -1621,6 +1632,33 @@ def governed_paper_regime_state_at(
     return evidence.evaluations[index - first]
 
 
+def governed_paper_regime_activation_legs(
+    evidence: GovernedPaperRegimeEvidence, instants: tuple[int, ...]
+) -> tuple[tuple[GovernedPaperRegimeCheckReading, GovernedPaperRegimeCheckReading], ...]:
+    """The two legs of the §1.5 activation of Family B this evidence proves, at each instant of ``[G, horizon)``: the price
+    regime (exactly the FB-REGIME reading) and the volatility, liquidity, spread and modelled-latency columns (PASS once
+    each is proven allowed). Both read the frozen evaluation in force at the instant; without an admitted approval both are
+    BLOCKED. The fill rate and the exchange health of the same row are proven elsewhere or not at all. Pure."""
+
+    if type(evidence) is not GovernedPaperRegimeEvidence:
+        raise _fail("evidence_malformed")
+    if type(instants) is not tuple or any(
+        not historical_execution_wire_int_is_valid(item, minimum=0)
+        or not evidence.genesis_start_ns <= item < evidence.horizon_ns
+        for item in instants
+    ):
+        raise _fail("activation_instants_malformed")
+    found = evidence.evaluations
+    if not found:
+        reason = f"regime_policy_not_admitted:{evidence.approval_reason}"
+        blocked = (_check("FB-REGIME", _B, "", reason), _check("FB-ACTIVATION", _B, "", reason))
+        return tuple(blocked for _ in instants)
+    first, last = found[0].index, found[-1].index
+    log = _Log(first, first, last, [item.label for item in found], [item.possible for item in found], list(found))
+    indexes = tuple(decision_evaluation_index(item) for item in instants)
+    return tuple((_regime_reading(log, n), _market_state_reading(log.entry(n), evidence.latency_ns)) for n in indexes)
+
+
 __all__ = [
     "GOVERNED_PAPER_REGIME_APPROVAL_SCHEMA",
     "GOVERNED_PAPER_REGIME_APPROVED_ITEMS",
@@ -1651,6 +1689,7 @@ __all__ = [
     "derive_governed_paper_regime_evidence",
     "governed_paper_order_book_levels",
     "governed_paper_order_book_series",
+    "governed_paper_regime_activation_legs",
     "governed_paper_regime_approval_digest",
     "governed_paper_regime_evidence_digest",
     "governed_paper_regime_evidence_to_dict",

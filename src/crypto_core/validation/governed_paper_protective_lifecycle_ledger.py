@@ -1,5 +1,5 @@
 """Governed paper protective lifecycle ledger v4 (S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1): the independent verifier of a
-schedule v11 re-run.
+schedule v11 or v12 re-run.
 
 Design authority: ``docs/crypto_core/s1_unified_protective_doctrine_adoption_v2.md`` sections 3 to 10 with the amendments A1
 and A2, over the accepted companion ``docs/crypto_core/s1_approved_doctrine_adoption_v1.md`` sections 5 and 6 and HD-04.
@@ -90,8 +90,8 @@ from crypto_core.validation.governed_paper_protective_plan import (
 )
 from crypto_core.validation.governed_paper_system_state import GovernedPaperSystemStateReading
 from crypto_core.validation.historical_execution_economics import (
-    HISTORICAL_EXECUTION_PROTECTIVE_PLAN_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_PROTECTIVE_PLAN_GOVERNED_PAPER_OUTCOME_SCHEMA_VERSION,
+    HISTORICAL_EXECUTION_PROTECTIVE_PLAN_SCHEDULE_SCHEMA_VERSIONS,
     HistoricalExecutionExcursionProtection,
     HistoricalExecutionFill,
     HistoricalExecutionFillOutcome,
@@ -2736,7 +2736,7 @@ def derive_governed_paper_protective_lifecycle_ledger(
 ) -> GovernedPaperProtectiveLifecycleEvidence:
     """The ledger of one governed evaluation (module docstring). Pure.
 
-    ``outcome`` is that evaluation's one engine re-run under a schedule v11 (outcome v6), and ``ladder`` and
+    ``outcome`` is that evaluation's one engine re-run under a schedule v11 or v12 (outcome v6), and ``ladder`` and
     ``system_states`` are the kill-switch ladder and the system-state readings of the same re-run. The schedule's DEC-1
     windows must be exactly those of the proven authority, its halt and flatten windows exactly those the integrity proofs
     imply. Malformed or foreign input, and an outcome this reconstruction contradicts, raise
@@ -2750,7 +2750,7 @@ def derive_governed_paper_protective_lifecycle_ledger(
         raise _fail("outcome_malformed")
     if (
         outcome.schema_version != HISTORICAL_EXECUTION_PROTECTIVE_PLAN_GOVERNED_PAPER_OUTCOME_SCHEMA_VERSION
-        or outcome.schedule.schema_version != HISTORICAL_EXECUTION_PROTECTIVE_PLAN_ADMISSION_SCHEDULE_SCHEMA_VERSION
+        or outcome.schedule.schema_version not in HISTORICAL_EXECUTION_PROTECTIVE_PLAN_SCHEDULE_SCHEMA_VERSIONS
     ):
         raise _fail("outcome_needs_the_schedule_v11_re_run")
     if historical_execution_governed_paper_outcome_digest(outcome) != outcome.outcome_digest:

@@ -322,6 +322,26 @@ FB-STOP-TIGHTENING stays BLOCKED: the engine applies the milestones under a poli
 A policy v3 without this rule set, and this rule set with another policy, are refused. Every v1-v12 check outcome, payload
 and digest stays byte-identical, and every S1 entry is still refused.
 
+Own history (``S1_OWN_HISTORY_C1_C7_CONSTRUCTION_V1``, rule set v15). Rule sets v1-v14 hold for every evaluation without it.
+When the day seal opts in, on top of rule set v14 and under schedule v12, the evaluation derives the own history of its
+lineage (``governed_paper_own_history``) from the same replay, the qualified source and the EF-8 receipts, and reads it where
+the earlier rule sets name a missing producer:
+
+* NT-E01 and NT-E04 compare the edge health score with 0.30 and 0.50, exactly. NT-E04 can FAIL only while the genesis sleeve
+  is the whole portfolio: the score of another sleeve is unknown;
+* NT-E02 reads the edge state behind the EF-8 check: DISABLED and QUARANTINE FAIL, an established and enabled state PASSes;
+* NT-X02 reads the fill rate of the last 10 orders. SYSTEM-STATE counts its FAIL as the proven condition it is;
+* FB-ACTIVATION composes the volatility, liquidity, spread and modelled-latency columns of the regime evidence, the fill rate
+  of the last 20 orders and the exchange health (X-H1), which production leaves unproven;
+* SCALE-1 reads its edge-health term (a score of at least 0.70) and its DE-WEIGHT term (no DECAY_ALERT), and ENVELOPE-FIT the
+  decided allocation of ``governed_paper_sizing_chain``;
+* the incubation authority measures U1 to U4 on the same evidence (evidence v3). A check that only missing own history of
+  covered classes leaves open is ``COLD_START_EXCEPTED`` under an ACTIVE record. A proven FAIL never is.
+
+Every such reading is a fact of what precedes its decision in the replay, so the settled schedule stays unique. What nothing
+qualified produces (X-H1 and the calibration, margin, crowding, capacity and leverage terms) keeps its BLOCKED outcome: every
+S1 entry in production is still refused. Every v1-v14 check outcome, payload and digest stays byte-identical.
+
 The evidence is digest-bound and paper-only. It proves no venue fact, edge, profitability, readiness or Stage-4
 completion. Exact arithmetic, no float, no ``decimal`` context, and no IO, clock, randomness, network or environment.
 """
@@ -354,6 +374,7 @@ from crypto_core.validation.edge_artifact_core import (
     edge_payload_digest,
     edge_sha256_text,
 )
+from crypto_core.validation.edge_kill_quarantine_decision import EdgeKillQuarantineDecision
 from crypto_core.validation.edge_source_packet_evidence import (
     EdgeSourceSeriesRecord,
     edge_source_packet_evidence_from_payload,
@@ -365,20 +386,34 @@ from crypto_core.validation.governed_paper_allocation_envelope import (
     GovernedPaperEnvelopeFitStatus,
 )
 from crypto_core.validation.governed_paper_ctr_qualification import GovernedPaperCtrDepthStatus, GovernedPaperCtrError
+from crypto_core.validation.governed_paper_edge_activation import (
+    GovernedPaperEdgeActivationError,
+    GovernedPaperEdgeActivationLeg,
+    GovernedPaperEdgeActivationLegName,
+    GovernedPaperEdgeActivationStatus,
+    compose_governed_paper_edge_activation,
+    governed_paper_exchange_health_leg,
+    governed_paper_fill_rate_activation_leg,
+    governed_paper_regime_activation_leg,
+)
 from crypto_core.validation.governed_paper_execution_authority import GovernedPaperGenesisAuthority
 from crypto_core.validation.governed_paper_incubation_authority import (
     GOVERNED_PAPER_INCUBATION_CONTRACT_ID,
     GOVERNED_PAPER_INCUBATION_DECISION_IDS,
+    GOVERNED_PAPER_INCUBATION_OWN_HISTORY_EVIDENCE_SCHEMA,
+    GovernedPaperIncubationAuthority,
     GovernedPaperIncubationContext,
     GovernedPaperIncubationCoverage,
     GovernedPaperIncubationError,
     GovernedPaperIncubationEvidence,
+    GovernedPaperIncubationLineage,
     GovernedPaperIncubationReading,
     GovernedPaperIncubationState,
     build_governed_paper_incubation_evidence,
     build_governed_paper_incubation_reading,
     derive_governed_paper_incubation_authority,
     governed_paper_incubation_admitted_basis,
+    governed_paper_incubation_evidence_to_dict,
     governed_paper_incubation_lineage,
     governed_paper_incubation_reading_digest,
 )
@@ -409,6 +444,22 @@ from crypto_core.validation.governed_paper_kill_switch import (
     governed_paper_kill_switch_proven_at,
     governed_paper_kill_switch_unmeasured,
     governed_paper_kill_switch_unproven_at,
+)
+from crypto_core.validation.governed_paper_own_history import (
+    GOVERNED_PAPER_OWN_HISTORY_CONTRACT_ID,
+    GOVERNED_PAPER_OWN_HISTORY_EVIDENCE_SCHEMA,
+    GovernedPaperOwnHistoryCheckName,
+    GovernedPaperOwnHistoryCheckStatus,
+    GovernedPaperOwnHistoryError,
+    GovernedPaperOwnHistoryEvidence,
+    GovernedPaperOwnHistoryReading,
+    GovernedPaperOwnHistoryTrigger,
+    derive_governed_paper_own_history,
+)
+from crypto_core.validation.governed_paper_own_history_source import (
+    GovernedPaperOwnHistoryContext,
+    GovernedPaperOwnHistorySourceError,
+    governed_paper_own_history_lineage,
 )
 from crypto_core.validation.governed_paper_protective_ledger import (
     GOVERNED_PAPER_PROTECTIVE_LEDGER_CONTRACT_ID,
@@ -452,6 +503,7 @@ from crypto_core.validation.governed_paper_regime_state import (
     GovernedPaperRegimeReading,
     GovernedPaperRegimeStatus,
     derive_governed_paper_regime_evidence,
+    governed_paper_regime_activation_legs,
 )
 from crypto_core.validation.governed_paper_risk_measurement import (
     GOVERNED_PAPER_RISK_APPROVED_ITEMS,
@@ -471,11 +523,14 @@ from crypto_core.validation.governed_paper_risk_measurement import (
 )
 from crypto_core.validation.governed_paper_sizing_chain import (
     GOVERNED_PAPER_SIZING_CHAIN_CONTRACT_ID,
+    GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_DIGEST,
+    GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_ID,
     GOVERNED_PAPER_SIZING_RULE_DIGEST,
     GOVERNED_PAPER_SIZING_RULE_ID,
     GovernedPaperSizingContext,
     GovernedPaperSizingError,
     GovernedPaperSizingEvidence,
+    GovernedPaperSizingOwnHistory,
     GovernedPaperSizingReading,
     derive_governed_paper_sizing_evidence,
     governed_paper_sizing_reading_digest,
@@ -494,6 +549,7 @@ from crypto_core.validation.historical_decision_run import HistoricalDecisionRun
 from crypto_core.validation.historical_execution_economics import (
     HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS,
     HISTORICAL_EXECUTION_KELLY_FIT_SCHEDULE_SCHEMA_VERSIONS,
+    HISTORICAL_EXECUTION_OWN_HISTORY_ADMISSION_SCHEDULE_SCHEMA_VERSION,
     HISTORICAL_EXECUTION_POSITION_CONCENTRATION_CAP,
     HISTORICAL_EXECUTION_PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSIONS,
     HISTORICAL_EXECUTION_RISK_BOUND_SCHEDULE_SCHEMA_VERSIONS,
@@ -626,6 +682,7 @@ GOVERNED_PAPER_ENTRY_SAFETY_RISK_MEASUREMENT_RULE_SET_ID = "governed-paper-entry
 GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID = "governed-paper-entry-safety.v11"
 GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID = "governed-paper-entry-safety.v12"
 GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID = "governed-paper-entry-safety.v14"
+GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID = "governed-paper-entry-safety.v15"
 
 GOVERNED_PAPER_ENTRY_SAFETY_NON_CLAIM_FLAGS: tuple[tuple[str, bool], ...] = (
     ("paper_only", True),
@@ -810,7 +867,7 @@ class GovernedPaperEntrySafetySizing:
 @dataclass(frozen=True)
 class GovernedPaperEntrySafetyProtectiveLedger:
     """The ledger facts of one decision at ``t``, read from its evaluation's derived ledger evidence: the v2 ledger's under
-    rule sets v9 to v12, the lifecycle ledger's under rule set v14.
+    rule sets v9 to v12, the lifecycle ledger's from rule set v14 on.
 
     ``open_obligation_ids`` are the obligations open after the child derivation of ``t``, ``halted`` whether a proven
     integrity trigger halts every exposure increase at ``t``, and ``evidence_digest`` names the ledger evidence. Never
@@ -856,6 +913,29 @@ class GovernedPaperEntrySafetyIncubation:
 
     reading: GovernedPaperIncubationReading
     authority_digest: str
+
+
+@dataclass(frozen=True)
+class GovernedPaperEntrySafetyOwnHistory:
+    """The own-history facts of one decision at ``t`` (rule set v15), read from the evaluation's own derivations.
+
+    ``reading`` is the decision's reading of the own-history evidence that ``evidence_digest`` names; ``market_state`` and
+    ``exchange_health`` are the two legs of the activation at ``t`` that no own history proves. Never accepted from a caller.
+    """
+
+    reading: GovernedPaperOwnHistoryReading
+    market_state: GovernedPaperEdgeActivationLeg
+    exchange_health: GovernedPaperEdgeActivationLeg
+    evidence_digest: str
+
+
+@dataclass(frozen=True)
+class GovernedPaperEntrySafetyOwnHistoryContext:
+    """What rule set v15 measures a lineage's own history from, supplied by the day seal: the qualified source with its
+    quarantine releases, and the EF-8 receipts of the lineage from its genesis on. The history itself is derived."""
+
+    source: GovernedPaperOwnHistoryContext
+    lifecycle: tuple[EdgeKillQuarantineDecision, ...]
 
 
 @dataclass(frozen=True)
@@ -923,8 +1003,10 @@ class GovernedPaperEntrySafetyObservation:
     kelly: GovernedPaperEntrySafetyKelly | None = None
     # Rule set v12 on: the incubation facts of the decision (absent without them, as in rule sets v1-v11).
     incubation: GovernedPaperEntrySafetyIncubation | None = None
-    # Rule set v14 only: the position runs under a policy v3, and the ledger facts are the lifecycle ledger's.
+    # Rule set v14 on: the position runs under a policy v3, and the ledger facts are the lifecycle ledger's.
     protective_lifecycle: bool = False
+    # Rule set v15 only: the own-history facts of the decision (absent without them, as in rule sets v1-v14).
+    own_history: GovernedPaperEntrySafetyOwnHistory | None = None
 
 
 @dataclass(frozen=True)
@@ -946,7 +1028,7 @@ class GovernedPaperEntrySafetyProtection:
 
     Supplied by the day seal from verified authorities: the position-management policy the replayed economics binds,
     its authenticated OHLC archive (known at the seal) and the DEC-1 protective window, or None when no protective
-    authority covers the lineage. ``protective_authority`` (rule set v14 only) is the proof behind that window: the window
+    authority covers the lineage. ``protective_authority`` (rule set v14 on) is the proof behind that window: the window
     must be the one it proves, and without a proof there is none.
     """
 
@@ -1031,8 +1113,10 @@ class GovernedPaperEntrySafetyEvidence:
     kelly_evidence: GovernedPaperKellyEvidence | None = None
     # Rule set v12 on: the derived incubation evidence of its horizon (never in a v1-v11 payload).
     incubation_evidence: GovernedPaperIncubationEvidence | None = None
-    # Rule set v14 only: the derived protective lifecycle ledger of its horizon (never in a v1-v12 payload).
+    # Rule set v14 on: the derived protective lifecycle ledger of its horizon (never in a v1-v12 payload).
     protective_lifecycle_evidence: GovernedPaperProtectiveLifecycleEvidence | None = None
+    # Rule set v15 only: the derived own history of its lineage (never in a v1-v14 payload).
+    own_history_evidence: GovernedPaperOwnHistoryEvidence | None = None
 
 
 # --- helpers -----------------------------------------------------------------------------------------------------------
@@ -1062,14 +1146,16 @@ def _to_payload(artifact: object) -> dict[str, object]:
 
 def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, object]:
     """The wire payload of one evaluation; a v1-v4 payload is exactly its accepted one and carries no ladder, a v1-v5
-    payload carries no regime evidence, and a v1-v6 payload carries no system-state evidence. A v14 payload carries the
-    lifecycle ledger where the v9-v12 ones carry the v2 ledger.
+    payload carries no regime evidence, and a v1-v6 payload carries no system-state evidence. From v14 on a payload carries
+    the lifecycle ledger where the v9-v12 ones carry the v2 ledger, and only a v15 one carries the own history.
 
     An evidence holding a fact its rule set does not have is never serialized (``ValueError``): a forged fact never hides
     behind it.
     """
 
     payload = _to_payload(evidence)
+    if evidence.incubation_evidence is not None:  # its own wire payload: a v1 evidence has no own-history field
+        payload["incubation_evidence"] = governed_paper_incubation_evidence_to_dict(evidence.incubation_evidence)
     if evidence.rule_set_id not in (
         GOVERNED_PAPER_ENTRY_SAFETY_KILL_SWITCH_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_REGIME_RULE_SET_ID,
@@ -1080,6 +1166,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID,
     ):
         if evidence.kill_switch_ladder is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_kill_switch_ladder")
@@ -1093,6 +1180,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID,
     ):
         if evidence.regime_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_regime_evidence")
@@ -1105,6 +1193,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID,
     ):
         if evidence.system_state_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_system_state_evidence")
@@ -1116,6 +1205,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID,
     ):
         if evidence.sizing_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_sizing_evidence")
@@ -1134,6 +1224,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID,
     ):
         if evidence.risk_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_risk_evidence")
@@ -1142,6 +1233,7 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
         GOVERNED_PAPER_ENTRY_SAFETY_KELLY_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID,
     ):
         if evidence.kelly_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_kelly_evidence")
@@ -1149,14 +1241,22 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
     if evidence.rule_set_id not in (
         GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID,
         GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID,
     ):
         if evidence.incubation_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_an_incubation_evidence")
         del payload["incubation_evidence"]
-    if evidence.rule_set_id != GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID:
+    if evidence.rule_set_id not in (
+        GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID,
+        GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID,
+    ):
         if evidence.protective_lifecycle_evidence is not None:
             raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_a_protective_lifecycle_evidence")
         del payload["protective_lifecycle_evidence"]
+    if evidence.rule_set_id != GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID:
+        if evidence.own_history_evidence is not None:
+            raise ValueError(f"{_PREFIX}:legacy_rule_set_carries_an_own_history_evidence")
+        del payload["own_history_evidence"]
     return payload
 
 
@@ -1212,9 +1312,83 @@ def _book_staleness(observation: _Observation) -> _Outcome:
     return _Outcome(_Status.PASS, str(age), "last_l2_update_within_10s", evidence)
 
 
+_OWN_HISTORY_STATUS = {
+    GovernedPaperOwnHistoryCheckStatus.PASS: _Status.PASS,
+    GovernedPaperOwnHistoryCheckStatus.FAIL: _Status.FAIL,
+    GovernedPaperOwnHistoryCheckStatus.INSUFFICIENT: _Status.BLOCKED_ON_MISSING_INPUT,
+    GovernedPaperOwnHistoryCheckStatus.BLOCKED: _Status.BLOCKED_ON_MISSING_INPUT,
+}
+
+
+def _incubating(observation: _Observation) -> bool:
+    facts = observation.incubation
+    return facts is not None and facts.reading.state is GovernedPaperIncubationState.ACTIVE
+
+
+def _excepted_classes(observation: _Observation) -> tuple[str, ...]:
+    """The own-history classes the ACTIVE incubation record excepts at the decision (rule set v15); none otherwise."""
+
+    if not _incubating(observation):
+        return ()
+    return tuple(
+        item.covered_class
+        for item in observation.incubation.reading.own_history  # type: ignore[union-attr]
+        if item.coverage is GovernedPaperIncubationCoverage.COLD_START_EXCEPTED
+    )
+
+
+def _own_history(
+    name: GovernedPaperOwnHistoryCheckName, quantity: str, legacy_reason: str
+) -> Callable[[_Observation], _Outcome]:
+    """One decided comparison of the decision's own history (rule set v15); without it (rule sets v1-v14) exactly the
+    accepted missing-input outcome ``legacy_reason``. The certified bounds of ``quantity`` are shown, never compared."""
+
+    def evaluate(observation: _Observation) -> _Outcome:
+        facts = observation.own_history
+        if facts is None:
+            return _Outcome(_Status.BLOCKED_ON_MISSING_INPUT, "", legacy_reason)
+        check, found = facts.reading.check(name), facts.reading.quantity(quantity)
+        excepted = check.excepted_by(_excepted_classes(observation))
+        observed = "" if found.lower is None or found.upper is None else f"{found.lower}..{found.upper}"
+        return _Outcome(
+            _Status.COLD_START_EXCEPTED if excepted else _OWN_HISTORY_STATUS[check.status],
+            observed,
+            check.reason,
+            (facts.evidence_digest,),
+        )
+
+    return evaluate
+
+
+_EDGE_HEALTH_ABOVE_0_50 = _own_history(
+    GovernedPaperOwnHistoryCheckName.EDGE_HEALTH_ABOVE_0_50, "edge_health", "edge_health_score_not_produced"
+)
+
+
+def _valid_edge(observation: _Observation) -> _Outcome:
+    """NT-E04: one edge above 0.50 is enough, and that there is none is proven only over the whole portfolio."""
+
+    outcome = _EDGE_HEALTH_ABOVE_0_50(observation)
+    if (
+        observation.own_history is None
+        or observation.single_instrument_portfolio
+        or outcome.status is _Status.PASS
+        or outcome.status is _Status.BLOCKED_ON_MISSING_INPUT
+    ):
+        return outcome
+    reason = "edge_health_score_of_another_sleeve_not_produced"
+    return _Outcome(_Status.BLOCKED_ON_MISSING_INPUT, outcome.observed, reason, outcome.evidence)
+
+
 def _edge_state(observation: _Observation) -> _Outcome:
     if observation.lifecycle_invalidated:
         return _Outcome(_Status.FAIL, "EF8_DISABLED_OR_QUARANTINE", "edge_lifecycle_disabled_at_or_before_the_decision")
+    facts = observation.own_history
+    if facts is not None:  # rule set v15: the PRDV4 §1.6 state machine of the own history
+        check = facts.reading.check(GovernedPaperOwnHistoryCheckName.EDGE_STATE_ENABLED)
+        excepted = check.excepted_by(_excepted_classes(observation))
+        status = _Status.COLD_START_EXCEPTED if excepted else _OWN_HISTORY_STATUS[check.status]
+        return _Outcome(status, facts.reading.state.value, check.reason, (facts.evidence_digest,))
     return _Outcome(_Status.BLOCKED_ON_MISSING_INPUT, "", "prdv4_edge_state_machine_not_produced")
 
 
@@ -1614,6 +1788,31 @@ def _regime(check_id: str, legacy_reason: str) -> Callable[[_Observation], _Outc
     return evaluate
 
 
+_ACTIVATION_STATUS = {
+    GovernedPaperEdgeActivationStatus.PASS: _Status.PASS,
+    GovernedPaperEdgeActivationStatus.FAIL: _Status.FAIL,
+    GovernedPaperEdgeActivationStatus.COLD_START_EXCEPTED: _Status.COLD_START_EXCEPTED,
+    GovernedPaperEdgeActivationStatus.BLOCKED: _Status.BLOCKED_ON_MISSING_INPUT,
+}
+_LEGACY_ACTIVATION = _regime("FB-ACTIVATION", "family_b_activation_not_produced")
+
+
+def _activation(observation: _Observation) -> _Outcome:
+    """FB-ACTIVATION: the §1.5 row B columns of the decision, with the fill rate of its own last 20 orders and the exchange
+    health under rule set v15 (its price regime is FB-REGIME's); exactly the accepted regime reading otherwise."""
+
+    facts = observation.own_history
+    if facts is None:
+        return _LEGACY_ACTIVATION(observation)
+    fill_rate = governed_paper_fill_rate_activation_leg(
+        facts.reading.check(GovernedPaperOwnHistoryCheckName.FILL_RATE_20), _excepted_classes(observation)
+    )
+    found = compose_governed_paper_edge_activation((facts.market_state, fill_rate, facts.exchange_health))
+    observed = ";".join(f"{item.name.value}={item.status.value}" for item in found.legs)
+    evidence = (observation.regime.evidence_digest, facts.evidence_digest)  # type: ignore[union-attr]
+    return _Outcome(_ACTIVATION_STATUS[found.status], observed, found.reason, evidence)
+
+
 # --- rule set v7: the §1.29 system state, the §1.27 INTRADAY stop and limits, and SCALE-1 --------------------------------
 
 
@@ -1632,6 +1831,13 @@ def governed_paper_entry_safety_system_state_reading(
     if facts is None:
         raise _fail("observation_malformed:system_safety_without_the_kill_switch_facts")
     by_id = {item.check_id: item for item in _CHECKS}
+
+    def status_of(check_id: str) -> str:
+        """An exception of rule set v15 says nothing about the condition itself, which stays unknown here."""
+
+        status = by_id[check_id].evaluate(observation).status
+        return (_Status.BLOCKED_ON_MISSING_INPUT if status is _Status.COLD_START_EXCEPTED else status).value
+
     risk: dict[str, object] = {}
     if observation.risk is not None:  # rule set v10: S3 (C-11) and S6 (L-8) from the decision's RECORD B reading
         reading = observation.risk.reading
@@ -1648,10 +1854,8 @@ def governed_paper_entry_safety_system_state_reading(
         kill_switch_level=facts.level,
         drawdown_beyond_10pct_proven="T2" not in facts.unproven_trigger_ids,
         drawdown_beyond_15pct_proven="T11" not in facts.unproven_trigger_ids,
-        data_statuses=tuple((name, by_id[name].evaluate(observation).status.value) for name in _DATA_CHECK_IDS),
-        execution_statuses=tuple(
-            (name, by_id[name].evaluate(observation).status.value) for name in _EXECUTION_CHECK_IDS
-        ),
+        data_statuses=tuple((name, status_of(name)) for name in _DATA_CHECK_IDS),
+        execution_statuses=tuple((name, status_of(name)) for name in _EXECUTION_CHECK_IDS),
         latency_ns=observation.latency_ns,
         latency_budget_ns=_TIER_LATENCY_BUDGET_NS.get(observation.latency_tier_id),
         single_instrument_portfolio=observation.single_instrument_portfolio,
@@ -1806,11 +2010,15 @@ def _sizing_facts(observation: _Observation) -> GovernedPaperEntrySafetySizing:
 
 
 def _envelope_fit(observation: _Observation) -> _Outcome:
-    """ENVELOPE-FIT (rule set v8, §4.6) at the decision instant, read from the decision's derived sizing reading."""
+    """ENVELOPE-FIT (rule set v8, §4.6) at the decision instant, read from the decision's derived sizing reading. An
+    INCUBATION_MEMBER within its envelope (rule set v15) is excepted only while the record is ACTIVE at the decision."""
 
     reading = _sizing_facts(observation).reading
+    status = _SIZING_STATUS.get(reading.envelope_status.value, _Status.BLOCKED_ON_MISSING_INPUT)
+    if reading.envelope_status is GovernedPaperEnvelopeFitStatus.COLD_START_EXCEPTED and _incubating(observation):
+        status = _Status.COLD_START_EXCEPTED
     return _Outcome(
-        _SIZING_STATUS[reading.envelope_status.value],
+        status,
         reading.envelope_observed,
         reading.envelope_reason,
         (reading.reading_digest,),
@@ -1829,13 +2037,30 @@ def _ctr_depth(observation: _Observation) -> _Outcome:
     )
 
 
+def _own_history_term(
+    observation: _Observation, name: GovernedPaperOwnHistoryCheckName, *, below: str, legacy: str
+) -> tuple[str, str]:
+    """One SCALE-1 multiplier the own history decides (rule set v15): 1, below 1, cold-start excepted, or unproven."""
+
+    facts = observation.own_history
+    if facts is None:
+        return _UNPROVEN, legacy
+    check = facts.reading.check(name)
+    if check.excepted_by(_excepted_classes(observation)):
+        return _COLD_START, check.reason
+    if check.status is GovernedPaperOwnHistoryCheckStatus.FAIL:
+        return _PROVEN_BELOW_ONE, below
+    return _PROVEN_ONE if check.status is GovernedPaperOwnHistoryCheckStatus.PASS else _UNPROVEN, check.reason
+
+
 def governed_paper_entry_safety_a9_multipliers(
     observation: GovernedPaperEntrySafetyObservation,
 ) -> tuple[tuple[str, str, str], ...]:
     """The SCALE-1 state-triggered multiplier inventory of one rule set v8 decision under A9' (§4.7), in order.
 
-    Each entry is ``(term, status, reason)`` with status PROVEN_ONE, PROVEN_BELOW_ONE or UNPROVEN, derived from the
-    decision's own facts. The meta-layer weight is not a term: A9' replaces it by ENVELOPE_FIT. Pure.
+    Each entry is ``(term, status, reason)`` with status PROVEN_ONE, PROVEN_BELOW_ONE, UNPROVEN or (rule set v12 on)
+    COLD_START_EXCEPTED, derived from the decision's own facts. The meta-layer weight is not a term: A9' replaces it by
+    ENVELOPE_FIT. Pure.
     """
 
     facts = observation.kill_switch
@@ -1882,9 +2107,21 @@ def governed_paper_entry_safety_a9_multipliers(
         and incubation.reading.u5 is GovernedPaperIncubationCoverage.COLD_START_EXCEPTED
     ):
         kelly = (_COLD_START, incubation.reading.u5_reason)
+    alpha = _own_history_term(
+        observation,
+        GovernedPaperOwnHistoryCheckName.EDGE_HEALTH_AT_LEAST_0_70,
+        below="edge_health_score_below_0_70",
+        legacy="edge_health_score_not_produced",
+    )
+    decay = _own_history_term(
+        observation,
+        GovernedPaperOwnHistoryCheckName.NO_DECAY_ALERT,
+        below="decay_alert_de_weight",
+        legacy="decay_alert_not_produced",
+    )
     return (
-        ("edge_health_alpha_1_6", _UNPROVEN, "edge_health_score_not_produced"),
-        ("de_weight_1_7", _UNPROVEN, "decay_alert_not_produced"),
+        ("edge_health_alpha_1_6", *alpha),
+        ("de_weight_1_7", *decay),
         ("correlation_halving_1_7", *correlation),
         ("combined_drawdown_reduction_1_7", *drawdown),
         ("kill_switch_9_2", *kill_switch),
@@ -1909,7 +2146,8 @@ def _scale_a9(observation: _Observation) -> _Outcome:
     FAIL on any multiplier proven below 1 (the rule set v7 readings first, with their accepted reasons) or on an
     ENVELOPE_FIT FAIL; PASS only on an ENVELOPE_FIT PASS with every multiplier proven 1 and the Kelly fit proven, which
     no reading here can prove; BLOCKED otherwise. A proven multiplier below 1 refuses the entry: the fixed unit is never
-    downsized.
+    downsized. Under an ACTIVE record (rule set v12 on) it is COLD_START_EXCEPTED when every term that is not proven is
+    excepted, ENVELOPE_FIT included.
     """
 
     v7 = _scale(observation)
@@ -1924,6 +2162,7 @@ def _scale_a9(observation: _Observation) -> _Outcome:
         sizing.reading_digest,
         *(() if kelly is None else (kelly.reading.reading_digest, kelly.evidence_digest)),
         *(() if incubation is None else (incubation.reading.reading_digest,)),
+        *(() if observation.own_history is None else (observation.own_history.evidence_digest,)),
     )
     below = [term for term in terms if term[1] == _PROVEN_BELOW_ONE]
     if below:
@@ -1935,16 +2174,18 @@ def _scale_a9(observation: _Observation) -> _Outcome:
         )
     unproven = [term[0] for term in terms if term[1] not in (_PROVEN_ONE, _COLD_START)]
     excepted = [term[0] for term in terms if term[1] == _COLD_START]
-    if sizing.envelope_status is GovernedPaperEnvelopeFitStatus.PASS and not unproven:  # pragma: no cover - unreachable
-        if excepted:  # rule set v12: every other term proven, the Kelly term excepted under an ACTIVE record
-            return _Outcome(_Status.COLD_START_EXCEPTED, "ENVELOPE_FIT=PASS", "a9_prime_cold_start_excepted", evidence)
-        return _Outcome(_Status.PASS, "ENVELOPE_FIT=PASS", "a9_prime_every_term_proven", evidence)
-    names = [
-        *(["envelope_fit"] if sizing.envelope_status is not GovernedPaperEnvelopeFitStatus.PASS else []),
-        *unproven,
-    ]
-    reason = f"a9_prime_unproven_{'_'.join(names)}"
-    return _Outcome(_Status.BLOCKED_ON_MISSING_INPUT, f"ENVELOPE_FIT={sizing.envelope_status.value}", reason, evidence)
+    fit = _envelope_fit(observation).status
+    observed = f"ENVELOPE_FIT={sizing.envelope_status.value}"
+    if fit is _Status.COLD_START_EXCEPTED:
+        excepted.insert(0, "envelope_fit")
+    elif fit is not _Status.PASS:
+        unproven.insert(0, "envelope_fit")
+    if not unproven:  # no reading of the calibration, margin, crowding or capacity terms exists outside a test control
+        if excepted:  # rule set v12 on: everything else is proven and an ACTIVE record covers what is open
+            return _Outcome(_Status.COLD_START_EXCEPTED, observed, "a9_prime_cold_start_excepted", evidence)
+        return _Outcome(_Status.PASS, observed, "a9_prime_every_term_proven", evidence)
+    reason = f"a9_prime_unproven_{'_'.join(unproven)}"
+    return _Outcome(_Status.BLOCKED_ON_MISSING_INPUT, observed, reason, evidence)
 
 
 _D, _R, _M, _E, _X, _T, _B = (
@@ -2061,7 +2302,9 @@ _CHECKS: tuple[_Check, ...] = (
         _E,
         "PRDV4 §1.21 NT-E01 edge health score (§1.6)",
         "edge_health_score_lt_0.30",
-        _missing("edge_health_score_not_produced"),
+        _own_history(
+            GovernedPaperOwnHistoryCheckName.EDGE_HEALTH_AT_LEAST_0_30, "edge_health", "edge_health_score_not_produced"
+        ),
     ),
     _Check("NT-E02", _E, "PRDV4 §1.21 NT-E02 edge in DISABLED state", "edge_state_machine_disabled", _edge_state),
     _Check(
@@ -2076,7 +2319,7 @@ _CHECKS: tuple[_Check, ...] = (
         _E,
         "PRDV4 §1.21 NT-E04 no valid edge for asset",
         "zero_edges_with_edge_health_score_gt_0.50",
-        _missing("edge_health_score_not_produced"),
+        _valid_edge,
     ),
     _Check(
         "NT-X01",
@@ -2090,7 +2333,11 @@ _CHECKS: tuple[_Check, ...] = (
         _X,
         "PRDV4 §1.21 NT-X02 fill rate degradation",
         "last_10_orders_fill_rate_lt_50pct",
-        _missing("exchange_order_fill_rate_not_observable_on_the_paper_path"),
+        _own_history(
+            GovernedPaperOwnHistoryCheckName.FILL_RATE_10,
+            "fill_rate_10",
+            "exchange_order_fill_rate_not_observable_on_the_paper_path",
+        ),
     ),
     _Check(
         "NT-X03",
@@ -2178,7 +2425,7 @@ _REGIME_CHECKS: tuple[_Check, ...] = (
         _B,
         "PRDV4 §1.5 edge activation matrix row B",
         "volatility_med_or_high_liquidity_deep_normal_or_thin_spread_stable_or_widening_execution_optimal_or_degraded",
-        _family_b(_regime("FB-ACTIVATION", "family_b_activation_not_produced")),
+        _family_b(_activation),
     ),
     _Check(
         "FB-REGIME-CELL",
@@ -2358,6 +2605,7 @@ def governed_paper_entry_safety_rule_set(  # noqa: PLR0913
     kelly: bool = False,
     incubation: bool = False,
     protective_lifecycle: bool = False,
+    own_history: bool = False,
 ) -> dict[str, object]:
     """The rule set this module evaluates: every check, in order, with its PRDV4 clause and published threshold.
 
@@ -2385,9 +2633,13 @@ def governed_paper_entry_safety_rule_set(  # noqa: PLR0913
     ``kelly=True``) is rule set v12: rule set v11 read under the one point-in-time incubation authority
     (``S1_TEMPORAL_AUTHORITY_UNIFIED_CONSTRUCTION_V1``). ``protective_lifecycle=True`` (only with ``incubation=True``) is rule
     set v14: rule set v12 under a policy v3, with PROTECTIVE-LEDGER read on the lifecycle ledger that replaces the v2 ledger
-    (``S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1``).
+    (``S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1``). ``own_history=True`` (only with ``protective_lifecycle=True``) is rule set
+    v15: rule set v14 with NT-E01, NT-E02, NT-E04, NT-X02, FB-ACTIVATION, ENVELOPE-FIT and two SCALE-1 terms read on the
+    lineage's own history (``S1_OWN_HISTORY_C1_C7_CONSTRUCTION_V1``).
     """
 
+    if own_history and not protective_lifecycle:
+        raise _fail("own_history_rule_set_needs_the_protective_lifecycle_rule_set")
     if protective_lifecycle and not incubation:
         raise _fail("protective_lifecycle_rule_set_needs_the_incubation_rule_set")
     if incubation and not kelly:
@@ -2791,7 +3043,79 @@ def governed_paper_entry_safety_rule_set(  # noqa: PLR0913
                 "refusals_and_plan_are_unique",
             },
         )
+    if own_history:
+        _own_history_rules(rule_set)
     return rule_set
+
+
+def _own_history_rules(rule_set: dict[str, object]) -> None:
+    """Rule set v15 over the built rule set v14: the readings of the own history, and every earlier statement they replace."""
+
+    regime: dict[str, object] = rule_set["regime_rule"]  # type: ignore[assignment]
+    sizing: dict[str, object] = rule_set["sizing_chain_rule"]  # type: ignore[assignment]
+    lifecycle: dict[str, object] = rule_set["protective_lifecycle_rule"]  # type: ignore[assignment]
+    incubation: dict[str, object] = dict(rule_set["incubation_rule"])  # type: ignore[call-overload]
+    del incubation["covered_never_excepted"]
+    rule_set.update(
+        rule_set_id=GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID,
+        contract_id=GOVERNED_PAPER_OWN_HISTORY_CONTRACT_ID,
+        regime_rule={
+            **regime,
+            "FB-ACTIVATION": "the_regime_evidence_proves_the_volatility_liquidity_spread_and_modelled_latency_columns_the_"
+            "other_legs_are_the_own_history_rules",
+        },
+        sizing_chain_rule={
+            **sizing,
+            "sizing_rule_id": GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_ID,
+            "sizing_rule_digest": GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_DIGEST,
+            "source": "the_sizing_evidence_derived_as_before_with_the_decided_allocation_of_the_own_history_the_regime_"
+            "evidence_and_the_incubation_authority_never_accepted",
+            "ENVELOPE-FIT": "pass_member_usage_le_weight_times_nav_cold_start_excepted_incubation_member_usage_le_0_08_nav_"
+            "under_an_active_record_fail_above_either_non_member_positive_or_any_usage_above_0_40_nav_otherwise_blocked",
+            "incubation": "one_incubation_member_within_w_inc_under_an_active_record",
+        },
+        incubation_rule={
+            **incubation,
+            "evidence_schema": GOVERNED_PAPER_INCUBATION_OWN_HISTORY_EVIDENCE_SCHEMA,
+            "fill": "the_engine_schedule_v12_permits_an_incubation_basis_fill_only_inside_a_fill_segment_the_base_segments_"
+            "cut_at_the_attempt_exhaustion_and_within_w_inc_0_08_of_its_candidate_equity",
+            "graduation": "at_the_latest_end_of_every_selected_reading_u1_to_u4_at_the_first_instant_whose_decision_finds_"
+            "their_own_history_complete_u5_at_the_first_known_win_and_loss_never_undone",
+            "own_history": "a_selected_u1_to_u4_reading_is_excepted_iff_active_not_ended_and_its_own_history_is_proven_"
+            "insufficient_missing_disputed_or_undefined_history_is_ordinary",
+        },
+        protective_lifecycle_rule={
+            **lifecycle,
+            "source": str(lifecycle["source"]).replace("under_schedule_v11", "under_schedule_v12"),
+            "schedule": "v12_carries_every_bound_of_v11_and_records_the_own_history_facts_of_the_same_replay",
+        },
+        own_history_rule={
+            "approved_doctrine": "s1_own_history_measurement_doctrine_adoption_v1 D1-D7 with "
+            "s1_own_history_residual_doctrine_adoption_v1 P-1-P-6 and RD-1-RD-15",
+            "evidence_schema": GOVERNED_PAPER_OWN_HISTORY_EVIDENCE_SCHEMA,
+            "source": "the_own_history_derived_from_the_one_engine_re_run_under_schedule_v12_the_qualified_source_its_"
+            "releases_and_the_ef8_receipts_from_the_genesis_on_never_accepted",
+            "comparison": "exact_never_on_a_rendering",
+            "NT-E01": "fail_iff_the_edge_health_score_is_below_0_30_under_every_completion_of_a_missing_sharpe_30d",
+            "NT-E02": "an_ef8_refusal_first_then_fail_in_disabled_or_quarantine_pass_in_an_established_enabled_state_with_"
+            "no_unknown_observation_that_may_hide_a_disable",
+            "NT-E04": "pass_iff_the_score_is_above_0_50_fail_only_while_the_genesis_sleeve_is_the_whole_portfolio",
+            "NT-X02": "fail_iff_the_equal_weight_mean_fill_fraction_of_the_last_10_orders_by_submission_is_below_0_50_"
+            "under_every_completion_blocked_with_an_unresolved_order_in_the_window",
+            "FB-ACTIVATION": "pass_iff_every_column_is_proven_allowed_the_last_20_orders_fill_rate_is_above_0_70_and_the_"
+            "exchange_health_is_proven_fail_on_any_proven_refusal",
+            "SCALE-1": "alpha_edge_is_1_iff_the_score_is_at_least_0_70_and_de_weight_is_1_iff_decay_alert_is_proven_absent",
+            "SYSTEM-STATE": "counts_a_proven_nt_x02_condition_an_exception_proves_nothing_about_a_condition",
+            "cold_start": "a_check_is_excepted_iff_missing_own_history_of_classes_the_active_record_excepts_is_all_that_"
+            "leaves_it_open_a_proven_fail_never",
+            "lifecycle": "the_receipts_are_one_chain_from_the_genesis_and_refuse_from_the_invalidation_of_the_evaluation",
+            "unproven": ["X-H1", "R-1_two_or_more_members", "R-2", "R-3", "E-2"],
+            "production": "the_production_table_admits_no_source_and_no_release_so_no_reading_is_defined_and_only_what_the_"
+            "engine_itself_proves_refuses_a_drawdown_breach_or_a_fill_rate_no_completion_lifts",
+            "admission": "every_reading_is_a_fact_of_what_precedes_its_decision_in_the_replay_the_settled_refusals_bounds_"
+            "envelopes_and_plan_are_unique",
+        },
+    )
 
 
 def _render_threshold(value: Fraction) -> str:
@@ -2815,6 +3139,7 @@ def governed_paper_entry_safety_rule_set_digest(  # noqa: PLR0913
     kelly: bool = False,
     incubation: bool = False,
     protective_lifecycle: bool = False,
+    own_history: bool = False,
 ) -> str:
     return edge_sha256_text(
         edge_canonical_json(
@@ -2831,6 +3156,7 @@ def governed_paper_entry_safety_rule_set_digest(  # noqa: PLR0913
                 kelly=kelly,
                 incubation=incubation,
                 protective_lifecycle=protective_lifecycle,
+                own_history=own_history,
             )
         )
     )
@@ -3008,6 +3334,38 @@ GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_DIGEST = governed_pape
 )
 
 
+GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET = governed_paper_entry_safety_rule_set(
+    protective=True,
+    portfolio=True,
+    market_data=True,
+    kill_switch=True,
+    regime=True,
+    system_safety=True,
+    sizing_chain=True,
+    protective_ledger=True,
+    risk_measurement=True,
+    kelly=True,
+    incubation=True,
+    protective_lifecycle=True,
+    own_history=True,
+)
+GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_DIGEST = governed_paper_entry_safety_rule_set_digest(
+    protective=True,
+    portfolio=True,
+    market_data=True,
+    kill_switch=True,
+    regime=True,
+    system_safety=True,
+    sizing_chain=True,
+    protective_ledger=True,
+    risk_measurement=True,
+    kelly=True,
+    incubation=True,
+    protective_lifecycle=True,
+    own_history=True,
+)
+
+
 # --- one decision ------------------------------------------------------------------------------------------------------
 
 
@@ -3068,7 +3426,45 @@ def _canonical_observation(observation: object) -> GovernedPaperEntrySafetyObser
         raise _fail("observation_malformed:protective_lifecycle")
     if observation.protective_lifecycle and observation.incubation is None:
         raise _fail("observation_malformed:protective_lifecycle_without_the_incubation_facts")
+    _canonical_own_history(observation)
     return observation
+
+
+def _canonical_own_history(observation: GovernedPaperEntrySafetyObservation) -> None:
+    """The rule set v15 facts are exact types and this very decision's, and exist exactly beside the U1 to U4 standings of
+    the incubation facts and only on top of rule set v14."""
+
+    facts = observation.own_history
+    standings = () if observation.incubation is None else observation.incubation.reading.own_history
+    if (facts is None) is not (standings == ()):
+        raise _fail("observation_malformed:own_history_facts_and_standings_mismatch")
+    if facts is None:
+        return
+    if type(facts) is not GovernedPaperEntrySafetyOwnHistory or not edge_is_hex64(facts.evidence_digest):
+        raise _fail("observation_malformed:own_history")
+    if not observation.protective_lifecycle:
+        raise _fail("observation_malformed:own_history_without_the_protective_lifecycle")
+    reading, instant = facts.reading, observation.decision_time_ns
+    if (
+        type(reading) is not GovernedPaperOwnHistoryReading
+        or reading.trigger is not GovernedPaperOwnHistoryTrigger.DECISION
+        or reading.decision_sequence != observation.decision_sequence
+        or (reading.time_ns, reading.effective_from_ns) != (instant, instant)
+        or type(reading.checks) is not tuple
+        or [item.name for item in reading.checks] != list(GovernedPaperOwnHistoryCheckName)
+        or any(type(item.status) is not GovernedPaperOwnHistoryCheckStatus for item in reading.checks)
+    ):
+        raise _fail("observation_malformed:own_history_reading")
+    for leg, name in (
+        (facts.market_state, GovernedPaperEdgeActivationLegName.MARKET_STATE),
+        (facts.exchange_health, GovernedPaperEdgeActivationLegName.EXCHANGE_HEALTH),
+    ):
+        if (
+            type(leg) is not GovernedPaperEdgeActivationLeg
+            or leg.name is not name
+            or type(leg.status) is not GovernedPaperEdgeActivationStatus
+        ):
+            raise _fail("observation_malformed:own_history_activation_leg")
 
 
 def _canonical_incubation(observation: GovernedPaperEntrySafetyObservation) -> None:
@@ -4249,26 +4645,50 @@ def governed_paper_entry_safety_incubation_basis(decision: GovernedPaperEntrySaf
     )
 
 
-def _incubation_pass(  # noqa: PLR0913 - the pass and its one derived authority
-    pending: list[GovernedPaperEntrySafetyObservation],
-    *,
+@dataclass(frozen=True)
+class _Incubation:
+    """The one incubation authority of an evaluation before any attempt, and exactly what it was derived from."""
+
+    context: GovernedPaperIncubationContext
+    lineage: GovernedPaperIncubationLineage
+    horizon_ns: int
+    trades: tuple[tuple[int, str], ...]
+    own_history: GovernedPaperOwnHistoryEvidence | None
+    authority: GovernedPaperIncubationAuthority
+
+
+def _incubation_facts(
     context: GovernedPaperIncubationContext,
+    *,
     genesis_authority: GovernedPaperGenesisAuthority,
     horizon_ns: int,
     kelly_evidence: GovernedPaperKellyEvidence,
-    kelly_readings: dict[int, GovernedPaperKellyReading],
-) -> tuple[list[GovernedPaperEntrySafetyDecision], GovernedPaperIncubationEvidence]:
-    """Rule set v12: every entry in decision order on the one incubation authority, each reading the attempts admitted
-    before it; then the evidence over the completed attempt ledger."""
-
+    own_history: GovernedPaperOwnHistoryEvidence | None = None,
+) -> _Incubation:
     try:
         # the verified genesis authority's canonical reconstructions: the static validation identities a record must
         # bind are re-derived from its EF-7 decision, never read from the record
         lineage = governed_paper_incubation_lineage(genesis_authority)
         trades = tuple((item.knowledge_ns, item.trade_class) for item in kelly_evidence.trades)
         authority = derive_governed_paper_incubation_authority(
-            context, lineage=lineage, horizon_ns=horizon_ns, known_trades=trades
+            context, lineage=lineage, horizon_ns=horizon_ns, known_trades=trades, own_history=own_history
         )
+    except GovernedPaperIncubationError as exc:
+        raise _fail("incubation_evidence_not_derivable") from exc
+    return _Incubation(context, lineage, horizon_ns, trades, own_history, authority)
+
+
+def _incubation_pass(
+    pending: list[GovernedPaperEntrySafetyObservation],
+    *,
+    facts: _Incubation,
+    kelly_readings: dict[int, GovernedPaperKellyReading],
+) -> tuple[list[GovernedPaperEntrySafetyDecision], GovernedPaperIncubationEvidence]:
+    """Rule set v12 on: every entry in decision order on the one incubation authority, each reading the attempts admitted
+    before it; then the evidence over the completed attempt ledger."""
+
+    context, authority, own_history = facts.context, facts.authority, facts.own_history
+    try:
         decisions: list[GovernedPaperEntrySafetyDecision] = []
         readings: list[GovernedPaperIncubationReading] = []
         ledger: list[tuple[int, int]] = []
@@ -4278,6 +4698,7 @@ def _incubation_pass(  # noqa: PLR0913 - the pass and its one derived authority
                 kelly=kelly_readings[item.decision_sequence],
                 attempts_before=tuple(instant for _, instant in ledger),
                 context=context,
+                own_history=own_history,
             )
             decision = evaluate_governed_paper_entry_safety(
                 replace(item, incubation=GovernedPaperEntrySafetyIncubation(reading, authority.authority_digest))
@@ -4288,11 +4709,12 @@ def _incubation_pass(  # noqa: PLR0913 - the pass and its one derived authority
                 ledger.append((decision.decision_sequence, decision.decision_time_ns))
         evidence = build_governed_paper_incubation_evidence(
             context,
-            lineage=lineage,
-            horizon_ns=horizon_ns,
-            known_trades=trades,
+            lineage=facts.lineage,
+            horizon_ns=facts.horizon_ns,
+            known_trades=facts.trades,
             readings=readings,
             attempts=ledger,
+            own_history=own_history,
         )
     except GovernedPaperIncubationError as exc:
         raise _fail("incubation_evidence_not_derivable") from exc
@@ -4317,6 +4739,7 @@ def build_governed_paper_entry_safety_evidence(
     kelly: bool = False,
     incubation: GovernedPaperIncubationContext | None = None,
     protective_lifecycle: GovernedPaperProtectiveLifecycleContext | None = None,
+    own_history: GovernedPaperEntrySafetyOwnHistoryContext | None = None,
 ) -> GovernedPaperEntrySafetyEvidence:
     """Evaluate every entry decision of ``run`` over the archive ``dataset`` it was built from (see the module docstring).
 
@@ -4352,8 +4775,11 @@ def build_governed_paper_entry_safety_evidence(
     ``incubation`` and a policy v3) names the market-volume source the day seal supplies: the schedule under evaluation must
     be a schedule v11, the evaluation derives the lifecycle ledger from the same engine re-run, its ladder, the entries'
     system-state readings and the sources, reads PROTECTIVE-LEDGER on it and binds it in place of the v2 ledger; the
-    ``protection`` then carries the proof of the DEC-1 authority behind its window. A malformed or foreign input raises
-    ``GovernedPaperEntrySafetyError``. Pure.
+    ``protection`` then carries the proof of the DEC-1 authority behind its window. ``own_history`` (rule set v15, only with
+    ``protective_lifecycle``) is the own-history context the day seal supplies: the schedule under evaluation must be a
+    schedule v12, the evaluation derives the own history of the lineage from its replay, reads the edge-health, edge-state,
+    fill-rate, activation, allocation and incubation checks on it and binds it; the EF-8 receipts it carries must refuse from
+    ``invalidated_from_ns``. A malformed or foreign input raises ``GovernedPaperEntrySafetyError``. Pure.
     """
 
     if type(authority) is not GovernedPaperGenesisAuthority:
@@ -4400,11 +4826,20 @@ def build_governed_paper_entry_safety_evidence(
         raise _fail("protective_lifecycle_context_malformed")
     if protective_lifecycle is not None and incubation is None:
         raise _fail("protective_lifecycle_without_the_incubation_rule_set")
+    if own_history is not None and (
+        type(own_history) is not GovernedPaperEntrySafetyOwnHistoryContext
+        or type(own_history.lifecycle) is not tuple
+        or not own_history.lifecycle
+    ):
+        raise _fail("own_history_context_malformed")
+    if own_history is not None and protective_lifecycle is None:
+        raise _fail("own_history_without_the_protective_lifecycle_rule_set")
     genesis = authority.genesis
     protection = _canonical_protection(
         protection, instrument=genesis.instrument, lifecycle=protective_lifecycle is not None
     )
-    # The engine re-runs a schedule v11 under a policy v3 and no other schedule under one, so this settles the schedule too.
+    # The engine re-runs a schedule v11 or v12 under a policy v3 and no other schedule under one, so this settles that the
+    # schedule is one of the two; which of them follows with the own history below.
     if protection is not None and (
         historical_position_management_protective_method(protection.position_management_policy) is not None
     ) is not (protective_lifecycle is not None):
@@ -4456,6 +4891,10 @@ def build_governed_paper_entry_safety_evidence(
         portfolio.schedule.schema_version in HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS  # type: ignore[union-attr]
     ) is not (incubation is not None):
         raise _fail("incubation_schedule_and_rule_set_mismatch")
+    if governed is not None and (
+        portfolio.schedule.schema_version == HISTORICAL_EXECUTION_OWN_HISTORY_ADMISSION_SCHEDULE_SCHEMA_VERSION  # type: ignore[union-attr]
+    ) is not (own_history is not None):
+        raise _fail("own_history_schedule_and_rule_set_mismatch")
     risk_evidence: GovernedPaperRiskEvidence | None = None
     risk_readings: dict[int, GovernedPaperRiskReading] = {}
     kelly_evidence: GovernedPaperKellyEvidence | None = None
@@ -4515,6 +4954,30 @@ def build_governed_paper_entry_safety_evidence(
             kelly_readings = {item.decision_sequence: item for item in kelly_evidence.readings}
             if set(kelly_readings) != set(risk_readings):  # pragma: no cover - both read every entry of the same run
                 raise _fail("kelly_evidence_not_derivable")
+    own_evidence: GovernedPaperOwnHistoryEvidence | None = None
+    incubation_facts: _Incubation | None = None
+    if own_history is not None:
+        try:  # derived, never accepted: the replay, the source, its releases and the receipts are re-proven by the derivation
+            own_evidence = derive_governed_paper_own_history(
+                own_history.source,
+                lineage=governed_paper_own_history_lineage(authority),
+                lifecycle=own_history.lifecycle,
+                result=portfolio.economics,  # type: ignore[union-attr]
+                expected_result_digest=portfolio.economics.result_digest,  # type: ignore[union-attr]
+                outcome=governed.outcome,  # type: ignore[union-attr,arg-type]
+                dataset=dataset,
+            )
+        except (GovernedPaperOwnHistoryError, GovernedPaperOwnHistorySourceError) as exc:
+            raise _fail("own_history_not_derivable") from exc
+        if own_evidence.lifecycle_refused_from_ns != invalidated_from_ns:
+            raise _fail("own_history_lifecycle_not_of_the_evaluation")
+        incubation_facts = _incubation_facts(
+            incubation,  # type: ignore[arg-type]
+            genesis_authority=authority,
+            horizon_ns=run.evaluation_end_ns,
+            kelly_evidence=kelly_evidence,  # type: ignore[arg-type]
+            own_history=own_evidence,
+        )
     observations = historical_execution_visible_observations(dataset, policy=policy, instrument=genesis.instrument)
     # the archive is verified just above and the kline feed candidate in ``_canonical_protection``
     market = (
@@ -4529,6 +4992,7 @@ def build_governed_paper_entry_safety_evidence(
     ladder = None if governed is None else governed.ladder
     regime_evidence: GovernedPaperRegimeEvidence | None = None
     readings: dict[int, GovernedPaperRegimeReading] = {}
+    entries: tuple[tuple[int, int, str], ...] = ()
     if regime is not None:
         entries = tuple(
             (item.decision_sequence, item.decision_time_ns, item.resulting_direction)
@@ -4562,10 +5026,33 @@ def build_governed_paper_entry_safety_evidence(
                 snapshots=snapshots,  # type: ignore[arg-type]
                 exact_values=governed.exact,  # type: ignore[union-attr]
                 context=sizing,
+                own_history=None
+                if incubation_facts is None
+                else GovernedPaperSizingOwnHistory(own_evidence, regime_evidence, incubation_facts.authority),  # type: ignore[arg-type]
             )
-        except (GovernedPaperSizingError, GovernedPaperCtrError, GovernedPaperAllocationError) as exc:
+        except (
+            GovernedPaperSizingError,
+            GovernedPaperCtrError,
+            GovernedPaperAllocationError,
+            GovernedPaperEdgeActivationError,
+            GovernedPaperRegimeError,
+            GovernedPaperIncubationError,
+        ) as exc:
             raise _fail("sizing_evidence_not_derivable") from exc
         sizing_readings = {item.decision_sequence: item for item in sizing_evidence.readings}
+    own_facts: dict[int, GovernedPaperEntrySafetyOwnHistory] = {}
+    if own_evidence is not None:
+        try:
+            legs = governed_paper_regime_activation_legs(regime_evidence, tuple(item[1] for item in entries))  # type: ignore[arg-type]
+        except GovernedPaperRegimeError as exc:  # pragma: no cover - the evidence derived just above over these entries
+            raise _fail("regime_evidence_not_derivable") from exc
+        for (sequence, _, _), (_, market_state) in zip(entries, legs, strict=True):
+            own_facts[sequence] = GovernedPaperEntrySafetyOwnHistory(
+                own_evidence.reading_of(sequence),
+                governed_paper_regime_activation_leg(GovernedPaperEdgeActivationLegName.MARKET_STATE, market_state),
+                governed_paper_exchange_health_leg(),
+                own_evidence.evidence_digest,
+            )
     pending: list[GovernedPaperEntrySafetyObservation] = []
     for decision in run.decisions:
         if decision.resulting_direction not in _ENTRY_DIRECTIONS:
@@ -4619,6 +5106,7 @@ def build_governed_paper_entry_safety_evidence(
             else GovernedPaperEntrySafetyKelly(
                 kelly_readings[decision.decision_sequence], kelly_evidence.evidence_digest
             ),
+            own_history=own_facts.get(decision.decision_sequence),
         )
         pending.append(observation)
     # The same derivation the decisions' SYSTEM-STATE and SCALE-1 read; it never reads the ledger, so it comes first.
@@ -4691,18 +5179,22 @@ def build_governed_paper_entry_safety_evidence(
     if incubation is None:
         decisions = [evaluate_governed_paper_entry_safety(item) for item in pending]
     else:
+        if incubation_facts is None:
+            incubation_facts = _incubation_facts(
+                incubation,
+                genesis_authority=authority,
+                horizon_ns=run.evaluation_end_ns,
+                kelly_evidence=kelly_evidence,  # type: ignore[arg-type]
+            )
         decisions, incubation_evidence = _incubation_pass(
-            pending,
-            context=incubation,
-            genesis_authority=authority,
-            horizon_ns=run.evaluation_end_ns,
-            kelly_evidence=kelly_evidence,  # type: ignore[arg-type]
-            kelly_readings=kelly_readings,
+            pending, facts=incubation_facts, kelly_readings=kelly_readings
         )
     protective, measured = protection is not None, snapshots is not None
     seed = GovernedPaperEntrySafetyEvidence(
         schema_version=_SCHEMA_VERSION,
-        rule_set_id=GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID
+        rule_set_id=GOVERNED_PAPER_ENTRY_SAFETY_OWN_HISTORY_RULE_SET_ID
+        if own_history is not None
+        else GOVERNED_PAPER_ENTRY_SAFETY_PROTECTIVE_LIFECYCLE_RULE_SET_ID
         if protective_lifecycle is not None
         else GOVERNED_PAPER_ENTRY_SAFETY_INCUBATION_RULE_SET_ID
         if incubation is not None
@@ -4740,6 +5232,7 @@ def build_governed_paper_entry_safety_evidence(
             kelly=kelly,
             incubation=incubation is not None,
             protective_lifecycle=protective_lifecycle is not None,
+            own_history=own_history is not None,
         ),
         genesis_id=genesis.genesis_id,
         genesis_digest=genesis.genesis_digest,
@@ -4768,6 +5261,7 @@ def build_governed_paper_entry_safety_evidence(
         kelly_evidence=kelly_evidence,
         incubation_evidence=incubation_evidence,
         protective_lifecycle_evidence=lifecycle_evidence,
+        own_history_evidence=own_evidence,
     )
     return replace(seed, evidence_digest=edge_payload_digest(_evidence_payload(seed), _DIGEST_FIELD))
 

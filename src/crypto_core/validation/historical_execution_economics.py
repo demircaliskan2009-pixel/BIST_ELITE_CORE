@@ -318,6 +318,22 @@ The engine executes under what the schedule declares, its DEC-1 windows and its 
 ``governed_paper_protective_plan`` proves those facts, and ``governed_paper_protective_lifecycle_ledger`` rebuilds this whole
 path independently on them, missed deadlines included, which this engine does not record.
 
+Own-history facts (``S1_OWN_HISTORY_C1_C7_CONSTRUCTION_V1``, schedule v12). Schedule v12 is schedule v11 under another
+identity: the same fields, admissions, ledgers and outcome v6, so whatever this module says of a schedule v11 holds for it
+too. Its derivation also carries two facts of the same one re-run, in memory only and empty under every other schedule.
+Neither changes an execution.
+
+* ``order_observations``. A logical simulated submission exists from the coordinate where an order has passed every
+  admission asked before the pending path, with its requested quantity fixed: a decision intent in its DECISION, a v1 attempt
+  or a schedule child in the transition that issued it. An order refused before that has no observation, whatever its ledgers
+  say. Its end is recorded where the engine resolves it: at the fill event of its book, or, for an intent that found none, at
+  the close of its window (the earlier of its delay bound and the next decision) in the PROTECTIVE phase, where the engine
+  itself frees the one in-flight place. An order still open at the evaluation end has no end. The absence of a book is what
+  this dataset shows; whether the source held one is not known here.
+* ``equity_path``. The exact own equity after every economic change and at every day boundary, and, while a position is open,
+  at every mark publication and at the instant its mark goes stale, by the one valuation rule above. Each point says from
+  which instant all of its inputs are visible: a settlement is booked at its liability and known with its final rate.
+
 Governed decision portfolio. ``simulate_historical_execution_governed_paper_decision_portfolio`` (schedule v4 only) is the
 same governed re-run, which also records, at every decision of the frozen trace, the portfolio as known at that instant
 BEFORE the decision is admitted (after the funding settlements and protective rules of the same nanosecond, before its
@@ -1702,7 +1718,7 @@ def _value(record: HistoricalPitRecord, name: str) -> Fraction:
 
 
 # Every order the one fill model executes: a decision intent, a v1 protective attempt, a schedule v6 flatten child or a
-# schedule v11 child.
+# schedule child (v11 on).
 _Order = (
     HistoricalExecutionIntent
     | HistoricalExecutionProtectiveAttempt
@@ -2091,6 +2107,13 @@ class _Simulation:
         """The book observation one fill executes against; the historical model uses the authenticated record."""
 
         return book
+
+    def _order_submitted(self, order: _Order, requested: Fraction) -> None:
+        """Hook of the own-history re-run: ``order`` passed its last admission before the pending path (nothing is recorded
+        historically)."""
+
+    def _order_window_closes(self, closes_ns: int) -> None:
+        """Hook of the own-history re-run: the intent submitted last found no book, and its window closes at ``closes_ns``."""
 
     def _admission_before_the_model(self, order: _Order, time_ns: int) -> str | None:
         """Admission hook of an order at its execution, asked before the fill model reads the book: a refusal reason, or None
@@ -2712,6 +2735,7 @@ class _Simulation:
             self._unmodelled(sealed, HistoricalExecutionFillOutcome.REJECTED, refused)
             self._resume_after_refusal(protection, obligation, time_ns)
             return
+        self._order_submitted(sealed, abs(quantity))
         book, reason = self._select_protective_book(sealed)
         self.attempt_in_flight = True  # until its fill resolves, or, without a book before the end, to the end
         if book is None:
@@ -3196,12 +3220,14 @@ class _Simulation:
                 if refused is not None:
                     self._fill_record(intent.record, outcome=HistoricalExecutionFillOutcome.REJECTED, reason=refused)
                     continue
+                self._order_submitted(intent.record, intent.requested)
                 boundary_ns = decisions[index + 1].decision_time_ns if index + 1 < len(decisions) else end_ns
                 book, reason = self._select_book(intent.record, boundary_ns)
                 if book is None:
                     self._unfilled(intent.record, reason)
                     if self.pm is not None:  # the intent waits until its window ends: it defers protective attempts
                         resolution = min(intent.record.decision_time_ns + self.max_delay, boundary_ns)
+                        self._order_window_closes(resolution)
                         self.decision_busy_until = resolution
                         self._push_protective(resolution, _CURRENT_PROTECTION)
                     continue
@@ -3936,13 +3962,20 @@ HISTORICAL_EXECUTION_PROTECTIVE_PLAN_GOVERNED_PAPER_OUTCOME_SCHEMA_VERSION = (
     "historical-execution-governed-paper-outcome.v6"
 )
 _PLAN_GOVERNED_SCHEMA_VERSION = HISTORICAL_EXECUTION_PROTECTIVE_PLAN_GOVERNED_PAPER_OUTCOME_SCHEMA_VERSION
-# The schedules carrying the declared incubation fields: schedule v9 and, on top of it, v11.
-HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS = (
-    _INCUBATION_SCHEDULE_SCHEMA_VERSION,
+# Schedule v12: the v11 schedule whose re-run also records the own-history facts of its derivation
+# (S1_OWN_HISTORY_C1_C7_CONSTRUCTION_V1, module docstring); it declares no new field and its re-run's outcome is v6.
+HISTORICAL_EXECUTION_OWN_HISTORY_ADMISSION_SCHEDULE_SCHEMA_VERSION = "historical-execution-admission-schedule.v12"
+_OWN_HISTORY_SCHEDULE_SCHEMA_VERSION = HISTORICAL_EXECUTION_OWN_HISTORY_ADMISSION_SCHEDULE_SCHEMA_VERSION
+# The schedules carrying the protective plan: schedule v11 and, on top of it, v12.
+HISTORICAL_EXECUTION_PROTECTIVE_PLAN_SCHEDULE_SCHEMA_VERSIONS = (
     _PLAN_SCHEDULE_SCHEMA_VERSION,
+    _OWN_HISTORY_SCHEDULE_SCHEMA_VERSION,
 )
+_PLAN_SCHEDULES = HISTORICAL_EXECUTION_PROTECTIVE_PLAN_SCHEDULE_SCHEMA_VERSIONS
+# The schedules carrying the declared incubation fields: schedule v9 and, on top of it, v11 and v12.
+HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS = (_INCUBATION_SCHEDULE_SCHEMA_VERSION, *_PLAN_SCHEDULES)
 _INCUBATION_SCHEDULES = HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS
-# The schedules evaluating RECORD A's Kelly fit at a fill: schedule v8 and, on top of it, v9 and v11.
+# The schedules evaluating RECORD A's Kelly fit at a fill: schedule v8 and, on top of it, v9, v11 and v12.
 HISTORICAL_EXECUTION_KELLY_FIT_SCHEDULE_SCHEMA_VERSIONS = (_KELLY_SCHEDULE_SCHEMA_VERSION, *_INCUBATION_SCHEDULES)
 _KELLY_FIT_SCHEDULES = HISTORICAL_EXECUTION_KELLY_FIT_SCHEDULE_SCHEMA_VERSIONS
 _INFORMATION_TIME_SCHEDULES = (
@@ -3951,35 +3984,33 @@ _INFORMATION_TIME_SCHEDULES = (
     _PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSION,
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
-    _INCUBATION_SCHEDULE_SCHEMA_VERSION,
-    _PLAN_SCHEDULE_SCHEMA_VERSION,
+    *_INCUBATION_SCHEDULES,
 )
-# The schedules carrying the declared fill-time sizing bounds: schedule v5 and, on top of it, schedules v6 to v9 and v11.
+# The schedules carrying the declared fill-time sizing bounds: schedule v5 and, on top of it, schedules v6 to v9, v11 and
+# v12.
 HISTORICAL_EXECUTION_SIZING_BOUND_SCHEDULE_SCHEMA_VERSIONS = (
     _SIZING_SCHEDULE_SCHEMA_VERSION,
     _PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSION,
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
-    _INCUBATION_SCHEDULE_SCHEMA_VERSION,
-    _PLAN_SCHEDULE_SCHEMA_VERSION,
+    *_INCUBATION_SCHEDULES,
 )
 _SIZING_BOUND_SCHEDULES = HISTORICAL_EXECUTION_SIZING_BOUND_SCHEDULE_SCHEMA_VERSIONS
-# The schedules carrying the declared protective-ledger bounds (exposure halt, flatten windows): schedule v6 to v9, v11.
+# The schedules carrying the declared protective-ledger bounds (exposure halt, flatten windows): schedule v6 to v9, v11 and
+# v12.
 HISTORICAL_EXECUTION_PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSIONS = (
     _PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSION,
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
-    _INCUBATION_SCHEDULE_SCHEMA_VERSION,
-    _PLAN_SCHEDULE_SCHEMA_VERSION,
+    *_INCUBATION_SCHEDULES,
 )
 _PROTECTIVE_LEDGER_SCHEDULES = HISTORICAL_EXECUTION_PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSIONS
 # The schedules carrying the declared CVaR bounds and the FCD-01 R-5 stop-risk bound: schedule v7 and, on top of it, v8,
-# v9 and v11.
+# v9, v11 and v12.
 HISTORICAL_EXECUTION_RISK_BOUND_SCHEDULE_SCHEMA_VERSIONS = (
     _RISK_SCHEDULE_SCHEMA_VERSION,
     _KELLY_SCHEDULE_SCHEMA_VERSION,
-    _INCUBATION_SCHEDULE_SCHEMA_VERSION,
-    _PLAN_SCHEDULE_SCHEMA_VERSION,
+    *_INCUBATION_SCHEDULES,
 )
 _RISK_BOUND_SCHEDULES = HISTORICAL_EXECUTION_RISK_BOUND_SCHEDULE_SCHEMA_VERSIONS
 # Decision packet r1 item 1.6 (W_INC): an incubation-basis fill's post-fill exposure above 8% of the publication-visible
@@ -4239,7 +4270,8 @@ class HistoricalExecutionAdmissionSchedule:
     with ``cvar_bounds`` (ordered, disjoint), the declared fill-time CVaR bounds; schemas v8 and v9 carry them too. Schema
     v9 is schema v8 with ``incubation_decision_sequences`` (strictly increasing, none refused), ``incubation_fill_windows``
     (ordered, disjoint, non-adjacent) and ``incubation_kelly_covered``; schema v11 carries them too. Schema v11 is schema
-    v9 with ``protective_plan``, the declared facts of the unified protective lifecycle; no other schema carries it.
+    v9 with ``protective_plan``, the declared facts of the unified protective lifecycle; schema v12 carries it too and no
+    other schema does. Schema v12 is schema v11: only the facts its re-run hands to a derivation differ.
     """
 
     schema_version: str
@@ -4460,6 +4492,86 @@ class HistoricalExecutionTradeExactValues:
     knowledge_ns: int
 
 
+class HistoricalExecutionOrderKind(str, Enum):
+    """What the engine submitted: a decision's intent, a v1 protective attempt or a child of the position schedule."""
+
+    DECISION_INTENT = "DECISION_INTENT"
+    PROTECTIVE_ATTEMPT = "PROTECTIVE_ATTEMPT"
+    SCHEDULE_CHILD = "SCHEDULE_CHILD"
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionOrderObservation:
+    """One logical simulated submission of a schedule v12 re-run and its end (module docstring), in memory only: never a
+    venue order, never serialized, digested or an artifact.
+
+    ``submission_sequence`` counts the submissions in the order the engine made them, and the two ``event`` numbers count
+    submissions and ends together in its processing order. ``source_digest`` is the decision, or the obligation, that asked
+    for the order. The admission it passed is the window ``[authority_start_ns, authority_end_ns)`` that covers its
+    submission; a protective window also has an ``authority_digest`` ("" for an intent, whose window is its own record).
+    ``requested_quantity`` is the exact quantity sent, after the close-only clamp and the grid. The end fields are None while
+    the order is unresolved at the evaluation end; ``filled_quantity`` is exact and 0 for every end without a fill.
+    ``without_a_book`` says that it ended because its window closed without an eligible book.
+    """
+
+    submission_sequence: int
+    order_kind: HistoricalExecutionOrderKind
+    order_id: str
+    order_digest: str
+    source_digest: str
+    authority_digest: str
+    authority_start_ns: int
+    authority_end_ns: int
+    submitted_ns: int
+    submitted_phase: str
+    submitted_event: int
+    requested_quantity: Fraction
+    end_ns: int | None = None
+    end_phase: str | None = None
+    end_event: int | None = None
+    outcome: HistoricalExecutionFillOutcome | None = None
+    reason: str = ""
+    filled_quantity: Fraction | None = None
+    without_a_book: bool = False
+
+
+class HistoricalExecutionEquityPointKind(str, Enum):
+    """Why a point of the equity path exists: a valuation of the engine, or a mark publication while a position is open."""
+
+    INITIAL = "INITIAL"
+    FUNDING_SETTLEMENT = "FUNDING_SETTLEMENT"
+    MARK = "MARK"
+    MARK_STALE = "MARK_STALE"
+    FILL = "FILL"
+    UTC_DAY_BOUNDARY = "UTC_DAY_BOUNDARY"
+    EVALUATION_END = "EVALUATION_END"
+
+
+@dataclass(frozen=True)
+class HistoricalExecutionEquityPoint:
+    """One point of the exact own equity path of a schedule v12 re-run (module docstring), in memory only: never serialized,
+    digested or an artifact.
+
+    The equity holds from this point to the next one. ``equity`` is initial equity + ``realized_gross`` - ``fees`` +
+    ``funding`` + ``unrealized``, exactly; it and ``unrealized`` are None while a position is open without a fresh positive
+    mark, which starts at a point of its own. ``known_from_ns`` is the first instant at which every input booked by this
+    point is visible: its own instant, or the latest final rate among the settlements liable so far.
+    """
+
+    kind: HistoricalExecutionEquityPointKind
+    time_ns: int
+    phase: str
+    position_quantity: Fraction
+    equity: Fraction | None
+    realized_gross: Fraction
+    fees: Fraction
+    funding: Fraction
+    unrealized: Fraction | None
+    mark_record_digest: str | None
+    mark_event_ns: int | None
+    known_from_ns: int
+
+
 class HistoricalExecutionKellyStatus(str, Enum):
     PASS = "PASS"  # noqa: S105 - reading status label, not a credential.
     FAIL = "FAIL"
@@ -4513,7 +4625,9 @@ class HistoricalExecutionGovernedPaperDerivation:
     snapshot, in snapshot order. ``trade_close_phases`` holds one entry per CLOSED trade of the outcome, in the outcome's
     order (the order the engine closed them): the equal-instant phase (``HISTORICAL_EXECUTION_EQUAL_INSTANT_PHASES``) of
     the event that closed it. ``trade_exact_values`` holds one entry per CLOSED trade in the same order: its exact Kelly
-    inputs (``HistoricalExecutionTradeExactValues``). All are empty when the re-run could not be computed.
+    inputs (``HistoricalExecutionTradeExactValues``). ``order_observations``, in submission order, and ``equity_path``, in
+    coordinate order, are the own-history facts of a schedule v12 (module docstring) and empty under every other schedule.
+    All are empty when the re-run could not be computed.
     """
 
     portfolio: HistoricalExecutionGovernedPaperDecisionPortfolio
@@ -4521,6 +4635,8 @@ class HistoricalExecutionGovernedPaperDerivation:
     exact_values: tuple[HistoricalExecutionDecisionExactValues, ...]
     trade_close_phases: tuple[str, ...]
     trade_exact_values: tuple[HistoricalExecutionTradeExactValues, ...] = ()
+    order_observations: tuple[HistoricalExecutionOrderObservation, ...] = ()
+    equity_path: tuple[HistoricalExecutionEquityPoint, ...] = ()
 
 
 _GOVERNED_V3_FIELDS = (
@@ -4694,6 +4810,13 @@ class _GovernedPaperSimulation(_Simulation):
         self.flatten_starts = [start for start, _, _ in self.flatten_windows]
         for start in self.flatten_starts:
             self._push_protective(start, _CURRENT_PROTECTION)
+
+    def own_history_facts(
+        self,
+    ) -> tuple[tuple[HistoricalExecutionOrderObservation, ...], tuple[HistoricalExecutionEquityPoint, ...]]:
+        """The submissions and the exact equity path of a schedule v12 re-run (none under any other schedule)."""
+
+        return (), ()
 
     def _in_protective_window(self, time_ns: int) -> bool:
         index = bisect.bisect_right(self.protective_starts, time_ns) - 1
@@ -5373,6 +5496,7 @@ class _ProtectivePlanSimulation(_GovernedPaperSimulation):
             self.refused_remainder = schedule.remaining
             self._unmodelled(sealed, HistoricalExecutionFillOutcome.REJECTED, refusal)
             return
+        self._order_submitted(sealed, requested)
         execution, reason = self._select_protective_book(sealed)
         self.attempt_in_flight = True  # until its fill resolves, or, without a book before the end, to the end
         if execution is None:
@@ -5512,6 +5636,211 @@ class _ProtectivePlanSimulation(_GovernedPaperSimulation):
         self.position_schedule, self.schedule_id, self.schedule_obligations = None, "", {}
         self.schedule_event_count, self.child_after, self.child_resume_at = 0, -1, None
         self.refused_remainder, self.next_book_check = None, -1
+
+
+class _OwnHistorySimulation(_ProtectivePlanSimulation):
+    """The governed re-run under schedule v12: schedule v11's own, observed (S1_OWN_HISTORY_C1_C7_CONSTRUCTION_V1).
+
+    Every method here calls the one it overrides and records what it did. None changes a state the engine reads.
+    """
+
+    def __init__(self, **arguments: object) -> None:
+        self.orders: list[HistoricalExecutionOrderObservation] = []
+        self.order_places: dict[str, int] = {}
+        self.order_events = 0
+        self.waiting: tuple[int, int] | None = None  # the intent without a book: its place, and the close of its window
+        self.equity_path: list[HistoricalExecutionEquityPoint] = []
+        # Behind the last point of the path: the exact position, and the latest publication of a settlement booked by it.
+        self.path_position = _FLAT
+        self.path_known_ns = 0
+        super().__init__(**arguments)  # type: ignore[arg-type]
+
+    def own_history_facts(
+        self,
+    ) -> tuple[tuple[HistoricalExecutionOrderObservation, ...], tuple[HistoricalExecutionEquityPoint, ...]]:
+        return tuple(self.orders), tuple(self.equity_path)
+
+    def _phase(self) -> str:
+        # the initial valuation precedes every event: it opens the first phase of the start
+        return HISTORICAL_EXECUTION_EQUAL_INSTANT_PHASES[max(self.event_priority, _PRIORITY_FUNDING)]
+
+    # -- order observations --
+
+    def _order_event(self) -> int:
+        self.order_events += 1
+        return self.order_events - 1
+
+    def _order_submitted(self, order: _Order, requested: Fraction) -> None:
+        window: tuple[int, int] | None = None
+        if type(order) is HistoricalExecutionIntent:
+            kind, submitted, authority = HistoricalExecutionOrderKind.DECISION_INTENT, order.decision_time_ns, ""
+            identity = (order.intent_id, order.intent_digest, order.decision_digest)
+            index = self._window_index(submitted)
+            if index is not None:
+                window = (self.windows[index].start, self.windows[index].end)
+        elif type(order) in (HistoricalExecutionProtectiveAttempt, HistoricalExecutionScheduleChild):
+            submitted = order.attempt_time_ns  # type: ignore[union-attr]
+            authority = self._protective_authority(submitted)
+            if type(order) is HistoricalExecutionScheduleChild:
+                kind = HistoricalExecutionOrderKind.SCHEDULE_CHILD
+                identity = (order.child_id, order.child_digest, order.obligation_id)
+            else:
+                kind = HistoricalExecutionOrderKind.PROTECTIVE_ATTEMPT
+                identity = (order.attempt_id, order.attempt_digest, order.obligation_id)  # type: ignore[union-attr]
+            if self._in_protective_window(submitted):
+                window = self.protective_windows[bisect.bisect_right(self.protective_starts, submitted) - 1]
+        else:
+            raise _EconomicFailure("order_kind_unsupported")
+        # every order that got here passed a window and asks for something, once
+        if window is None or requested <= 0 or identity[0] in self.order_places:
+            raise _EconomicFailure("order_submission_inconsistent")
+        self.order_places[identity[0]] = len(self.orders)
+        self.orders.append(
+            HistoricalExecutionOrderObservation(
+                submission_sequence=len(self.orders),
+                order_kind=kind,
+                order_id=identity[0],
+                order_digest=identity[1],
+                source_digest=identity[2],
+                authority_digest=authority,
+                authority_start_ns=window[0],
+                authority_end_ns=window[1],
+                submitted_ns=submitted,
+                submitted_phase=self._phase(),
+                submitted_event=self._order_event(),
+                requested_quantity=requested,
+            )
+        )
+
+    def _order_window_closes(self, closes_ns: int) -> None:
+        if closes_ns < self.end_ns:  # the evaluation end closes no window: the intent stays unresolved
+            self.waiting = (len(self.orders) - 1, closes_ns)
+
+    def _order_ends(  # noqa: PLR0913 - the facts of one end
+        self,
+        place: int,
+        end_ns: int,
+        phase: str,
+        outcome: HistoricalExecutionFillOutcome,
+        reason: str,
+        filled: Fraction,
+        *,
+        without_a_book: bool = False,
+    ) -> None:
+        order = self.orders[place]
+        if order.end_ns is not None:
+            raise _EconomicFailure("order_ended_twice")
+        self.orders[place] = replace(
+            order,
+            end_ns=end_ns,
+            end_phase=phase,
+            end_event=self._order_event(),
+            outcome=outcome,
+            reason=reason,
+            filled_quantity=filled,
+            without_a_book=without_a_book,
+        )
+
+    def _protective_event(self, time_ns: int, index: int) -> None:
+        if self.waiting is not None and self.waiting[1] <= time_ns:
+            # the engine wakes where the window closes, before any rule or decision of that instant
+            (place, closed), self.waiting = self.waiting, None
+            self._order_ends(
+                place,
+                closed,
+                HISTORICAL_EXECUTION_EQUAL_INSTANT_PHASES[_PRIORITY_PROTECTIVE],
+                HistoricalExecutionFillOutcome.UNFILLED,
+                "window_closed_without_an_eligible_book",
+                Fraction(0),
+                without_a_book=True,
+            )
+        super()._protective_event(time_ns, index)
+
+    def _fill_core(
+        self,
+        order: _Order,
+        requested: Fraction,
+        book: _Book,
+        *,
+        admission: Callable[[Fraction, Fraction, int], str | None],
+        close_only: bool,
+    ) -> str:
+        position, recorded = self.position.quantity, len(self.ledgers.fills)
+        reason = super()._fill_core(order, requested, book, admission=admission, close_only=close_only)
+        fill = self.ledgers.fills[recorded]
+        place = self.order_places.get(fill.intent_id)
+        if place is None:  # an order executes only after its submission
+            raise _EconomicFailure("order_submission_inconsistent")
+        filled = abs(self.position.quantity - position)
+        self._order_ends(place, book.visibility, self._phase(), fill.outcome, fill.reason, filled)
+        return reason
+
+    # -- the equity path --
+
+    def _valuation(self, kind: HistoricalExecutionValuationKind, time_ns: int, trigger: str | None) -> None:
+        self._follow_marks(time_ns)
+        super()._valuation(kind, time_ns, trigger)
+        if kind is HistoricalExecutionValuationKind.FUNDING_SETTLEMENT:
+            self.path_known_ns = max(self.path_known_ns, self.settlements[-1][1])
+        self.path_position = self.position
+        booked = (self.realized, self.fees, self.funding_total)
+        self._equity_point(HistoricalExecutionEquityPointKind(kind.value), time_ns, self._phase(), booked)
+
+    def _follow_marks(self, time_ns: int) -> None:
+        """The path of an open position between the last valuation and this one: every publication that changes its mark, and
+        the instant a mark goes stale. What is visible at a nanosecond opens it, so a publication at ``time_ns`` has a point of
+        its own before a later phase, and none beside a settlement, whose valuation reads it already."""
+
+        if not self.equity_path or self.path_position.quantity == 0:
+            return
+        last = self.equity_path[-1]
+        booked, phase = (last.realized_gross, last.fees, last.funding), HISTORICAL_EXECUTION_EQUAL_INSTANT_PHASES[0]
+        through = time_ns - 1 if self.event_priority == _PRIORITY_FUNDING else time_ns
+        reached = last.time_ns
+        index = bisect.bisect_right(self.mark_visibilities, reached)
+        mark = self.mark_best[index - 1]  # an open position was valued at a mark
+        while True:
+            published = self.mark_visibilities[index] if index < len(self.mark_visibilities) else None
+            stale = mark.record.event_time_ns + self.policy.max_mark_staleness_ns + 1
+            if reached < stale <= through and (published is None or stale < published):
+                self._equity_point(HistoricalExecutionEquityPointKind.MARK_STALE, stale, phase, booked)
+                reached = stale
+            if published is None or published > through:
+                return
+            index = bisect.bisect_right(self.mark_visibilities, published)
+            if self.mark_best[index - 1] is not mark:
+                mark, reached = self.mark_best[index - 1], published
+                self._equity_point(HistoricalExecutionEquityPointKind.MARK, published, phase, booked)
+
+    def _equity_point(
+        self,
+        kind: HistoricalExecutionEquityPointKind,
+        time_ns: int,
+        phase: str,
+        booked: tuple[Fraction, Fraction, Fraction],
+    ) -> None:
+        """One point: the booked amounts and the position behind the path, valued by the engine's own fresh-mark rule."""
+
+        (realized, fees, funding), position = booked, self.path_position
+        mark = None if position.quantity == 0 else self._fresh_mark(time_ns)
+        valued = position.quantity == 0 or mark is not None
+        unrealized = position.unrealized(None if mark is None else mark.price) if valued else None
+        self.equity_path.append(
+            HistoricalExecutionEquityPoint(
+                kind=kind,
+                time_ns=time_ns,
+                phase=phase,
+                position_quantity=position.quantity,
+                equity=None if unrealized is None else self.initial_equity + realized - fees + funding + unrealized,
+                realized_gross=realized,
+                fees=fees,
+                funding=funding,
+                unrealized=unrealized,
+                mark_record_digest=None if mark is None else mark.record.record_digest,
+                mark_event_ns=None if mark is None else mark.record.event_time_ns,
+                known_from_ns=max(time_ns, self.path_known_ns),
+            )
+        )
 
 
 def _canonical_rational(text: object, field_name: str, *, at_most_one: bool) -> None:
@@ -5674,11 +6003,11 @@ def _canonical_instants(record: object, names: Sequence[str], prefix: str) -> No
 
 
 def _canonical_protective_plan(value: HistoricalExecutionAdmissionSchedule) -> None:
-    """Schema v11's protective plan: every record of its exact type, every tuple strictly increasing in its own key, every
-    quantity a canonical exact rational; required by schema v11 and refused on every other schema."""
+    """The protective plan of schemas v11 and v12: every record of its exact type, every tuple strictly increasing in its own
+    key, every quantity a canonical exact rational; required by those two and refused on every other schema."""
 
     plan = value.protective_plan
-    if value.schema_version != _PLAN_SCHEDULE_SCHEMA_VERSION:
+    if value.schema_version not in _PLAN_SCHEDULES:
         if plan is not None:
             raise _fail("admission_schedule_malformed:protective_plan_needs_schema_v11")
         return
@@ -5782,8 +6111,7 @@ def canonical_historical_execution_admission_schedule(value: object) -> Historic
         _PROTECTIVE_LEDGER_SCHEDULE_SCHEMA_VERSION,
         _RISK_SCHEDULE_SCHEMA_VERSION,
         _KELLY_SCHEDULE_SCHEMA_VERSION,
-        _INCUBATION_SCHEDULE_SCHEMA_VERSION,
-        _PLAN_SCHEDULE_SCHEMA_VERSION,
+        *_INCUBATION_SCHEDULES,
     ):
         raise _fail("admission_schedule_malformed:schema_version")
     _canonical_protective_windows(value)
@@ -5828,9 +6156,9 @@ def canonical_historical_execution_admission_schedule(value: object) -> Historic
 
 
 def _canonical_incubation_bounds(value: HistoricalExecutionAdmissionSchedule) -> None:
-    """Schema v9's incubation fields, which schema v11 carries too: strictly increasing decision sequences none of which is
-    refused, ordered disjoint non-adjacent nonempty fill windows, and a boolean U5 coverage; empty and False on every other
-    schema."""
+    """Schema v9's incubation fields, which schemas v11 and v12 carry too: strictly increasing decision sequences none of
+    which is refused, ordered disjoint non-adjacent nonempty fill windows, and a boolean U5 coverage; empty and False on every
+    other schema."""
 
     decisions, windows, covered = (
         value.incubation_decision_sequences,
@@ -6090,10 +6418,12 @@ def _governed_run(
     tuple[HistoricalExecutionDecisionExactValues, ...],
     tuple[str, ...],
     tuple[HistoricalExecutionTradeExactValues, ...],
+    tuple[HistoricalExecutionOrderObservation, ...],
+    tuple[HistoricalExecutionEquityPoint, ...],
 ]:
     """The one governed re-run: its outcome and, when asked to record them, its decision snapshots and the exact values
-    behind them; with the equal-instant phase of every trade close and the exact Kelly inputs of every closed trade (all
-    empty when the re-run cannot be computed)."""
+    behind them; with the equal-instant phase of every trade close, the exact Kelly inputs of every closed trade and the
+    own-history facts of a schedule v12 (all empty when the re-run cannot be computed)."""
 
     schedule = canonical_historical_execution_admission_schedule(schedule)
     if record_decision_portfolio and schedule.schema_version not in _INFORMATION_TIME_SCHEDULES:
@@ -6101,9 +6431,10 @@ def _governed_run(
     baseline = _governed_baseline(result, expected_result_digest)
     management = baseline.position_management
     protective = management is not None
-    # Policy v3 and schedule v11 need each other: neither its stop nor its obligations are representable without the plan,
-    # and no earlier policy may acquire them.
-    plan = schedule.schema_version == _PLAN_SCHEDULE_SCHEMA_VERSION
+    # Policy v3 and a schedule with a plan need each other: neither its stop nor its obligations are representable without
+    # the plan, and no earlier policy may acquire them.
+    plan = schedule.schema_version in _PLAN_SCHEDULES
+    own_history = schedule.schema_version == _OWN_HISTORY_SCHEDULE_SCHEMA_VERSION
     if (
         (management is not None and management.numbers is not None) is not plan
         or (not protective and schedule.schema_version != _SCHEDULE_SCHEMA_VERSION)
@@ -6117,7 +6448,9 @@ def _governed_run(
         raise _fail("admission_schedule_outside_evaluation_window")
     ledger = schedule.schema_version in _PROTECTIVE_LEDGER_SCHEDULES  # outcome v4 and v6: the close-only children
     try:
-        simulation = (_ProtectivePlanSimulation if plan else _GovernedPaperSimulation)(
+        simulation = (
+            _OwnHistorySimulation if own_history else _ProtectivePlanSimulation if plan else _GovernedPaperSimulation
+        )(
             schedule=schedule,
             record_decision_portfolio=record_decision_portfolio,
             run=baseline.run,
@@ -6143,7 +6476,7 @@ def _governed_run(
             ledger=ledger,
             plan=plan,
         )
-        return failed, (), (), (), ()
+        return failed, (), (), (), (), (), ()
     outcome = _governed_outcome(
         result,
         schedule,
@@ -6164,6 +6497,7 @@ def _governed_run(
             HISTORICAL_EXECUTION_EQUAL_INSTANT_PHASES[item] for item in simulation.trade_close_priorities if item >= 0
         ),
         tuple(simulation.trade_exact_values),
+        *simulation.own_history_facts(),
     )
 
 
@@ -6181,9 +6515,7 @@ def simulate_historical_execution_governed_paper_decision_portfolio(
     the same inputs is the one ``outcome_digest`` binds. Pure.
     """
 
-    outcome, snapshots, _, _, _ = _governed_run(
-        result, expected_result_digest, schedule, record_decision_portfolio=True
-    )
+    outcome, snapshots, *_ = _governed_run(result, expected_result_digest, schedule, record_decision_portfolio=True)
     return _decision_portfolio(outcome, snapshots)
 
 
@@ -6202,11 +6534,11 @@ def simulate_historical_execution_governed_paper_derivation(
     the exact values and phases, never the rendered text or the timestamp alone. Pure.
     """
 
-    outcome, snapshots, exact, phases, trades = _governed_run(
+    outcome, snapshots, exact, phases, trades, orders, path = _governed_run(
         result, expected_result_digest, schedule, record_decision_portfolio=True
     )
     return HistoricalExecutionGovernedPaperDerivation(
-        _decision_portfolio(outcome, snapshots), outcome, exact, phases, trades
+        _decision_portfolio(outcome, snapshots), outcome, exact, phases, trades, orders, path
     )
 
 
@@ -7407,6 +7739,12 @@ __all__ = [
     "HISTORICAL_EXECUTION_INCUBATION_SCHEDULE_SCHEMA_VERSIONS",
     "HISTORICAL_EXECUTION_KELLY_FIT_SCHEDULE_SCHEMA_VERSIONS",
     "HISTORICAL_EXECUTION_PROTECTIVE_PLAN_ADMISSION_SCHEDULE_SCHEMA_VERSION",
+    "HISTORICAL_EXECUTION_OWN_HISTORY_ADMISSION_SCHEDULE_SCHEMA_VERSION",
+    "HISTORICAL_EXECUTION_PROTECTIVE_PLAN_SCHEDULE_SCHEMA_VERSIONS",
+    "HistoricalExecutionEquityPoint",
+    "HistoricalExecutionEquityPointKind",
+    "HistoricalExecutionOrderKind",
+    "HistoricalExecutionOrderObservation",
     "HISTORICAL_EXECUTION_PROTECTIVE_PLAN_GOVERNED_PAPER_OUTCOME_SCHEMA_VERSION",
     "HistoricalExecutionIncubationWindow",
     "HISTORICAL_EXECUTION_KELLY_BLOCKS",
