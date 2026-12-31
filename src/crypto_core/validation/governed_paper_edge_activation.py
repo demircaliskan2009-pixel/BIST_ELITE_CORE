@@ -7,8 +7,10 @@ Design authority: PRDV4 §1.5 (row B of the activation matrix, its hard rules an
 Four legs, each decided by its own producer and only composed here:
 
 * the price regime and the volatility, liquidity, spread and modelled-latency columns, from the regime evidence;
-* the fill rate of the last 20 orders, from the own-history evidence: DEGRADED or better needs more than 0.70. This leg alone
-  can owe a cold-start exception, and only while the incubation record excepts its class U4 at that instant;
+* the fill rate of the last 20 orders, from the own-history evidence: DEGRADED or better needs more than 0.70. The leg names
+  the exact class of a defined rate (decision D5), which is this leg's alone: OPTIMAL here is no OPTIMAL execution condition,
+  because that also needs the exchange's latency and API health. This leg alone can owe a cold-start exception, and only
+  while the incubation record excepts its class U4 at that instant;
 * the measured latency and API health of the exchange (X-H1). No source of either is qualified, a simulated fill proves
   neither, and no exception covers them, so the production basis leaves this leg unproven and ``A_e`` is never PASS there.
   Only a test installs the ``test_only`` basis, and every timeline built on it names that basis.
@@ -24,6 +26,8 @@ from enum import Enum
 
 from crypto_core.validation.edge_artifact_core import EdgeArtifactError
 from crypto_core.validation.governed_paper_own_history import (
+    GOVERNED_PAPER_EXECUTION_CLASSES_ADMITTED,
+    GovernedPaperExecutionClass,
     GovernedPaperOwnHistoryCheck,
     GovernedPaperOwnHistoryCheckName,
     GovernedPaperOwnHistoryCheckStatus,
@@ -56,9 +60,13 @@ class GovernedPaperEdgeActivationLegName(str, Enum):
 
 @dataclass(frozen=True)
 class GovernedPaperEdgeActivationLeg:
+    """One leg. ``execution_class`` belongs to the fill rate alone, and only to a defined one: a PASS always has an admitted
+    class, a FAIL a refused one or none, and an unproven or excepted leg none."""
+
     name: GovernedPaperEdgeActivationLegName
     status: GovernedPaperEdgeActivationStatus
     reason: str
+    execution_class: GovernedPaperExecutionClass | None = None
 
 
 @dataclass(frozen=True)
@@ -68,6 +76,11 @@ class GovernedPaperEdgeActivation:
     status: GovernedPaperEdgeActivationStatus
     reason: str
     legs: tuple[GovernedPaperEdgeActivationLeg, ...]
+
+    def fill_rate_class(self) -> GovernedPaperExecutionClass | None:
+        """The class of the fill-rate leg, whatever the other legs leave the activation at."""
+
+        return next(item.execution_class for item in self.legs if item.name is _FILL_RATE)
 
 
 @dataclass(frozen=True)
@@ -102,6 +115,7 @@ _PASS = GovernedPaperEdgeActivationStatus.PASS
 _FAIL = GovernedPaperEdgeActivationStatus.FAIL
 _EXCEPTED = GovernedPaperEdgeActivationStatus.COLD_START_EXCEPTED
 _BLOCKED = GovernedPaperEdgeActivationStatus.BLOCKED
+_FILL_RATE = GovernedPaperEdgeActivationLegName.FILL_RATE
 _REGIME_STATUS = {
     GovernedPaperRegimeStatus.PASS: _PASS,
     GovernedPaperRegimeStatus.FAIL: _FAIL,
@@ -142,6 +156,7 @@ def governed_paper_fill_rate_activation_leg(
         type(check) is not GovernedPaperOwnHistoryCheck
         or check.name is not GovernedPaperOwnHistoryCheckName.FILL_RATE_20
         or type(check.status) is not GovernedPaperOwnHistoryCheckStatus
+        or not check.execution_class_fits()
     ):
         raise _fail("fill_rate_check_malformed")
     status = {
@@ -150,7 +165,18 @@ def governed_paper_fill_rate_activation_leg(
     }.get(check.status, _BLOCKED)
     if check.excepted_by(excepted_classes):
         status = _EXCEPTED
-    return GovernedPaperEdgeActivationLeg(GovernedPaperEdgeActivationLegName.FILL_RATE, status, check.reason)
+    return GovernedPaperEdgeActivationLeg(_FILL_RATE, status, check.reason, check.execution_class)
+
+
+def _class_fits(leg: GovernedPaperEdgeActivationLeg) -> bool:
+    found = leg.execution_class
+    if found is None:
+        return leg.name is not _FILL_RATE or leg.status is not _PASS
+    return (
+        type(found) is GovernedPaperExecutionClass
+        and leg.name is _FILL_RATE
+        and leg.status is (_PASS if found in GOVERNED_PAPER_EXECUTION_CLASSES_ADMITTED else _FAIL)
+    )
 
 
 def compose_governed_paper_edge_activation(
@@ -164,10 +190,9 @@ def compose_governed_paper_edge_activation(
         len(names) != len(found)
         or len(set(names)) != len(names)
         or GovernedPaperEdgeActivationLegName.EXCHANGE_HEALTH not in names
-        or GovernedPaperEdgeActivationLegName.FILL_RATE not in names
-        or any(
-            item.status is _EXCEPTED and item.name is not GovernedPaperEdgeActivationLegName.FILL_RATE for item in found
-        )
+        or _FILL_RATE not in names
+        or any(item.status is _EXCEPTED and item.name is not _FILL_RATE for item in found)
+        or not all(_class_fits(item) for item in found)
     ):
         raise _fail("activation_legs_malformed")
     for status in (_FAIL, _BLOCKED, _EXCEPTED):

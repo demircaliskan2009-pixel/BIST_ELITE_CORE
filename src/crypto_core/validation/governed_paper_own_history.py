@@ -26,17 +26,23 @@ declares, and measures what that replay shows. No count, score, flag, state or p
 * Hit rate (P-6). Closed excursions by their closing coordinate; a net of zero is a non-win; fewer than ten known ones score
   0.5; one unknown outcome blocks.
 * Drawdown (P-5). ``1 - NAV / peak`` with the peak since genesis, never reset. An unvalued or uncovered stretch of an open
-  position ends every exact reading after it; without a position the NAV cannot move. The valued points alone can still prove
-  a breach of the 5 percent limit, inclusive; that needs no completeness statement, because more history can only raise the
-  peak.
+  position ends every exact reading after it; without a position the NAV cannot move. A lower bound survives such a stretch:
+  the NAV of now and one earlier NAV, each verified for itself, prove a fall at least as deep as the one between them, and
+  so can prove a breach of the 5 percent limit, inclusive, because whatever lies between them can only raise the peak. A NAV
+  is verified when the admitted source is known to hold every settlement and mark behind it; another one proves nothing.
 * Score (C-4). ``0.30 S_sharpe + 0.25 S_hitrate + 0.25 S_drawdown + 0.20 S_stability``, kept as an exact rational plus one
   root minus another; every comparison is decided exactly and no rendering ever decides one. ``governed_paper_edge_state``
   replays the state machine over it.
 * Orders (C-5). The engine's own submissions in submission order: 1 filled, the filled share of a partial fill, 0 for a
   terminal refusal or rejection, and 0 for a window that closed without a book only once the book series is known to be
-  complete over it. Anything else is unresolved and blocks each latest-N window that holds it.
+  complete over it. Anything else is unresolved and blocks each latest-N window that holds it. A defined rate of the latest
+  20 also has its exact execution class (D5), which is the fill leg of PRDV4 §1.5 and says nothing of the exchange's health.
 * Completions (C-6). The first coordinate at which the latest 30 days, 90 days, 10 orders or 20 orders are all there and all
   known. It never moves and never returns.
+* Decay (PRDV4 §1.7). Whether a DECAY_ALERT is proven, excluded or open, for every instant and not only where a reading was
+  taken: the exposure limit of the allocation follows it.
+* Prefix (X1). What a sealed day binds of this history is what was visible before its end. An amount published later is in
+  none of its parts, whatever it turns out to be.
 
 A check is decided here, never supplied: PASS or FAIL on a defined quantity, FAIL when every completion of the missing own
 history refuses, INSUFFICIENT with the covered classes it is open for, BLOCKED otherwise. Whether an incubation record covers
@@ -91,6 +97,7 @@ from crypto_core.validation.historical_execution_economics import (
     HistoricalExecutionEconomicsError,
     HistoricalExecutionEconomicsResult,
     HistoricalExecutionEquityPoint,
+    HistoricalExecutionEquityPointKind,
     HistoricalExecutionFillOutcome,
     HistoricalExecutionGovernedPaperDerivation,
     HistoricalExecutionGovernedPaperOutcome,
@@ -170,6 +177,19 @@ class GovernedPaperOwnHistoryCheckName(str, Enum):
     NO_HIT_RATE_ALERT = "no_hit_rate_alert"  # monitoring only: it blocks nothing
 
 
+class GovernedPaperExecutionClass(str, Enum):
+    """The fill-rate leg of the PRDV4 §1.5 execution condition, on the exact rate of the last 20 orders (decision D5)."""
+
+    OPTIMAL = "OPTIMAL"  # above 0.90
+    DEGRADED = "DEGRADED"  # above 0.70, up to 0.90 itself
+    IMPAIRED = "IMPAIRED"  # from 0.50 itself up to 0.70 itself
+    HALTED = "HALTED"  # below 0.50
+
+
+# What Family B may enter in: "Execution condition: OPTIMAL or DEGRADED" (PRDV4 §1.5, row B).
+GOVERNED_PAPER_EXECUTION_CLASSES_ADMITTED = (GovernedPaperExecutionClass.OPTIMAL, GovernedPaperExecutionClass.DEGRADED)
+
+
 class GovernedPaperOwnHistoryTrigger(str, Enum):
     """Why a reading was taken: a decision of the lineage, or an allocation rebalance (PRDV4 §1.7)."""
 
@@ -195,12 +215,27 @@ class GovernedPaperOwnHistoryQuantity:
 @dataclass(frozen=True)
 class GovernedPaperOwnHistoryCheck:
     """One decided comparison. ``covered_classes`` name, for INSUFFICIENT only, the covered classes whose missing own history
-    alone leaves it open."""
+    alone leaves it open. ``execution_class`` belongs to the last-20 fill rate alone and is None until that rate is defined,
+    also where no completion of it could pass."""
 
     name: GovernedPaperOwnHistoryCheckName
     status: GovernedPaperOwnHistoryCheckStatus
     covered_classes: tuple[str, ...]
     reason: str
+    execution_class: GovernedPaperExecutionClass | None = None
+
+    def execution_class_fits(self) -> bool:
+        """Whether the class is one this comparison can have: an admitted one with PASS, another one or none with FAIL."""
+
+        found, passed = self.execution_class, self.status is GovernedPaperOwnHistoryCheckStatus.PASS
+        if found is None:
+            return not passed or self.name is not GovernedPaperOwnHistoryCheckName.FILL_RATE_20
+        return (
+            type(found) is GovernedPaperExecutionClass
+            and self.name is GovernedPaperOwnHistoryCheckName.FILL_RATE_20
+            and (passed or self.status is GovernedPaperOwnHistoryCheckStatus.FAIL)
+            and passed is (found in GOVERNED_PAPER_EXECUTION_CLASSES_ADMITTED)
+        )
 
     def excepted_by(self, classes: Collection[str]) -> bool:
         """Whether missing own history of ``classes``, and nothing else, leaves this comparison open."""
@@ -235,15 +270,30 @@ class GovernedPaperOwnHistoryReading:
 
 @dataclass(frozen=True)
 class GovernedPaperOwnHistoryDay:
-    """One UTC day of the lineage: its opening NAV (bounds; None while a position has no fresh mark), from when that NAV is
-    known (None: never), and the digest of every exact equity point of the day."""
+    """One UTC day of the lineage: its opening NAV (bounds; None while a position has no fresh mark), from when every amount
+    in it is visible, from when it is known to miss nothing (None: never), and the digest of the day's equity points.
+
+    The digest holds what each point shows at its own instant: the position, the realized gross, the fees and the mark
+    valuation, all exact. The funding is not among it, because a final rate can be published later: the settlements of the
+    evidence carry it, each with its own publication, and with them the points give every equity exactly."""
 
     day_start_ns: int
     opening_nav_lower: str | None
     opening_nav_upper: str | None
+    opening_nav_visible_from_ns: int | None
     known_from_ns: int | None
     equity_point_count: int
     equity_path_digest: str
+
+
+@dataclass(frozen=True)
+class GovernedPaperOwnHistorySettlement:
+    """One funding settlement of the own position, booked at its liability. The rate behind it, and so its exact ``amount``
+    (``str(Fraction)``), is visible from ``published_ns`` on."""
+
+    liability_ns: int
+    published_ns: int
+    amount: str
 
 
 @dataclass(frozen=True)
@@ -260,12 +310,14 @@ class GovernedPaperOwnHistoryEvaluation:
 
 @dataclass(frozen=True)
 class GovernedPaperOwnHistoryTrade:
-    """One closed excursion FLAT to nonzero to FLAT, at its closing coordinate."""
+    """One closed excursion FLAT to nonzero to FLAT, at its closing coordinate. Its net result is visible from
+    ``visible_from_ns`` on, when the last final rate it carries is, and known to miss nothing from ``known_from_ns`` on."""
 
     trade_id: str
     opened_at_ns: int
     closed_at_ns: int
     closed_phase: str
+    visible_from_ns: int
     known_from_ns: int | None
     win: bool
     realized_net_lower: str
@@ -329,6 +381,15 @@ class GovernedPaperOwnHistoryStateSpan:
 
 
 @dataclass(frozen=True)
+class GovernedPaperOwnHistoryDecaySpan:
+    """The NO_DECAY_ALERT comparison decisions and fills read from ``effective_from_ns`` on, to the next span: FAIL is a
+    proven DECAY_ALERT, PASS its proven absence, anything else leaves it open."""
+
+    effective_from_ns: int
+    status: GovernedPaperOwnHistoryCheckStatus
+
+
+@dataclass(frozen=True)
 class GovernedPaperOwnHistoryCompletion:
     """The irreversible end of one covered class's missing history."""
 
@@ -364,12 +425,14 @@ class GovernedPaperOwnHistoryEvidence:
     lifecycle_decision_digests: tuple[str, ...]
     lifecycle_refused_from_ns: int | None
     days: tuple[GovernedPaperOwnHistoryDay, ...]
+    settlements: tuple[GovernedPaperOwnHistorySettlement, ...]
     evaluations: tuple[GovernedPaperOwnHistoryEvaluation, ...]
     trades: tuple[GovernedPaperOwnHistoryTrade, ...]
     orders: tuple[GovernedPaperOwnHistoryOrder, ...]
     transitions: tuple[GovernedPaperOwnHistoryTransition, ...]
     releases: tuple[GovernedPaperOwnHistoryReleaseResult, ...]
     state_spans: tuple[GovernedPaperOwnHistoryStateSpan, ...]
+    decay_spans: tuple[GovernedPaperOwnHistoryDecaySpan, ...]
     completions: tuple[GovernedPaperOwnHistoryCompletion, ...]
     rebalances: tuple[GovernedPaperOwnHistoryReading, ...]
     readings: tuple[GovernedPaperOwnHistoryReading, ...]
@@ -575,6 +638,7 @@ class _ClosedTrade:
     at: _At
     opened_ns: int
     net: Fraction
+    visible_ns: int
     known_ns: int | None
 
 
@@ -680,6 +744,7 @@ class _History:
         self.coverage = coverage
         self.path = self._own_path(derivation.equity_path)
         self.path_keys = [item.at for item in self.path]
+        self.peaks = self._verified_peaks()
         self.evaluations = self._signal(run, dataset)
         self.evaluation_keys = [(item.time_ns, _DECISION) for item in self.evaluations]
         self.trades = self._closed_trades(derivation)
@@ -744,6 +809,32 @@ class _History:
             return now_ns
         return None if point.mark_event_ns is None else self.coverage.marks.proven_from(point.mark_event_ns, now_ns)
 
+    def _verified(self, point: _PathPoint, now_ns: int) -> int | None:
+        """From when the source verifies that the NAV of ``point`` is the own NAV up to ``now_ns``, with every settlement and
+        mark behind it, or None. What the path does before the point's position opened, or while no mark valued it, is not
+        asked."""
+
+        known = _latest(point.funded_ns, self._funded(point, now_ns), self._marked(point, now_ns))
+        return None if known is None else self.coverage.usable_from(known)
+
+    def _verified_peaks(self) -> list[tuple[tuple[int, Fraction], ...]]:
+        """Per point, the verified NAVs up to it that can be a peak: each with the instant from which it is one, increasing
+        in both. A NAV another one reaches no later is left out; the instants before the point's own count as its own."""
+
+        found: list[tuple[tuple[int, Fraction], ...]] = []
+        for point in self.path:
+            sampled = list(found[-1]) if found else []
+            verified = None if point.equity is None else self._verified(point, point.at[0])
+            if verified is not None:
+                sampled.append((verified, point.equity))  # type: ignore[arg-type]
+            kept: list[tuple[int, Fraction]] = []
+            reached = ((max(known, point.at[0]), nav) for known, nav in sampled)
+            for known, nav in sorted(reached, key=lambda item: (item[0], -item[1])):
+                if not kept or nav > kept[-1][1]:
+                    kept.append((known, nav))
+            found.append(tuple(kept))
+        return found
+
     def _signal(self, run: HistoricalDecisionRun, dataset: HistoricalPitDataset) -> list[_Evaluation]:
         lookback = next(
             int(item.value) for item in run.parameter_assignment if item.parameter_id == "final_funding_lookback_count"
@@ -773,6 +864,7 @@ class _History:
                     (record.end_time_ns, _PHASES.index(phase)),
                     record.start_time_ns,
                     values.realized_net_pnl,
+                    values.knowledge_ns,
                     self.coverage.funding.proven_from(record.start_time_ns, values.knowledge_ns),
                 )
             )
@@ -795,13 +887,19 @@ class _History:
 
     # -- facts --
 
+    def _index(self, at: _At) -> int:
+        return bisect.bisect_right(self.path_keys, at) - 1
+
     def _point(self, at: _At) -> _PathPoint:
-        return self.path[bisect.bisect_right(self.path_keys, at) - 1]
+        return self.path[self._index(at)]
+
+    def opening_point(self, day_ns: int) -> _PathPoint:
+        """What a day opens with, which is what the day before ends with; the genesis day opens with the genesis."""
+
+        return self.path[0] if day_ns == self.start_ns else self._point((day_ns, _DAY_BOUNDARY))
 
     def _opening_nav(self, day_ns: int) -> tuple[Fraction | None, int | None]:
-        """The NAV a day opens with, which is the one the day before ends with; the genesis day opens with the genesis NAV."""
-
-        point = self.path[0] if day_ns == self.start_ns else self._point((day_ns, _DAY_BOUNDARY))
+        point = self.opening_point(day_ns)
         if point.equity is None:
             return None, None
         return point.equity, _latest(point.funded_ns, self._funded(point, day_ns), self._marked(point, day_ns))
@@ -893,12 +991,18 @@ class _History:
         return _Fact(known, _DEFINED, 0, 1 - point.equity / point.peak)
 
     def breached_from(self, at: _At) -> int | None:
-        """From when the valued points alone prove a drawdown at or above the limit at ``at``, or None when they do not."""
+        """From when two verified NAVs prove a drawdown at or above the limit at ``at`` (RD-9): the one there, and an earlier
+        one that it lies the limit or more below. None when they never do."""
 
-        point = self._point(at)
-        if point.equity is None or point.equity > (1 - GOVERNED_PAPER_OWN_HISTORY_DRAWDOWN_LIMIT) * point.peak:
+        index = self._index(at)
+        point, limit = self.path[index], 1 - GOVERNED_PAPER_OWN_HISTORY_DRAWDOWN_LIMIT
+        if point.equity is None:
             return None
-        return max(point.known_ns, at[0])
+        peak = next((known for known, nav in self.peaks[index] if point.equity <= limit * nav), None)
+        return None if peak is None else _latest(peak, self._verified(point, at[0]))
+
+    def decay(self, at: _At) -> GovernedPaperOwnHistoryCheck:
+        return _decay_check(self.sharpe(30, at), self.sharpe(90, at), at[0])
 
     def others(self, at: _At) -> tuple[_Fact, ...]:
         """The three components of the score beside the Sharpe one."""
@@ -1109,11 +1213,16 @@ class _History:
         )
 
     def _drawdown_quantity(self, drawdown: _Fact, at: _At) -> GovernedPaperOwnHistoryQuantity:
-        found = _quantity("drawdown", drawdown, at[0])
-        point = self._point(at)
-        if found.category is _DEFINED or point.equity is None or point.known_ns > at[0]:
+        """The exact drawdown, or beside a missing one the lower bound two NAVs verified by now prove (RD-9)."""
+
+        found, now, index = _quantity("drawdown", drawdown, at[0]), at[0], self._index(at)
+        point = self.path[index]
+        if found.category is _DEFINED or point.equity is None or self._verified(point, now) != now:
             return found
-        proven = 1 - point.equity / point.peak
+        peak = max((nav for known, nav in self.peaks[index] if known <= now), default=None)
+        if peak is None:
+            return found
+        proven = min(1 - point.equity / peak, _ONE)
         return replace(found, lower=_bounds(proven, proven)[0])
 
 
@@ -1218,6 +1327,18 @@ def _boost_check(
     return GovernedPaperOwnHistoryCheck(name, _BLOCKED, (), GOVERNED_PAPER_OWN_HISTORY_NOT_PROVEN)
 
 
+def governed_paper_execution_class(rate: Fraction) -> GovernedPaperExecutionClass:
+    """The class of one exact fill rate: exactly 0.90 is DEGRADED, exactly 0.70 and exactly 0.50 are IMPAIRED (D5)."""
+
+    if type(rate) is not Fraction or not 0 <= rate <= 1:
+        raise _fail("fill_rate_malformed")
+    if rate > Fraction(9, 10):
+        return GovernedPaperExecutionClass.OPTIMAL
+    if rate > Fraction(7, 10):
+        return GovernedPaperExecutionClass.DEGRADED
+    return GovernedPaperExecutionClass.IMPAIRED if rate >= Fraction(1, 2) else GovernedPaperExecutionClass.HALTED
+
+
 def _rate_check(  # noqa: PLR0913 - one comparison and everything it may be decided on
     name: GovernedPaperOwnHistoryCheckName,
     covered_class: str,
@@ -1226,14 +1347,19 @@ def _rate_check(  # noqa: PLR0913 - one comparison and everything it may be deci
     limit: Fraction,
     strict: bool,
 ) -> GovernedPaperOwnHistoryCheck:
-    """A fill rate against its limit: at least it, or above it (``strict``). ``highest`` bounds every completion."""
+    """A fill rate against its limit: at least it, or above it (``strict``). ``highest`` bounds every completion, and proves a
+    refusal without the rate and so without its class."""
 
     refused = highest <= limit if strict else highest < limit
-    if refused:
-        reason = "fill_rate_defined" if rate.category is _DEFINED else "refused_under_every_completion"
-        return GovernedPaperOwnHistoryCheck(name, _FAIL, (), reason)
     if rate.category is _DEFINED:
-        return GovernedPaperOwnHistoryCheck(name, _PASS, (), "fill_rate_defined")
+        found = (
+            governed_paper_execution_class(rate.value)
+            if name is GovernedPaperOwnHistoryCheckName.FILL_RATE_20
+            else None
+        )
+        return GovernedPaperOwnHistoryCheck(name, _FAIL if refused else _PASS, (), "fill_rate_defined", found)
+    if refused:
+        return GovernedPaperOwnHistoryCheck(name, _FAIL, (), "refused_under_every_completion")
     if rate.category is _INSUFFICIENT:
         return GovernedPaperOwnHistoryCheck(name, _OPEN, (covered_class,), rate.reason)
     return GovernedPaperOwnHistoryCheck(name, _BLOCKED, (), "an_unresolved_or_unproven_order_in_the_window")
@@ -1276,9 +1402,10 @@ def _quantity(name: str, fact: _Fact, now_ns: int) -> GovernedPaperOwnHistoryQua
 
 
 def _exact_point(item: HistoricalExecutionEquityPoint) -> list[object]:
-    """One exact equity point for a digest; the rationals in hexadecimal, which has no length limit."""
+    """What one equity point shows at its own instant, for a digest; the rationals in hexadecimal, which has no length limit.
+    The funding booked by it, and with it the equity and their visibility, are left to the settlements."""
 
-    amounts = (item.position_quantity, item.equity, item.realized_gross, item.fees, item.funding, item.unrealized)
+    amounts = (item.position_quantity, item.realized_gross, item.fees, item.unrealized)
     return [
         item.kind.value,
         item.time_ns,
@@ -1286,7 +1413,6 @@ def _exact_point(item: HistoricalExecutionEquityPoint) -> list[object]:
         *(None if value is None else f"{value.numerator:x}/{value.denominator:x}" for value in amounts),
         item.mark_record_digest,
         item.mark_event_ns,
-        item.known_from_ns,
     ]
 
 
@@ -1301,8 +1427,35 @@ def _day_records(
     records = []
     for day, (nav, known) in zip(history.days, history.navs, strict=True):
         lower, upper = (None, None) if nav is None else _bounds(nav, nav)
+        visible = None if nav is None else history.opening_point(day).known_ns
         digest = edge_sha256_text(edge_canonical_json(points[day]))
-        records.append(GovernedPaperOwnHistoryDay(day, lower, upper, known, len(points[day]), digest))
+        records.append(GovernedPaperOwnHistoryDay(day, lower, upper, visible, known, len(points[day]), digest))
+    return tuple(records)
+
+
+def _settlement_records(
+    derivation: HistoricalExecutionGovernedPaperDerivation, dataset: HistoricalPitDataset
+) -> tuple[GovernedPaperOwnHistorySettlement, ...]:
+    """Every settlement of the replay: the exact amount its point adds to the path, held against the engine's own ledger, and
+    the publication of the final rate that ledger names."""
+
+    published = {item.record_digest: governed_paper_own_history_visibility(item) for item in dataset.records}
+    booked, amounts = _ZERO, []
+    for item in derivation.equity_path:
+        if item.kind is HistoricalExecutionEquityPointKind.FUNDING_SETTLEMENT:
+            amounts.append((item.time_ns, item.funding - booked))
+        booked = item.funding
+    cashflows = derivation.outcome.funding_cashflows
+    if [(item.liability_time_ns, item.cashflow_amount) for item in cashflows] != [
+        (at, historical_execution_render_amount(amount)) for at, amount in amounts
+    ]:
+        raise _fail("settlements_not_of_the_funding_ledger")
+    records = []
+    for item, (at, amount) in zip(cashflows, amounts, strict=True):
+        visible = published.get(item.funding_record_digest)
+        if visible is None:
+            raise _fail("settlement_without_a_published_final_rate")
+        records.append(GovernedPaperOwnHistorySettlement(at, visible, str(amount)))
     return tuple(records)
 
 
@@ -1332,6 +1485,7 @@ def _trade_records(
                 opened_at_ns=item.opened_ns,
                 closed_at_ns=item.at[0],
                 closed_phase=_PHASES[item.at[1]],
+                visible_from_ns=item.visible_ns,
                 known_from_ns=item.known_ns,
                 win=item.net > 0,
                 realized_net_lower=lower,
@@ -1555,6 +1709,13 @@ def derive_governed_paper_own_history(  # noqa: PLR0913 - the replay authority a
             not spans or (spans[-1].state, spans[-1].proven) != (span.state, span.proven)
         ):
             spans.append(span)
+    decays: list[GovernedPaperOwnHistoryDecaySpan] = []
+    for at in history.coordinates(releases):
+        decay = GovernedPaperOwnHistoryDecaySpan(_effective(at), history.decay(at).status)
+        while decays and decays[-1].effective_from_ns == decay.effective_from_ns:
+            decays.pop()
+        if decay.effective_from_ns < horizon and (not decays or decays[-1].status is not decay.status):
+            decays.append(decay)
     due: dict[int, tuple[_At, GovernedPaperOwnHistoryTrigger]] = {}
     for transition in states.transitions:
         at = (transition.time_ns, transition.phase)
@@ -1587,6 +1748,7 @@ def derive_governed_paper_own_history(  # noqa: PLR0913 - the replay authority a
         lifecycle_decision_digests=tuple(item.kill_quarantine_decision_digest for item in lifecycle),
         lifecycle_refused_from_ns=refused_from,
         days=_day_records(history, derivation),
+        settlements=_settlement_records(derivation, dataset),
         evaluations=_evaluation_records(history, run),
         trades=_trade_records(history, derivation),
         orders=_order_records(history, derivation, genesis_digest=lineage.genesis_digest, exchange=exchange),
@@ -1596,6 +1758,7 @@ def derive_governed_paper_own_history(  # noqa: PLR0913 - the replay authority a
             for item in states.releases
         ),
         state_spans=tuple(spans),
+        decay_spans=tuple(decays),
         completions=tuple(
             GovernedPaperOwnHistoryCompletion(name, at[0], _PHASES[at[1]], _effective(at))
             for name, at in history.completions()
@@ -1668,22 +1831,50 @@ def verify_governed_paper_own_history(  # noqa: PLR0913 - the replay authority a
 # --- the knowledge-stable prefix (X1) --------------------------------------------------------------------------------------
 
 _ENGINE_ORDER_IDENTITIES = ("order_id", "order_digest", "source_digest")  # they name the run (submission_id does not)
+# What a final rate decides in each record that carries one: nothing of it exists for a day sealed before its publication.
+_DAY_AMOUNTS = ("opening_nav_lower", "opening_nav_upper", "opening_nav_visible_from_ns")
+_SETTLEMENT_AMOUNTS = ("published_ns", "amount")
+_TRADE_AMOUNTS = ("visible_from_ns", "win", "realized_net_lower", "realized_net_upper")
 
 
 def _known_before(instant: int | None, before_ns: int) -> int | None:
     return instant if instant is not None and instant < before_ns else None
 
 
+def _visible_before(record: Any, visible_ns: int | None, amounts: tuple[str, ...], before_ns: int) -> Any:
+    """``record`` as a day sealed at ``before_ns`` has it: without ``amounts`` while they are not visible before it."""
+
+    return record if _known_before(visible_ns, before_ns) is not None else replace(record, **dict.fromkeys(amounts))
+
+
 def governed_paper_own_history_prefix_digest(evidence: GovernedPaperOwnHistoryEvidence, *, before_ns: int) -> str:
     """The digest of everything this history proves strictly before ``before_ns`` (a UTC midnight): a longer replay of the
-    same lineage has to reproduce it. What was still ahead then (a later knowledge, the end of an order, the end of its
-    authority, which a revocation can still bring forward) and the identities that name the longer run are left out."""
+    same lineage has to reproduce it, and so has every history that differs from it only in what is published later. What was
+    still ahead then (the amount of a settlement whose final rate was not published, with the opening NAV and the closed
+    trade that contain it, a later knowledge, the end of an order, the end of its authority, which a revocation can still
+    bring forward) and the identities that name the longer run are left out."""
 
     if before_ns % _DAY_NS or not evidence.start_ns <= before_ns <= evidence.horizon_ns:
         raise _fail("prefix_instant_invalid")
-    days = [replace(item, known_from_ns=_known_before(item.known_from_ns, before_ns)) for item in evidence.days]
+    days = [
+        replace(
+            _visible_before(item, item.opening_nav_visible_from_ns, _DAY_AMOUNTS, before_ns),
+            known_from_ns=_known_before(item.known_from_ns, before_ns),
+        )
+        for item in evidence.days
+        if item.day_start_ns < before_ns
+    ]
+    settlements = [
+        _visible_before(item, item.published_ns, _SETTLEMENT_AMOUNTS, before_ns)
+        for item in evidence.settlements
+        if item.liability_ns < before_ns
+    ]
     trades = [
-        replace(item, trade_id="", known_from_ns=_known_before(item.known_from_ns, before_ns))
+        replace(
+            _visible_before(item, item.visible_from_ns, _TRADE_AMOUNTS, before_ns),
+            trade_id="",
+            known_from_ns=_known_before(item.known_from_ns, before_ns),
+        )
         for item in evidence.trades
         if item.closed_at_ns < before_ns
     ]
@@ -1709,13 +1900,15 @@ def governed_paper_own_history_prefix_digest(evidence: GovernedPaperOwnHistoryEv
     payload = {
         "genesis_digest": evidence.genesis_digest,
         "lifecycle_refused_from_ns": _known_before(evidence.lifecycle_refused_from_ns, before_ns),
-        "days": [item for item in days if item.day_start_ns < before_ns],
+        "days": days,
+        "settlements": settlements,
         "evaluations": [item for item in evidence.evaluations if item.time_ns < before_ns],
         "trades": trades,
         "orders": orders,
         "transitions": [item for item in evidence.transitions if item.time_ns < before_ns],
         "releases": [item for item in evidence.releases if item.release_ns < before_ns],
         "state_spans": [item for item in evidence.state_spans if item.effective_from_ns < before_ns],
+        "decay_spans": [item for item in evidence.decay_spans if item.effective_from_ns < before_ns],
         "completions": [item for item in evidence.completions if item.time_ns < before_ns],
         "rebalances": [item for item in evidence.rebalances if item.effective_from_ns < before_ns],
         "readings": [item for item in evidence.readings if item.time_ns < before_ns],
@@ -1724,16 +1917,19 @@ def governed_paper_own_history_prefix_digest(evidence: GovernedPaperOwnHistoryEv
 
 
 __all__ = [
+    "GOVERNED_PAPER_EXECUTION_CLASSES_ADMITTED",
     "GOVERNED_PAPER_OWN_HISTORY_CONTRACT_ID",
     "GOVERNED_PAPER_OWN_HISTORY_DRAWDOWN_LIMIT",
     "GOVERNED_PAPER_OWN_HISTORY_EVIDENCE_SCHEMA",
     "GOVERNED_PAPER_OWN_HISTORY_NOT_PROVEN",
+    "GovernedPaperExecutionClass",
     "GovernedPaperOwnHistoryCategory",
     "GovernedPaperOwnHistoryCheck",
     "GovernedPaperOwnHistoryCheckName",
     "GovernedPaperOwnHistoryCheckStatus",
     "GovernedPaperOwnHistoryCompletion",
     "GovernedPaperOwnHistoryDay",
+    "GovernedPaperOwnHistoryDecaySpan",
     "GovernedPaperOwnHistoryError",
     "GovernedPaperOwnHistoryEvaluation",
     "GovernedPaperOwnHistoryEvidence",
@@ -1741,11 +1937,13 @@ __all__ = [
     "GovernedPaperOwnHistoryQuantity",
     "GovernedPaperOwnHistoryReading",
     "GovernedPaperOwnHistoryReleaseResult",
+    "GovernedPaperOwnHistorySettlement",
     "GovernedPaperOwnHistoryStateSpan",
     "GovernedPaperOwnHistoryTrade",
     "GovernedPaperOwnHistoryTransition",
     "GovernedPaperOwnHistoryTrigger",
     "derive_governed_paper_own_history",
+    "governed_paper_execution_class",
     "governed_paper_own_history_evidence_digest",
     "governed_paper_own_history_evidence_to_dict",
     "governed_paper_own_history_prefix_digest",

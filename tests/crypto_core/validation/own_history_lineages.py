@@ -56,6 +56,7 @@ from crypto_core.validation.historical_execution_economics import (
     HistoricalExecutionAdmissionWindow,
     HistoricalExecutionProtectivePlan,
 )
+from crypto_core.validation.historical_pit_dataset import build_historical_pit_record
 
 try:  # the module objects pytest collects (basename import), so cached worlds are shared
     import own_history_worlds as worlds
@@ -118,8 +119,10 @@ class Story:
     carries: tuple[int, ...] = ()  # the days whose final rate is CARRY
     marks: tuple[tuple[int, Fraction], ...] = ()  # (event instant, price)
     tips: tuple[Tip, ...] = ()
+    delayed: tuple[tuple[int, int], ...] = ()  # (day, delay): the rate settled at its start is published that late
     sampled: tuple[int, ...] = ()  # days with a book before each 5-minute instant, from an hour before to the day's end
     protected_until: int = prot.VALID_UNTIL_DAY  # the day at whose start the lineage's protective authority ends
+    reserved: tuple[int, Fraction] | None = None  # (day, price): the reservation price ``settled`` states from it on
 
 
 @functools.cache
@@ -127,13 +130,29 @@ def _values(mid: Fraction, depth: Fraction, half_spread: Fraction) -> dict[str, 
     return life.pt.book_values(life.pt.Book(0, depth, mid, half_spread), deep=True)
 
 
+def _rate(story: Story, k: int):  # noqa: ANN202
+    day = rate_day(k)
+    record = gpe.funding_record(k, CARRY if day in story.carries else FLAT)
+    delay = dict(story.delayed).get(day)
+    if delay is None:
+        return record
+    return build_historical_pit_record(
+        series_id=record.series_id,
+        data_requirement_key=record.data_requirement_key,
+        instrument=record.instrument,
+        sequence_id=record.sequence_id,
+        event_time_ns=record.event_time_ns,
+        available_at_ns=E(day) + delay,
+        finalized_at_ns=E(day) + delay,
+        revision_vintage_id=record.revision_vintage_id,
+        values=record.values,
+    )
+
+
 @functools.cache
 def records_of(story: Story) -> tuple:
     last = (gpe.G_DAY + story.days) // 2
-    funding = [
-        gpe.funding_record(k, CARRY if rate_day(k) in story.carries else FLAT)
-        for k in range(FIRST_SETTLEMENT, last + 1)
-    ]
+    funding = [_rate(story, k) for k in range(FIRST_SETTLEMENT, last + 1)]
     marks = {E(day) - 1_000: F(40) for day in range(-12, story.days + 1)}
     marks.update(story.marks)
     tips = {item.at: item for item in story.tips}
@@ -432,11 +451,20 @@ def sealed_days(story: Story, count: int) -> tuple:
 # --- one replay over several days --------------------------------------------------------------------------------------------
 
 
+def _reservations(story: Story, end: int) -> list[tuple[int, int, Fraction]]:
+    """One window up to the day from which another reservation price applies, if any, and one after it."""
+
+    if story.reserved is None:
+        return [(E(0), end, F(50))]
+    day, price = story.reserved
+    return [(E(0), E(day), F(50)), (E(day), end, price)]
+
+
 def settled(story: Story, **changes: object):  # noqa: ANN201
     """The seal's own replay of ``story`` over ``[G, E_days)``, its fixed point included, as if one day were that long.
 
-    ``changes`` replace fields of its protection inputs. The one admission window is SYNTHETIC: no cycle reserved it, and it
-    states a reservation price of 50 for marks near 40.
+    ``changes`` replace fields of its protection inputs. The admission windows are SYNTHETIC: no cycle reserved them, and
+    they state a reservation price of 50 for marks near 40, or that of ``story.reserved``.
     """
 
     last, end = story.days - 1, E(story.days)
@@ -465,7 +493,10 @@ def settled(story: Story, **changes: object):  # noqa: ANN201
     schedule = HistoricalExecutionAdmissionSchedule(
         schema_version=HISTORICAL_EXECUTION_OWN_HISTORY_ADMISSION_SCHEDULE_SCHEMA_VERSION,
         schedule_id="synthetic-long-window",
-        windows=(HistoricalExecutionAdmissionWindow(E(0), end, gpe.d(10), gpe.d(10), gpe.d(50)),),
+        windows=tuple(
+            HistoricalExecutionAdmissionWindow(start, until, gpe.d(10), gpe.d(10), gpe.d(price))
+            for start, until, price in _reservations(story, end)
+        ),
         invalidated_from_ns=None,
         protective_windows=(protection.window,),
         protective_plan=HistoricalExecutionProtectivePlan(),

@@ -482,22 +482,210 @@ def test_exactly_5_percent_disables_and_one_price_unit_less_does_not(below: Frac
     )
 
 
-def test_a_breach_of_the_drawdown_limit_is_proven_without_any_source() -> None:
-    world = spiked_to(F(1, 20))
-    evidence = derived(world, GovernedPaperOwnHistoryContext())
-    assert evidence.qualification_admission == "no_own_history_source_supplied"
-    assert [item[2:] for item in transitions(evidence)] == [(STATE.DISABLED, 1)]
+def test_without_a_source_no_nav_is_verified_and_no_fall_of_it_disables_anything() -> None:
+    """RD-9 needs two verified NAVs. The engine books the same breach either way; without a source nobody can say that it
+    booked every settlement and every mark, so there is no bound, no state, no episode and no refusal."""
+
+    for fall in (F(1, 20), F(1, 2)):
+        evidence = derived(spiked_to(fall), GovernedPaperOwnHistoryContext())
+        assert evidence.qualification_admission == "no_own_history_source_supplied"
+        assert not evidence.transitions and not evidence.completions
+        assert {item.state for item in evidence.state_spans} == {STATE.STATE_NOT_ESTABLISHED}
+        without_a_source((*evidence.readings, *evidence.rebalances))
+        for reading in evidence.readings:
+            assert (reading.quantity("drawdown").lower, reading.quantity("drawdown").upper) == (None, None)
+
+
+PEAK_AT, FALL_AT = G + 2 * WINDOW + 3 * HOUR, G + 2 * WINDOW + 7 * HOUR
+FELL = FALL_AT + SECOND  # the mark of the fall becomes visible and is the NAV of that instant
+
+
+@functools.cache
+def peaked(limit: Fraction = F(1, 20), beside: Fraction = F(0)) -> worlds.World:
+    """A 5-unit short that first gains 100 at a mark of 80 and four hours later stands exactly ``limit`` below that peak, or
+    ``beside`` of a price away from it."""
+
+    base = replace(worlds.trading(4, ((1, 1),), quantity=F(5), atr=F(60)), extra_marks=((PEAK_AT, F(80)),))
+    peak = Oracle(base).nav(PEAK_AT + SECOND)
+    return replace(base, extra_marks=((PEAK_AT, F(80)), (FALL_AT, 80 + limit * peak / 5 + beside)))
+
+
+def fall_of(evidence: GovernedPaperOwnHistoryEvidence) -> tuple | None:
+    """What the reading of the disabling transition shows of the drawdown, or None without one."""
+
+    found = [item for item in evidence.rebalances if item.state is STATE.DISABLED]
+    if not found:
+        return None
+    shown = found[0].quantity("drawdown")
+    return found[0].time_ns - G, shown.category, shown.lower, shown.upper
+
+
+BREACHED = [(FELL - G, "FUNDING", STATE.DISABLED, 1)]
+FIVE = worlds.d(F(1, 20))
+
+
+@pytest.mark.parametrize(
+    ("gaps", "shown"),
+    [
+        ((), (DEFINED, FIVE, FIVE)),
+        # an incomplete stretch between two verified NAVs takes the exact drawdown away and nothing from the bound
+        (((MARKS, PEAK_AT + 2 * SECOND, FALL_AT - 1),), (MISSING, FIVE, None)),
+        # a stretch without a position moves no NAV, whatever its marks and rates were
+        (((MARKS, G + 5, G + WINDOW), (FUNDING_SERIES, G + 5, G + WINDOW)), (DEFINED, FIVE, FIVE)),
+        (((MARKS, PEAK_AT, PEAK_AT + 2 * SECOND),), None),  # only the NAV of now
+        (((MARKS, FALL_AT, FELL + 1),), None),  # only the peak
+        (((MARKS, PEAK_AT, PEAK_AT + 2 * SECOND), (MARKS, FALL_AT, FELL + 1)), None),  # neither
+        (((FUNDING_SERIES, PEAK_AT + 2 * SECOND, PEAK_AT + 2 * SECOND + 1),), None),  # a settlement may be missing now
+    ],
+    ids=["whole", "gap_between", "gap_while_flat", "peak_open", "fall_open", "both_open", "funding_open"],
+)
+def test_a_breach_needs_the_nav_of_now_and_an_earlier_one_each_verified(gaps: tuple, shown: tuple | None) -> None:
+    world = peaked()
+    evidence = derived(world, covered(world, *gaps))
+    assert transitions(evidence) == ([] if shown is None else BREACHED)
+    assert fall_of(evidence) == (None if shown is None else (FELL - G, *shown))
     last = evidence.readings[-1]
-    assert last.check(CHECK.EDGE_STATE_ENABLED).status is FAIL
-    assert not evidence.completions
-    for reading in evidence.readings:
-        assert {item.category for item in reading.quantities} == {MISSING}
-        assert {item.status for item in reading.checks} <= {BLOCKED, FAIL}
-        others = [item for item in reading.checks if item.name is not CHECK.EDGE_STATE_ENABLED]
-        assert {item.status for item in others} == {BLOCKED}
-    below = derived(spiked_to(F(1, 20) - F(1, 10**6)), GovernedPaperOwnHistoryContext())
-    assert not below.transitions  # a lower bound under the limit proves nothing, in either direction
-    assert below.readings[-1].check(CHECK.EDGE_STATE_ENABLED).status is BLOCKED
+    if shown is not None:
+        assert last.check(CHECK.EDGE_STATE_ENABLED).status is FAIL
+        return
+    # nothing is refused, nothing is passed, and no episode has been counted
+    assert last.check(CHECK.EDGE_STATE_ENABLED).status is BLOCKED
+    assert (last.state, last.state_proven) == (STATE.STATE_NOT_ESTABLISHED, False)
+    assert {item.quantity("drawdown").category for item in evidence.readings if item.time_ns > FELL} == {MISSING}
+
+
+def test_the_bound_beside_a_missing_drawdown_is_that_of_the_verified_navs_alone() -> None:
+    """An uncovered mark leaves the NAV unverified until the next mark. Where that was the peak, the bound is the fall from
+    the highest of all the other NAVs; where it was the fall, it is still that from the peak. The highest own NAV is no
+    bound of its own."""
+
+    world, oracle = peaked(), Oracle(peaked())
+    end = oracle.nav(world.end_ns)
+    instants = {G, *(item[0] for item in oracle.cash), *(item[0] for item in oracle.marks)}
+    peak, following = PEAK_AT + SECOND, G + 3 * WINDOW + 2 * SECOND
+    for gap, unverified, of_the_peak in (
+        ((MARKS, PEAK_AT, PEAK_AT + 2 * SECOND), range(peak, FELL), False),
+        ((MARKS, FALL_AT, FELL + 1), range(FELL, following), True),
+    ):
+        shown = derived(world, covered(world, gap)).readings[-1].quantity("drawdown")
+        highest = max(oracle.nav(item) for item in instants if item not in unverified)
+        assert (highest == oracle.nav(peak)) is of_the_peak
+        proven = 1 - end / highest
+        assert (shown.category, shown.upper) == (MISSING, None) and proven > 0
+        assert F(shown.lower) <= proven < F(shown.lower) + F(1, 10**18)  # type: ignore[arg-type]
+    none = derived(world, covered(world, (FUNDING_SERIES, PEAK_AT, PEAK_AT + 1))).readings[-1].quantity("drawdown")
+    assert (none.category, none.lower, none.upper) == (MISSING, None, None)
+
+
+def test_a_peak_that_is_verified_later_raises_the_bound_from_then_on_and_never_before() -> None:
+    """The marks between the peak and the fall stay uncovered, so there is a bound and no exact drawdown. The mark of the
+    peak itself is covered at once, never, or a day after the fall: until then every reading is that of never."""
+
+    world, known = peaked(), G + 2 * DAY + HOUR
+    live = tuple(item for item in worlds.live_segments(G - DAY, world.end_ns) if item[0] is not MARKS)
+    stated = (*live, (MARKS, G - DAY, PEAK_AT, G - DAY), (MARKS, FALL_AT - 1, world.end_ns, FALL_AT - 1))
+    of_the_peak = (MARKS, PEAK_AT, PEAK_AT + 2 * SECOND)
+    never = derived(world, worlds.context_of(world, stated))
+    at_once = derived(world, worlds.context_of(world, (*stated, (*of_the_peak, PEAK_AT))))
+    later = derived(world, worlds.context_of(world, (*stated, (*of_the_peak, known))))
+    seen = [0, 0]
+    for low, high, found in zip(never.readings, at_once.readings, later.readings, strict=True):
+        bounds = [item.quantity("drawdown") for item in (low, high, found)]
+        assert bounds[2] == bounds[found.time_ns >= known]
+        if found.time_ns > FELL:
+            assert bounds[0].category is bounds[1].category is MISSING
+            assert F(bounds[0].lower) < F(bounds[1].lower)  # type: ignore[arg-type]
+            seen[found.time_ns >= known] += 1
+    assert min(seen) > 1
+    assert (transitions(never), transitions(at_once)) == ([], BREACHED)
+    assert transitions(later) == [(known - G, "FUNDING", STATE.DISABLED, 1)]
+    assert later.transitions[0].cause == "disable_condition_known_later"
+
+
+@pytest.mark.parametrize("whole", [True, False], ids=["exact", "bound"])
+def test_a_pair_of_navs_breaches_at_exactly_5_percent_and_not_one_price_unit_before_it(whole: bool) -> None:
+    unit = F(1, 10**18)
+
+    def of(world: worlds.World) -> GovernedPaperOwnHistoryEvidence:
+        gap = () if whole else ((MARKS, PEAK_AT + 2 * SECOND, FALL_AT - 1),)
+        return derived(world, covered(world, *gap))
+
+    assert transitions(of(peaked(beside=-unit))) == []
+    assert transitions(of(peaked())) == transitions(of(peaked(beside=unit))) == BREACHED
+    # a NAV at or below zero is a fall of everything: the bound says so and never more
+    for limit in (F(1), F(11, 10)):
+        found = fall_of(of(peaked(limit)))
+        assert found is not None and found[0] == FELL - G
+        assert found[2] == (worlds.d(limit) if whole else worlds.d(1))
+
+
+def test_a_fall_is_proven_when_its_source_is_and_a_revocation_undoes_no_proof() -> None:
+    """The approval one nanosecond before the fall, at it, after it and long after its end; the revocation likewise."""
+
+    world = peaked()
+    segments = worlds.live_segments(G - DAY, world.end_ns)
+    recovered = G + 2 * DAY + 5 * HOUR
+    for approved, at, cause in (
+        (FELL - 1, FELL, "drawdown_at_or_above_the_family_limit"),
+        (FELL, FELL, "drawdown_at_or_above_the_family_limit"),
+        (FELL + 1, FELL + 1, "drawdown_at_or_above_the_family_limit"),
+        (recovered, recovered, "disable_condition_known_later"),
+    ):
+        evidence = derived(world, worlds.context_of(world, segments, approval_time_ns=approved))
+        assert transitions(evidence) == [(at - G, "FUNDING", STATE.DISABLED, 1)]
+        assert evidence.transitions[0].cause == cause
+        without_a_source(tuple(item for item in evidence.readings if item.time_ns < at))
+    assert not derived(world, after_a_revocation(world, FELL)).transitions
+    kept = derived(world, after_a_revocation(world, FELL + 1))
+    assert transitions(kept) == BREACHED
+    for reading in kept.readings:
+        if reading.time_ns > FELL:  # the source is gone and the proven state is not
+            assert {item.category for item in reading.quantities} == {MISSING}
+            assert (reading.state, reading.check(CHECK.EDGE_STATE_ENABLED).status) == (STATE.DISABLED, FAIL)
+
+
+def test_a_nav_that_waits_for_its_final_rate_breaches_when_the_rate_is_published_and_not_before() -> None:
+    """RD-8 and FA-2. The settlement of 08:00 of day 1 is booked there; its final rate comes three hours later. A mark in
+    between takes the NAV 5 percent and more below its peak. The decision at the publication reads the state it proves."""
+
+    liability = G + 4 * WINDOW
+    published, fall = liability + 3 * HOUR, liability + HOUR
+    rates = (worlds.FLAT, worlds.FLAT, worlds.CARRY, worlds.CARRY, worlds.CARRY, worlds.FLAT)
+    base = worlds.World(days=4, rates=rates, quantity=F(5), atr=F(60), extra_marks=((fall, F(205)),))
+    prompt, late = history(base), history(replace(base, published=((3, published),)))
+    assert transitions(prompt) == [(fall + SECOND - G, "FUNDING", STATE.DISABLED, 1)]
+    assert transitions(late) == [(published - G, "FUNDING", STATE.DISABLED, 1)]
+    waiting = [item for item in late.readings if liability <= item.time_ns < published]
+    at_the_midnight = midnight(late, 1)
+    assert not waiting and at_the_midnight.state is STATE.STATE_NOT_ESTABLISHED
+    reading = next(item for item in late.readings if item.time_ns == published)
+    assert (reading.state, reading.check(CHECK.EDGE_STATE_ENABLED).status) == (STATE.DISABLED, FAIL)
+    # the same rate one nanosecond later: the state changes there, and nothing before it does
+    later = history(replace(base, published=((3, published + 1),)))
+    assert transitions(later) == [(published + 1 - G, "FUNDING", STATE.DISABLED, 1)]
+    cut = published - published % DAY
+    assert [item for item in later.readings if item.time_ns < cut] == [
+        item for item in late.readings if item.time_ns < cut
+    ]
+
+
+@pytest.mark.parametrize("place", [95, 122], ids=["first_fall", "second_fall"])
+def test_a_fall_that_nobody_verifies_opens_no_episode_and_locks_nothing(place: int) -> None:
+    """The mark behind one of the two falls of 30 days is not covered. The other one is an episode like before, and neither a
+    second one nor a quarantine comes out of the pair."""
+
+    at = G + place * WINDOW - HOUR
+    evidence = derived(SPIKED, covered(SPIKED, (MARKS, at, at + 2 * SECOND)))
+    whole = transitions(history(SPIKED))
+    disabled = [item for item in transitions(evidence) if item[2] is STATE.DISABLED]
+    assert [item[3] for item in disabled] == [1]
+    assert STATE.QUARANTINE not in {item[2] for item in transitions(evidence)}
+    if place == 122:  # noqa: PLR2004 - everything up to the uncovered fall is what it was
+        assert transitions(evidence) == whole[:4] and whole[4][2] is STATE.QUARANTINE
+        last = evidence.readings[-1]
+        assert (last.state_proven, last.check(CHECK.EDGE_STATE_ENABLED).status) == (False, BLOCKED)
+    else:  # the later fall is now the first episode
+        assert disabled[0][0] == whole[4][0]
 
 
 def test_a_stale_mark_ends_every_exact_drawdown_for_good_but_not_a_later_proven_breach() -> None:
@@ -722,32 +910,80 @@ def test_a_clamped_close_is_measured_against_what_it_requested() -> None:
 
 
 def filling(entries: tuple[Fraction, ...], days: int) -> worlds.World:
-    """Back-to-back trips whose entry ``i`` fills ``entries[i]`` of its 7 units and whose exits fill in full."""
+    """Back-to-back trips whose entry ``i`` fills ``entries[i]`` of its 7 units and whose exits fill in full. An entry of 0
+    meets a book it cannot fill at all: one submitted order of nothing, which leaves no exit behind."""
 
     trips = worlds.every_other(0, len(entries), 1)
-    depths = tuple((k + 1, item * 7 * 50) for (k, _), item in zip(trips, entries, strict=True))
+    empty = F(1, 10**17)
+    depths = tuple((k + 1, item * 7 * 50 or empty) for (k, _), item in zip(trips, entries, strict=True))
     return worlds.trading(days, trips, depths=depths)
 
 
+BESIDE = F(1, 10**9)
+CLASS = own.GovernedPaperExecutionClass
+
+
 @pytest.mark.parametrize(
-    ("entry", "status"),
+    ("entry", "status", "found"),
     [
-        (F(4, 5) + F(1, 1000), PASS),
-        (F(4, 5), PASS),  # 0.90 separates two allowed classes and refuses nothing
-        (F(2, 5) + F(1, 1000), PASS),
-        (F(2, 5), FAIL),  # exactly 0.70 is in the refused class
-        (F(2, 5) - F(1, 1000), FAIL),
-        (F(1, 1000), FAIL),
+        (F(4, 5) + BESIDE, PASS, CLASS.OPTIMAL),
+        (F(4, 5), PASS, CLASS.DEGRADED),  # 0.90 separates two allowed classes and refuses nothing
+        (F(4, 5) - BESIDE, PASS, CLASS.DEGRADED),
+        (F(2, 5) + BESIDE, PASS, CLASS.DEGRADED),
+        (F(2, 5), FAIL, CLASS.IMPAIRED),  # exactly 0.70 is in the refused class
+        (F(2, 5) - BESIDE, FAIL, CLASS.IMPAIRED),
+        (F(1, 1000), FAIL, CLASS.IMPAIRED),
     ],
 )
 def test_the_activation_fill_leg_needs_strictly_more_than_0_70_over_20_orders(
-    entry: Fraction, status: GovernedPaperOwnHistoryCheckStatus
+    entry: Fraction, status: GovernedPaperOwnHistoryCheckStatus, found: own.GovernedPaperExecutionClass
 ) -> None:
     evidence = history(filling((entry,) * 10, 8))
     last = evidence.readings[-1]
     inside(last.quantity("fill_rate_20"), (entry + 1) / 2)
     assert last.check(CHECK.FILL_RATE_20).status is status
+    assert last.check(CHECK.FILL_RATE_20).execution_class is found
+    leg = activation.governed_paper_fill_rate_activation_leg(last.check(CHECK.FILL_RATE_20), ())
+    assert (leg.status.value, leg.execution_class) == (status.value, found)
+    # the entry veto over 10 orders is another comparison with another limit, and it has no class
     assert last.check(CHECK.FILL_RATE_10).status is PASS
+    assert last.check(CHECK.FILL_RATE_10).execution_class is None
+
+
+@pytest.mark.parametrize(
+    ("beside", "found"), [(BESIDE, CLASS.IMPAIRED), (F(0), CLASS.IMPAIRED), (-BESIDE, CLASS.HALTED)], ids=str
+)
+def test_a_fill_rate_of_exactly_one_half_is_impaired_and_below_it_halted(
+    beside: Fraction, found: own.GovernedPaperExecutionClass
+) -> None:
+    """Eight entries of nothing, six that fill 4 orders' worth and six full exits: 10 of 20. Both classes refuse."""
+
+    entries = (*[F(0)] * 8, F(1), F(1), F(1), F(1, 2), F(1, 4), F(1, 4) + beside)
+    evidence = history(filling(entries, 10))
+    assert len(evidence.orders) == 20
+    checks = [item.check(CHECK.FILL_RATE_20) for item in evidence.readings]
+    inside(evidence.readings[-1].quantity("fill_rate_20"), F(1, 2) + beside / 20)
+    assert (checks[-1].status, checks[-1].execution_class) == (FAIL, found)
+    # before the twentieth order there is no rate and no class, also where eight empty orders already refuse every completion
+    for reading, check in zip(evidence.readings, checks, strict=True):
+        if reading.quantity("fill_rate_20").category is not DEFINED:
+            assert check.execution_class is None
+    assert {item.status for item in checks} == {OPEN, FAIL}
+
+
+def test_the_execution_class_has_its_four_exact_limits() -> None:
+    unit, rated = F(1, 10**40), own.governed_paper_execution_class
+    for limit, at, above in (
+        (F(9, 10), CLASS.DEGRADED, CLASS.OPTIMAL),
+        (F(7, 10), CLASS.IMPAIRED, CLASS.DEGRADED),
+        (F(1, 2), CLASS.IMPAIRED, CLASS.IMPAIRED),
+    ):
+        assert (rated(limit), rated(limit + unit)) == (at, above)
+    assert (rated(F(1, 2) - unit), rated(F(0)), rated(F(1))) == (CLASS.HALTED, CLASS.HALTED, CLASS.OPTIMAL)
+    assert own.GOVERNED_PAPER_EXECUTION_CLASSES_ADMITTED == (CLASS.OPTIMAL, CLASS.DEGRADED)
+    for malformed in (F(-1, 10), F(11, 10), 1, 0.9, "9/10", None, True):
+        with pytest.raises(GovernedPaperOwnHistoryError, match="fill_rate_malformed$"):
+            rated(malformed)  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(("nothing", "status"), [(5, PASS), (6, FAIL)])
@@ -775,6 +1011,9 @@ def test_a_refusal_every_completion_shares_is_proven_before_ten_orders_exist() -
     assert {status.status for count, status in seen if count <= 5} == {OPEN}  # five zeros still allow one half
     assert {status.reason for count, status in seen if count > 5} == {"refused_under_every_completion"}
     assert {status.status for count, status in seen if count > 5} == {FAIL}
+    # and a refusal without a rate has no class: 0 is one completion of it and 0.45 another
+    of_twenty = [item.check(CHECK.FILL_RATE_20) for item in evidence.readings]
+    assert {item.execution_class for item in of_twenty} == {None} and of_twenty[-1].status is FAIL
     # the orders and their ends are the engine's own facts: without any source nothing is defined, and these zeros still refuse
     last = derived(world, GovernedPaperOwnHistoryContext()).readings[-1]
     assert {item.category for item in last.quantities} == {MISSING}
@@ -972,7 +1211,8 @@ def test_nothing_the_states_read_changes_between_two_of_their_coordinates(world:
     def facts_at(at: tuple[int, int]) -> tuple:
         facts = (measured.sharpe(30, at), *measured.others(at), measured.score(at))
         known = [(item.category, item.value, item.reason) if item.known_at(at[0]) else None for item in facts]
-        return known, replace(measured.observation(at), time_ns=0, phase=0)
+        shown = measured._drawdown_quantity(measured.drawdown(at), at)  # noqa: SLF001 - with the bound of a missing one
+        return known, shown, measured.decay(at), replace(measured.observation(at), time_ns=0, phase=0)
 
     places = measured.coordinates(releases)
     assert places[0] == (G, 0)
@@ -1138,7 +1378,24 @@ def test_an_approval_or_a_revocation_acts_at_its_own_nanosecond() -> None:
 # --- X1: an extension keeps every earlier fact ----------------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("world", [SHORT, replace(SPIKED, days=43)], ids=["short", "spiked"])
+SETTLES_LATE = (
+    worlds.World(  # held over the midnights of days 1, 2 and 4; rates come hours late, one after its successor
+        days=6,
+        rates=(worlds.FLAT, *[worlds.CARRY] * 6, worlds.FLAT, worlds.FLAT, *[worlds.CARRY] * 4, worlds.FLAT),
+        published=(
+            (2, G + DAY + 6 * HOUR),
+            (3, G + DAY + 21 * HOUR),
+            (5, G + 2 * DAY + 20 * HOUR),
+            (6, G + 3 * DAY + 5 * HOUR),  # booked on day 2, published on day 3
+            (11, G + 4 * DAY + 3 * HOUR),
+        ),
+    )
+)
+
+
+@pytest.mark.parametrize(
+    "world", [SHORT, SETTLES_LATE, replace(SPIKED, days=43)], ids=["short", "settles_late", "spiked"]
+)
 def test_every_shorter_replay_is_the_exact_prefix_of_a_longer_one(world: worlds.World) -> None:
     whole = derived(world, worlds.context_of(world, worlds.daily_segments(world)))
     days = range(1, world.days) if world.days < 10 else (30, 31, 32, 34, 41)
@@ -1155,6 +1412,142 @@ def test_every_shorter_replay_is_the_exact_prefix_of_a_longer_one(world: worlds.
         assert part.evidence_digest != whole.evidence_digest
 
 
+CUT = G + 2 * DAY
+HELD_OVER = (worlds.FLAT, worlds.FLAT, *[worlds.CARRY] * 4, worlds.FLAT)
+OPENED = (worlds.FLAT, *[worlds.CARRY] * 4, worlds.FLAT)
+CLOSED = (worlds.FLAT, worlds.FLAT, worlds.CARRY, worlds.FLAT, worlds.FLAT)
+
+
+@functools.cache
+def rated_later(
+    rates: tuple[str, ...], window: int, rate: str, published: int = CUT + HOUR, days: int = 5
+) -> worlds.World:
+    """``rates`` with another final rate of ``window``, published at ``published``."""
+
+    return worlds.World(
+        days=days, rates=(*rates[:window], rate, *rates[window + 1 :]), published=((window, published),)
+    )
+
+
+@pytest.mark.parametrize(
+    ("rates", "window"),
+    [(HELD_OVER, 4), (OPENED, 2), (CLOSED, 3)],
+    ids=["held_over_the_seal", "in_an_opening_nav", "in_a_closed_trade"],
+)
+def test_two_histories_that_differ_only_in_a_later_publication_have_one_past(
+    rates: tuple[str, ...], window: int
+) -> None:
+    """FA-2 and X1. The final rate of one window is published an hour after the end of day 2; its settlement was booked
+    before. Whatever that rate turns out to be, a breach of the drawdown limit included, no fact of the first two days
+    knows it: no decision, no day, no settlement, no trade and no state. From its publication on every fact does."""
+
+    values = (rates[window], "0.000090000000000000", "-0.750000000000000000")
+    one, *others = (history(rated_later(rates, window, value)) for value in values)
+    liability = G + (window + 1) * WINDOW
+    (settled,) = (item for item in one.settlements if item.liability_ns == liability)
+    assert settled.published_ns == CUT + HOUR and liability < CUT
+    prefix = governed_paper_own_history_prefix_digest
+    for other in others:
+        (changed,) = (item for item in other.settlements if item.liability_ns == liability)
+        assert changed.amount != settled.amount
+        for name, instant in (("readings", "time_ns"), ("rebalances", "effective_from_ns"), ("transitions", "time_ns")):
+            pair = [[item for item in getattr(found, name) if getattr(item, instant) < CUT] for found in (one, other)]
+            assert pair[0] == pair[1], name
+        for day in range(3):
+            assert prefix(one, before_ns=G + day * DAY) == prefix(other, before_ns=G + day * DAY)
+        for day in range(3, 6):
+            assert prefix(one, before_ns=G + day * DAY) != prefix(other, before_ns=G + day * DAY)
+    assert transitions(others[1]) == [(CUT + HOUR - G, "FUNDING", STATE.DISABLED, 1)]
+    delayed = history(rated_later(rates, window, rates[window], CUT + 2 * HOUR))  # the same rate, an hour later still
+    assert [prefix(one, before_ns=G + day * DAY) == prefix(delayed, before_ns=G + day * DAY) for day in range(4)] == [
+        True,
+        True,
+        True,
+        False,
+    ]
+    # where the rate is part of the opening NAV of day 1 or of the trade closed on day 1, the records say from when
+    assert (one.days[1].opening_nav_visible_from_ns == CUT + HOUR) is (rates is OPENED)
+    closed = [item.visible_from_ns for item in one.trades if item.closed_at_ns < CUT]
+    assert closed == ([CUT + HOUR] if rates is CLOSED else [])
+
+
+@pytest.mark.parametrize("shift", [-1, 0, 1], ids=["one_before", "at_the_seal", "one_after"])
+def test_a_publication_at_the_end_of_a_day_belongs_to_the_next_one(shift: int) -> None:
+    one, other = (
+        history(rated_later(CLOSED, 3, value, CUT + shift)) for value in (worlds.FLAT, "0.000090000000000000")
+    )
+    prefix = governed_paper_own_history_prefix_digest
+    assert (prefix(one, before_ns=CUT) == prefix(other, before_ns=CUT)) is (shift >= 0)
+    assert prefix(one, before_ns=CUT + DAY) != prefix(other, before_ns=CUT + DAY)
+
+
+def test_a_prefix_binds_each_known_amount_beside_an_earlier_unknown_one() -> None:
+    """Three settlements before the cut: the first is published after it, the two behind it are not. A change of a known
+    amount is another past, one of the unknown amount is none, and a mask cannot be moved from the one to the other."""
+
+    evidence, prefix = history(rated_later(OPENED, 2, worlds.CARRY)), governed_paper_own_history_prefix_digest
+    before = [item for item in evidence.settlements if item.liability_ns < CUT]
+    assert [item.published_ns < CUT for item in before] == [False, True, True]
+    digest = prefix(evidence, before_ns=CUT)
+
+    def changed(name: str, index: int, **changes: object) -> bool:
+        facts = getattr(evidence, name)
+        other = (*facts[:index], replace(facts[index], **changes), *facts[index + 1 :])
+        return prefix(replace(evidence, **{name: other}), before_ns=CUT) != digest
+
+    assert not changed("settlements", 0, amount="1")
+    assert not changed("settlements", 0, published_ns=CUT + DAY)
+    assert changed("settlements", 0, published_ns=CUT - 1)  # it claims that the amount was known
+    assert changed("settlements", 0, liability_ns=before[0].liability_ns + 1)  # that one was due is known at once
+    for index in (1, 2):
+        assert changed("settlements", index, amount="1")
+        assert changed("settlements", index, published_ns=before[index].published_ns + 1)
+        assert changed("settlements", index, published_ns=CUT)  # it claims that the amount was not known
+    # the opening NAV of day 1 holds the first settlement, that of day 0 holds none
+    assert not changed("days", 1, opening_nav_lower="1", opening_nav_upper="2")
+    assert not changed("days", 1, opening_nav_visible_from_ns=CUT + DAY)
+    assert changed("days", 1, opening_nav_visible_from_ns=CUT - 1)
+    assert changed("days", 0, opening_nav_lower="1")
+    assert changed("days", 1, equity_path_digest="0" * 64) and changed("days", 1, equity_point_count=0)
+    # a trade that closed before the cut keeps everything but its result
+    late = history(rated_later(CLOSED, 3, worlds.CARRY))
+    trade, digest_of_late = late.trades[0], prefix(late, before_ns=CUT)
+    assert trade.closed_at_ns < CUT <= trade.visible_from_ns
+    for changes, same in (
+        ({"win": not trade.win, "realized_net_lower": "1", "realized_net_upper": "2"}, True),
+        ({"visible_from_ns": CUT}, True),
+        ({"visible_from_ns": CUT - 1}, False),
+        ({"closed_at_ns": trade.closed_at_ns + 1}, False),
+    ):
+        other = replace(late, trades=(replace(trade, **changes), *late.trades[1:]))  # type: ignore[arg-type]
+        assert (prefix(other, before_ns=CUT) == digest_of_late) is same, changes
+
+
+def test_the_decay_spans_say_at_every_instant_what_a_reading_there_says() -> None:
+    """A position open at a midnight leaves the day unknown until its settlement is published: nothing excludes an alert for
+    those 10 seconds, before the 90th day and after it."""
+
+    for world in (SETTLES_LATE, SHORT, LONG):
+        evidence = history(world)
+        starts = [item.effective_from_ns for item in evidence.decay_spans]
+        assert starts[0] == G and starts == sorted(set(starts))
+        assert all(left.status is not right.status for left, right in itertools.pairwise(evidence.decay_spans))
+        for reading in (*evidence.readings, *evidence.rebalances):
+            span = [item for item in evidence.decay_spans if item.effective_from_ns <= reading.effective_from_ns][-1]
+            assert span.status is reading.check(CHECK.NO_DECAY_ALERT).status, reading.effective_from_ns
+    late = [
+        (item.effective_from_ns - G, item.status)
+        for item in history(LONG).decay_spans
+        if item.effective_from_ns > G + 89 * DAY
+    ]
+    assert late == [
+        (90 * DAY + 1, BLOCKED),
+        (90 * DAY + 10 * SECOND, PASS),
+        (92 * DAY + 1, BLOCKED),
+        (92 * DAY + 10 * SECOND, PASS),
+    ]
+
+
 def test_the_prefix_covers_every_kind_of_fact() -> None:
     before = G + 41 * DAY
     releases = tuple(  # no synthetic world of this file has a release, so these two are only written into the evidence
@@ -1165,6 +1558,8 @@ def test_the_prefix_covers_every_kind_of_fact() -> None:
     digest = governed_paper_own_history_prefix_digest(evidence, before_ns=before)
     instants = {
         "days": "day_start_ns",
+        "settlements": "liability_ns",
+        "decay_spans": "effective_from_ns",
         "evaluations": "time_ns",
         "trades": "closed_at_ns",
         "orders": "submitted_at_ns",
@@ -1229,7 +1624,10 @@ def test_only_the_last_valuation_of_a_coordinate_counts() -> None:
         assert measured._own_path([*path[:place], first, *path[place:]]) == measured.path  # noqa: SLF001
 
 
-def test_a_day_binds_every_exact_equity_point_of_its_own() -> None:
+def test_a_day_binds_every_equity_point_of_its_own_and_the_settlements_bind_the_rest() -> None:
+    """Every fact a point shows at its own instant is in the digest of its day. What a later publication decides is not: the
+    funding booked by the point, the equity with it, and the instant both are visible from. The settlements carry it."""
+
     evidence, path = history(SHORT), path_of(SHORT)
     days = [item.day_start_ns for item in evidence.days]
     assert days == [G + day * DAY for day in range(SHORT.days)]
@@ -1237,11 +1635,23 @@ def test_a_day_binds_every_exact_equity_point_of_its_own() -> None:
         sum(day <= point.time_ns < day + DAY for point in path) for day in days
     ]
     assert len({item.equity_path_digest for item in evidence.days}) == SHORT.days
-    point = next(item for item in path if item.kind.value == "MARK")
-    for field in fields(point):  # no amount, mark, instant or knowledge of a point stays out of the digest
+    point = next(item for item in path if item.kind.value == "MARK" and item.position_quantity)
+    of_the_funding = {"funding", "equity", "known_from_ns"}
+    assert of_the_funding < {field.name for field in fields(point)}
+    for field in fields(point):
         value = getattr(point, field.name)
         other = type(value)("FILL") if field.name == "kind" else value + ("x" if type(value) is str else 1)
-        assert own._exact_point(replace(point, **{field.name: other})) != own._exact_point(point), field.name  # noqa: SLF001
+        same = own._exact_point(replace(point, **{field.name: other})) == own._exact_point(point)  # noqa: SLF001
+        assert same is (field.name in of_the_funding), field.name
+    # nothing is lost: the points and the settlements give every exact equity and its visibility
+    settled = [(item.liability_ns, item.published_ns, F(item.amount)) for item in evidence.settlements]
+    assert len(settled) == len(worlds.outcome_of(SHORT).funding_cashflows) > 5  # noqa: PLR2004
+    for item in path:
+        booked = [amount for liability, _, amount in settled if liability <= item.time_ns]
+        equity = F(SHORT.initial_equity) + item.realized_gross - item.fees + item.unrealized + sum(booked, F(0))
+        assert (item.funding, item.equity) == (sum(booked, F(0)), equity)
+        seen = [published for liability, published, _ in settled if liability <= item.time_ns]
+        assert item.known_from_ns == max([item.time_ns, *seen])
 
 
 # --- authority and tampering ---------------------------------------------------------------------------------------------------------------
@@ -1264,13 +1674,29 @@ def test_the_verifier_rebuilds_every_field_and_refuses_resealed_changes() -> Non
     assert verified(evidence, context, arguments).intact
     reading = evidence.readings[-1]
     better = replace(reading.checks[0], status=PASS, covered_classes=())
+    (place,) = (index for index, item in enumerate(reading.checks) if item.execution_class is not None)
+    assert reading.checks[place].execution_class is CLASS.OPTIMAL  # the 22 orders of this world fill in full
+    classed = replace(reading.checks[place], execution_class=CLASS.DEGRADED)
     forged = (
         {"readings": (*evidence.readings[:-1], replace(reading, checks=(better, *reading.checks[1:])))},
+        {
+            "readings": (
+                *evidence.readings[:-1],
+                replace(reading, checks=(*reading.checks[:place], classed, *reading.checks[place + 1 :])),
+            )
+        },
         {"orders": evidence.orders[:-1]},
         {"orders": (*evidence.orders, evidence.orders[-1])},
         {"orders": tuple(reversed(evidence.orders))},
         {"trades": (replace(evidence.trades[0], win=not evidence.trades[0].win), *evidence.trades[1:])},
+        {"trades": (replace(evidence.trades[0], visible_from_ns=G), *evidence.trades[1:])},
         {"days": (replace(evidence.days[0], opening_nav_lower=worlds.d(1)), *evidence.days[1:])},
+        {"days": (replace(evidence.days[0], opening_nav_visible_from_ns=None), *evidence.days[1:])},
+        {"settlements": (replace(evidence.settlements[0], amount="0"), *evidence.settlements[1:])},
+        {"settlements": (replace(evidence.settlements[0], published_ns=G), *evidence.settlements[1:])},
+        {"settlements": evidence.settlements[1:]},
+        {"decay_spans": (replace(evidence.decay_spans[0], status=PASS), *evidence.decay_spans[1:])},
+        {"decay_spans": evidence.decay_spans[:-1]},
         {"evaluations": evidence.evaluations[1:]},
         {"completions": ()},
         {"state_spans": evidence.state_spans[:-1]},

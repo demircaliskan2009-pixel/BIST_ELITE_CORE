@@ -229,6 +229,31 @@ def test_a_capture_states_disjoint_intervals_in_the_order_they_became_known() ->
     assert len(capture(first, segment(G, G + DAY, series=Series.FUNDING)).segments) == 2  # noqa: PLR2004
 
 
+@pytest.mark.parametrize("series", Series, ids=lambda item: item.name)
+def test_every_series_is_checked_for_itself_whatever_the_others_state(series: Series) -> None:
+    """No member of the enumeration escapes: the same intervals are accepted and refused in each of them."""
+
+    assert source._SERIES == tuple(Series)  # noqa: SLF001
+    others = tuple(segment(G, G + 3 * DAY, series=item) for item in Series if item is not series)
+
+    def stated(*intervals: tuple[int, int]) -> tuple:
+        own = tuple(
+            segment(start, end, known=G + index + 1, series=series) for index, (start, end) in enumerate(intervals)
+        )
+        return capture(*others, *own).segments[len(others) :]
+
+    adjacent, gap = ((G, G + DAY), (G + DAY, G + 2 * DAY)), ((G, G + DAY), (G + DAY + 1, G + 2 * DAY))
+    for intervals in (adjacent, gap, adjacent[::-1], ((G, G + 1),)):  # the last one holds a single nanosecond
+        assert [(item.start_ns, item.end_ns) for item in stated(*intervals)] == list(intervals)
+    one_shared = ((G, G + DAY), (G + DAY - 1, G + 2 * DAY))
+    for intervals in (one_shared, one_shared[::-1], ((G, G + 2 * DAY), (G + DAY, G + DAY + 1)), ((G, G + DAY),) * 2):
+        with refused("capture_malformed:segments_overlap"):
+            stated(*intervals)
+    empty = replace(segment(G, G + DAY, series=series), end_ns=G)
+    with refused("capture_malformed:segment_empty"):
+        capture(*others, empty)
+
+
 def test_a_coverage_statement_counts_final_records_by_their_visibility() -> None:
     def record(sequence: int, event: int, visible: int, final: int | None, series: str = "mark"):  # noqa: ANN202
         return build_historical_pit_record(

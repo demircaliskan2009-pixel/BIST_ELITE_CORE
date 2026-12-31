@@ -376,6 +376,16 @@ def holds(quantity: GovernedPaperOwnHistoryQuantity, value: Decimal | Fraction) 
     assert high - low <= F(2, 10**18), quantity
 
 
+def class_of(rate: Fraction) -> str:
+    """D5 as its text orders it, from the worst class up."""
+
+    if rate < F(1, 2):
+        return "HALTED"
+    if rate <= F(7, 10):
+        return "IMPAIRED"
+    return "DEGRADED" if rate <= F(9, 10) else "OPTIMAL"
+
+
 def compared(world: worlds.World) -> tuple[GovernedPaperOwnHistoryEvidence, Counter]:
     """The evidence of ``world`` once all of it agreed with ``Recomputed``, and how many values were compared."""
 
@@ -387,13 +397,18 @@ def compared(world: worlds.World) -> tuple[GovernedPaperOwnHistoryEvidence, Coun
     assert [
         ((item.closed_at_ns, PHASES.index(item.closed_phase)), item.win, item.known_from_ns) for item in evidence.trades
     ] == [*own.trades]
+    assert [item.visible_from_ns for item in evidence.trades] == [known for _, _, known in own.trades]
+    settled = [(at[0], visible, str(cash)) for at, _, cash, visible in own.booked if at[1] == FUNDING]
+    assert [(item.liability_ns, item.published_ns, item.amount) for item in evidence.settlements] == settled
     assert [
         ((item.submitted_at_ns, PHASES.index(item.submitted_phase)), item.requested_quantity, item.fill_fraction)
         for item in evidence.orders
     ] == [(at, str(asked), None if part is None else str(part)) for at, asked, part, _ in own.orders]
     completions = [(item.covered_class, (item.time_ns, PHASES.index(item.phase))) for item in evidence.completions]
     assert completions == own.completions()
-    seen: Counter = Counter(trades=len(own.trades), orders=len(own.orders), completions=len(completions))
+    seen: Counter = Counter(
+        trades=len(own.trades), orders=len(own.orders), completions=len(completions), settlements=len(settled)
+    )
     with localcontext() as context:
         context.prec = 60
         for reading in (*evidence.readings, *evidence.rebalances):
@@ -421,6 +436,12 @@ def compared(world: worlds.World) -> tuple[GovernedPaperOwnHistoryEvidence, Coun
                 if rate is not None:
                     holds(quantity, rate)
                     seen["fill_rates"] += 1
+            # the class is that of the exact rate of 20 orders and stands beside no other check
+            classes = [(item.name.value, item.execution_class.value) for item in reading.checks if item.execution_class]
+            of_twenty = own.fill_rate(20, at)[2]
+            expected = [] if of_twenty is None else [("last_20_orders_fill_rate_above_0_70", class_of(of_twenty))]
+            assert classes == expected, at
+            seen["classes"] += len(classes)
         states = own.transitions()
     assert [(item.time_ns, PHASES.index(item.phase), item.state.value) for item in evidence.transitions] == states
     # what a decision finds in force: each stretch is new, and it carries the state of the latest transition behind it
@@ -449,3 +470,4 @@ def test_a_random_lineage_has_the_history_its_ledgers_prove(seed: int, states: s
     assert min(seen["trades"], seen["orders"] // 2, seen["fill_rates"] // 6, seen["sharpe_30d"]) >= 23
     assert (seen["edge_health"] >= 20) is (seed != 3231)  # without an exact drawdown there is no score
     assert seen["completions"] == 3
+    assert min(seen["settlements"], seen["classes"]) >= 20

@@ -1,7 +1,7 @@
 # S1 own-history construction v1
 
-> **Status: CONSTRUCTION CANDIDATE** (2026-12-31). It awaits its first protected independent audit, exact-head CI and a
-> human merge decision.
+> **Status: CONSTRUCTION CANDIDATE** (2026-12-31), repaired once after its first protected independent audit. It awaits
+> the re-audit of that repair, exact-head CI and a human merge decision.
 
 `S1_OWN_HISTORY_C1_C7_CONSTRUCTION_V1` builds the items C-1 to C-7 that the [measurement
 doctrine](s1_own_history_measurement_doctrine_adoption_v1.md) (D1 to D7) and the [residual
@@ -26,7 +26,7 @@ All modules are in `src/crypto_core/validation/`. The letters are used in the co
 | ACT `governed_paper_edge_activation.py` (new) | Composes the activation A_e from four decided legs | SIZ, GATE |
 | REG `governed_paper_regime_state.py` | The accepted regime evidence. New is a reader of its activation legs at any instant | SIZ, GATE |
 | INC `governed_paper_incubation_authority.py` | The accepted incubation authority. New is U1 to U4, measured on OWN | SIZ, GATE, SEAL |
-| ALL `governed_paper_allocation_envelope.py` | The accepted allocation. New is a timeline over decided comparisons | SIZ, SEAL |
+| ALL `governed_paper_allocation_envelope.py` | The accepted allocation. New is a timeline over decided comparisons, whose segments carry the weight and, apart from it, the exposure limit | SIZ, SEAL |
 | SIZ `governed_paper_sizing_chain.py` | The accepted sizing evidence. New is rule v3, which reads that timeline and derives the fill-time envelopes from it | GATE, SEAL |
 | GATE `governed_paper_entry_safety.py` | Rule set v15: the checks of v14, with the ones of section 5 read on the own history | SEAL |
 | SEAL `governed_admitted_variant_paper_execution.py` | Day seal v16 and lineage evidence v16 | Lineage verification |
@@ -76,6 +76,10 @@ order. Every fact has a coordinate and an instant from which it is known.
 - Windows and deadlines depend on nanoseconds alone. They are open at the old end and closed at the new one.
 - Later knowledge acts forward only. A reading that was unproven at its instant stays unproven, whatever is learned
   later.
+- Booking and knowledge are two facts. A settlement is booked at its liability instant, and its amount is visible from
+  the publication of its final rate. The evidence keeps both instants for each settlement, each opening NAV and each
+  closed trade. The digest of a day holds what its equity points show at their own instants, so no funding: the
+  settlements carry that, and with them the points give every equity exactly.
 - A replay proves what its dataset holds, not that the dataset holds everything. Wherever completeness matters, the
   coverage of an admitted source has to state it.
 
@@ -83,13 +87,13 @@ order. Every fact has a coordinate and an instant from which it is known.
 
 | Quantity | Definition | Without a value when |
 |---|---|---|
-| Own NAV (C-1) | Initial equity + realized − fees + funding + unrealized, exact, at every booking, mark, mark expiry and midnight | An open position has no valid mark, or a settlement is unpublished or may be missing |
+| Own NAV (C-1) | Initial equity + realized − fees + funding + unrealized, exact, at every booking, mark, mark expiry and midnight. It is verified once every settlement in it is published and an admitted source covers its settlements and its mark | An open position has no valid mark, or a settlement is unpublished or may be missing |
 | Daily return, Sharpe_30d and Sharpe_90d (C-2) | `NAV_end / NAV_start − 1`; mean over sample deviation (n − 1), times sqrt(365), over the latest 30 or 90 completed days | A day is unproven, days are too few, the variance is zero, or a NAV is not positive |
 | Signal stability (C-3) | `1 − CV / 2`, clamped, over the exact signed mean of the latest N final rates at every evaluation of the last 30 days | One evaluation had fewer than N rates, there are fewer than two evaluations, or the mean is not positive |
 | Hit rate (P-6) | Closed excursions with a positive exact net, over all closed ones; 0.5 below ten known ones | The outcome of one member is unknown |
 | Drawdown (P-5) | `1 − NAV / peak`, with the peak since genesis, never reset | Any stretch of an open position since genesis is unvalued or uncovered |
 | Edge health score (C-4) | 0.30 Sharpe + 0.25 hit rate + 0.25 drawdown + 0.20 stability | One component has no value |
-| Fill rate of the last 10 or 20 orders (C-5) | Equal-weighted mean of filled over requested quantity | One of them is unresolved, or there are too few |
+| Fill rate of the last 10 or 20 orders (C-5) | Equal-weighted mean of filled over requested quantity. The one of 20 also has its class | One of them is unresolved, or there are too few |
 
 **Four categories.** A quantity is defined, proven insufficient, missing or unproven, or complete but without a value.
 Only the second can be excepted by an incubation record. Too few days are proven insufficient only while each day so far
@@ -99,9 +103,18 @@ is known. A complete window with zero variance is the fourth category and never 
 rational plus one root minus another. A comparison is decided by integer bounds where they suffice and by squaring
 otherwise. The 18-digit bounds in the evidence are for reading; no comparison uses them.
 
-**What can be proven early.** The valued points alone can prove a drawdown of 5 percent or more, because more history can
-only raise the peak. A score or a fill rate fails before its window is full when every possible completion fails. Nothing
-passes early.
+**What can be proven early.** Two verified NAVs, the one of now and an earlier one, prove a fall at least as deep as the
+one between them, because whatever is missing between them can only raise the peak. At 5 percent or more that is a breach,
+although no exact drawdown exists. One verified NAV proves nothing, nor does a NAV that no source verifies: without an
+admitted source there is no bound, no episode and no refusal by drawdown. The bound is never above 1 and proves no pass. A
+score or a fill rate fails before its window is full when every possible completion fails. Nothing passes early.
+
+**Execution class (D5).** The exact fill rate of the last 20 orders is OPTIMAL above 0.90, DEGRADED above 0.70 up to 0.90
+itself, IMPAIRED from 0.50 up to 0.70 itself, and HALTED below 0.50. Only OPTIMAL and DEGRADED activate the edge. The check
+names the class, and so do the fill-rate leg, the allocation candidate and FB-ACTIVATION. A rate without a value has no
+class, also where every completion of it is refused. The class is this leg's alone: an OPTIMAL execution condition would
+also need the exchange's latency and API health, which stay unproven (X-H1). The fill rate of 10 orders is the entry veto
+NT-X02 and has no class.
 
 **States.** `STATE_NOT_ESTABLISHED` is a status of the evidence, not a state. The first proven score, or a proven breach,
 establishes the first state. DISABLED leaves only for WARNING, after 48 hours in which every observation proves at least
@@ -123,7 +136,7 @@ changes with each longer replay; `submission_id` is built from the content and s
 | NT-E04 | Score above 0.50 | Not above it, and only while the genesis sleeve is the whole portfolio | U1 |
 | NT-X02 | Fill rate of 10 orders at least 0.50 | Below it, or below it for every completion | U3 |
 | FB-ACTIVATION | Market-state columns, fill rate of 20 orders above 0.70, exchange health | One proven refusal of any leg | U4, for the fill-rate leg alone |
-| ENVELOPE-FIT | Usage against the allocation at the decision | Above the envelope, or any usage of a proven non-member | An incubation member within 0.08 of NAV |
+| ENVELOPE-FIT | Usage against the exposure limit at the decision | Above the weight, above half of it under a proven DECAY_ALERT, or any usage of a proven non-member | An incubation member within 0.08 of NAV |
 | SCALE-1, score term | Score at least 0.70 | Below it | U1 |
 | SCALE-1, DE-WEIGHT term | No DECAY_ALERT | A proven alert | U1 and U2 |
 
@@ -140,6 +153,28 @@ weight 2/5. One candidate whose fill-rate leg and Sharpe_30d are both open, and 
 has no weight, only the exposure bound 2/25. A proven refusal makes a non-member with the envelope 0. Everything else is
 unknown and has no envelope at all. A decision and a fill both read the segment that contains their own instant.
 
+**Exposure limit under a DECAY_ALERT (PRDV4 §1.7, companion §4.3).** The weight stays 2/5 and the residual 3/5; the limit
+of what an order may add is a second value beside them.
+
+| DECAY_ALERT at the instant | Weight | Limit |
+|---|---|---|
+| Proven absent | 2/5 | 2/5 |
+| Proven | 2/5 | 1/5 |
+| Neither: Sharpe_90d or Sharpe_30d missing, unproven or without a value | 2/5 | 1/5, the only value both answers allow |
+
+- The factor 1/2 comes after the projection. The floor of 0.05 takes nothing of it back, and the released share goes to no
+  other edge.
+- The limit follows the alert from the instant that decides it, not from the next midnight on. A member therefore starts
+  with 1/5 and reaches 2/5 once its 90th day proves that there is no alert.
+- SCALE-1 refuses the entry of a decision under a proven alert as well. That is a refusal and no second factor.
+- An order admitted before an alert does not fill after it. An alert is proven when a day ends, and that midnight finds the
+  waiting order unresolved: the fill rate is open, no membership is proven, and the fill has no limit to use.
+- Usage above 1/5 while the alert is open is blocked, not refused. An incubation member keeps 2/25 and a non-member 0.
+- A member whose first 90 days are not over enters on an exception of the incubation record, so that record's own bound of
+  2/25 applies to its fill as well. It is the tighter one until day 90.
+- The engine asks for the limit where a fill adds exposure. A position that a lower limit finds open stays as it is until
+  its own exit, and every reduction passes: no accepted rule sells for a DE-WEIGHT.
+
 ## 6. One causal fixed point
 
 The own history follows from a run whose admissions it decides. The seal settles both together: it starts with every
@@ -153,9 +188,21 @@ reproduced itself, that order was broken: the day is refused, and no order is ch
 The same argument gives the prefix rule. A longer replay repeats every earlier fact, so each seal can require that the
 prefix before its day equals the one the previous seal closed with.
 
+A prefix holds what was visible before its cut and nothing else. Of a settlement booked before the cut and published at or
+after it, it holds the liability instant alone; the opening NAV and the closed trade that contain it keep their other facts
+and lose their amounts. Two lineages that differ only in such a rate have one prefix. The moment the rate is visible, the
+next prefix binds it, and a change of any amount that was visible is another prefix.
+
+The engine's outcome is another record: it books each settlement at its liability with the rate that later became final,
+as accepted main does. A replay without that rate is refused, so a day whose last settlement is still unpublished at its
+end cannot be sealed then. Nothing here changes that rule.
+
 Tests: L `the_fixed_point_settles_the_envelopes_with_the_refusals_or_settles_nothing`,
 H `every_shorter_replay_is_the_exact_prefix_of_a_longer_one`,
-L `a_shorter_replay_is_the_exact_prefix_of_the_whole_life`.
+H `two_histories_that_differ_only_in_a_later_publication_have_one_past`,
+H `a_prefix_binds_each_known_amount_beside_an_earlier_unknown_one`,
+L `a_shorter_replay_is_the_exact_prefix_of_the_whole_life`,
+L `a_rate_published_hours_after_its_settlement_crosses_no_seal_early`.
 
 ## 7. Independent verification
 
@@ -207,7 +254,7 @@ It takes as given:
 | R-1, weights of two or more members | BLOCKED. No rounding stands in for an irrational weight | D `two_proven_members_stay_blocked_until_their_irrational_weights_are_decided` |
 | R-2, release authorization | The production table admits no release | S `production_admits_no_artifact_and_the_test_table_only_synthetic_ones`<br>S `a_fresh_passing_revalidation_of_the_same_subject_grounds_a_release` |
 | R-3, when a revalidation was known | A statement of the release, which nothing here proves | S `a_release_without_one_of_its_grounds_is_refused` |
-| E-1, source qualification | The production table admits no source, so no quantity is defined and nothing is excepted | H `the_production_table_admits_no_source`<br>H `an_approval_or_a_revocation_acts_at_its_own_nanosecond`<br>L `an_entry_needs_every_table_and_every_covered_class` |
+| E-1, source qualification | The production table admits no source, so no quantity is defined, no NAV is verified and nothing is excepted. Only a fill rate that no completion could lift still refuses, because it rests on the engine's own orders | H `the_production_table_admits_no_source`<br>H `without_a_source_no_nav_is_verified_and_no_fall_of_it_disables_anything`<br>H `an_approval_or_a_revocation_acts_at_its_own_nanosecond`<br>L `an_entry_needs_every_table_and_every_covered_class` |
 | E-1, exchange health (X-H1) | Unproven in production, so A_e never passes. A simulated fill proves nothing about it | A `exchange_health_is_unproven_in_production_and_stated_only_by_a_test`<br>L `an_entry_needs_every_table_and_every_covered_class` |
 | E-2, provenance of the signal | The executed binding is a field of the source qualification, and production admits none | S `a_foreign_reordered_or_malformed_context_is_refused`<br>H `an_observed_fact_the_ledgers_do_not_carry_is_refused` |
 | E-3, registry bases and signed decisions | Unchanged. No incubation record is created or approved | I `a_class_is_covered_only_under_an_active_record_that_selects_it`<br>L `in_production_the_first_day_of_an_own_history_lineage_is_blocked` |
@@ -232,6 +279,9 @@ These follow from the adopted texts. None is changed here.
 6. **A lineage has one source.** After its revocation nothing is proven again, and no second source can take its place.
 7. **Two submissions never share a nanosecond.** The engine keeps one order in flight, and a book is later than the order
    it fills. The rows of the doctrine about equal submission instants have no case here.
+8. **After day 90, a position held over a midnight halves the limit for a moment.** The day it closes is unknown until its
+   settlement is published, so nothing excludes an alert until then, 10 seconds later in the test worlds. Only an
+   increase of the position in that gap could meet the lower limit.
 
 ## 11. Coverage
 
@@ -266,7 +316,7 @@ Every item is rebuilt by the public verifier of OWN and again by SEAL for each d
 | C-4 | C-1 to C-3 → OWN, EST → GATE, ALL | L `a_disabled_edge_enters_again_only_after_its_recovery_and_a_second_breach_locks_it`<br>R `a_random_lineage_has_the_history_its_ledgers_prove` | L `a_proven_bad_score_is_refused_on_an_active_record_and_a_proven_reduction_before_any_score`<br>H `a_gap_that_is_never_closed_leaves_the_state_unproven_for_good` |
 | C-5 | ENG orders → OWN → INC, GATE, ACT | E `every_submission_is_observed_once_with_its_exact_quantities_and_end`<br>L `ten_sealed_days_enter_on_real_exceptions_and_then_on_an_ordinary_fill_rate` | L `one_more_unusable_book_refuses_the_same_entry_under_the_same_active_record`<br>L `an_order_pending_at_a_seal_stays_unknown_there_and_resolves_only_later` |
 | C-6 | OWN → INC → GATE, SIZ | I `a_record_over_all_five_classes_graduates_when_the_last_own_history_is_complete`<br>H `each_covered_class_completes_where_its_last_member_is_known` | I `a_completion_after_the_bound_cannot_graduate_an_expired_record`<br>I `a_missing_or_disputed_history_is_ordinary_and_never_excepted` |
-| C-7 | OWN, INC, REG → GATE, ACT, ALL, SIZ → ENG envelopes, SEAL | L `a_lineage_lives_from_its_first_exceptions_through_graduation_to_its_own_decay` | L `an_entry_needs_every_table_and_every_covered_class`<br>L `a_fill_reads_the_envelope_of_its_instant_and_a_refused_order_stays_counted` |
+| C-7 | OWN, INC, REG → GATE, ACT, ALL, SIZ → ENG envelopes, SEAL | L `a_lineage_lives_from_its_first_exceptions_through_graduation_to_its_own_decay` | L `an_entry_needs_every_table_and_every_covered_class`<br>L `a_fill_reads_the_envelope_of_its_instant_and_a_refused_order_stays_counted`<br>L `an_order_that_meets_the_halved_limit_is_refused_at_its_fill` |
 
 ### 11.2 Paths into an entry
 
@@ -281,10 +331,12 @@ refuses.
 | EF-8 → NT-E02 | L `ten_sealed_days_enter_on_real_exceptions_and_then_on_an_ordinary_fill_rate` | L `an_ef8_disable_keeps_an_entry_out_or_ends_its_order_and_moves_no_own_state` |
 | 10 orders → NT-X02, SYSTEM-STATE | L `ten_sealed_days_enter_on_real_exceptions_and_then_on_an_ordinary_fill_rate` (exactly 1/2) | L `one_more_unusable_book_refuses_the_same_entry_under_the_same_active_record` (4/10)<br>G `the_system_state_counts_a_proven_fill_rate_failure_and_nothing_an_exception_leaves_open` |
 | 20 orders → A_e → FB-ACTIVATION | L `a_lineage_lives_from_its_first_exceptions_through_graduation_to_its_own_decay` | L `one_more_unusable_book_refuses_the_same_entry_under_the_same_active_record` (14/20 at best)<br>H `the_activation_fill_leg_needs_strictly_more_than_0_70_over_20_orders` |
+| Class of 20 orders → A_e, allocation, FB-ACTIVATION | G `the_activation_shows_the_class_of_the_fill_rate_and_of_nothing_else`<br>D `the_execution_class_of_a_candidate_fits_its_activation` | A `a_leg_never_carries_a_class_its_status_cannot_have`<br>H `a_fill_rate_of_exactly_one_half_is_impaired_and_below_it_halted` |
 | Market state → A_e | L `the_market_state_leg_is_read_from_the_lineages_own_books` | L `an_entry_needs_every_table_and_every_covered_class` (no books) |
 | Exchange health → A_e | none in production; a test states it | A `exchange_health_is_unproven_in_production_and_stated_only_by_a_test` |
 | Score → SCALE-1 | L `a_lineage_lives_from_its_first_exceptions_through_graduation_to_its_own_decay` | L `a_proven_bad_score_is_refused_on_an_active_record_and_a_proven_reduction_before_any_score` |
 | DECAY_ALERT → SCALE-1 | L `a_lineage_lives_from_its_first_exceptions_through_graduation_to_its_own_decay` (day 91) | the same lineage on day 93<br>L `the_decay_that_refuses_day_93_is_the_ledgers_own_arithmetic`<br>H `the_decay_alert_is_strictly_below_half_with_its_sign` |
+| DECAY_ALERT → limit → decision, fill | D `an_alert_moves_the_limit_from_its_own_instant_and_nothing_else_of_the_allocation`<br>L `an_order_that_meets_the_halved_limit_is_refused_at_its_fill` (the same order at 19.8 and at 7.9 percent)<br>L `the_same_order_fills_once_90_days_exclude_the_alert` | L `an_order_that_meets_the_halved_limit_is_refused_at_its_fill`<br>L `an_order_on_its_way_when_an_alert_is_proven_never_fills`<br>D `a_members_usage_fits_the_limit_of_its_alert_exactly`<br>L `a_schedule_that_gives_a_member_its_whole_weight_under_an_open_alert_is_not_its_own` |
 | BOOST → allocation | D `the_single_proven_member_has_the_exact_rational_two_fifths_and_boost_cannot_move_it` | H `boost_needs_all_three_strict_conditions`<br>H `a_missing_ratio_leaves_boost_open_only_for_its_covered_class` |
 | Member → weight 2/5 | L `a_lineage_lives_from_its_first_exceptions_through_graduation_to_its_own_decay` | D `an_unknown_candidate_blocks_every_membership_but_never_a_proven_non_member`<br>D `two_proven_members_stay_blocked_until_their_irrational_weights_are_decided` |
 | Incubation member → 2/25 | D `an_incubation_member_fits_up_to_exactly_eight_percent_of_the_nav_and_is_excepted_never_passed` | D `an_incubation_member_has_no_weight_and_needs_both_legs_open_together`<br>L `an_exhausted_record_ends_the_membership_at_the_first_rebalance_after_its_last_attempt`<br>G `an_incubation_envelope_is_excepted_only_while_its_record_is_active` |
@@ -299,7 +351,7 @@ refuses.
 | D2 | OWN | H `the_exact_mean_decides_where_its_rendering_says_the_opposite`<br>H `one_evaluation_is_not_enough_and_a_constant_signal_is_perfectly_stable` |
 | D3 | OWN, EST | H `a_score_below_0_30_disables_and_recovers_after_48_hours_at_0_40`<br>M `the_first_proven_score_establishes_the_state_of_its_side_of_each_threshold` |
 | D4 | ENG, OWN | E `every_submission_is_observed_once_with_its_exact_quantities_and_end`<br>E `a_protective_attempt_is_an_order_from_its_admission_on` |
-| D5 | OWN | H `the_fill_rates_are_equal_weighted_exact_and_only_over_submitted_orders`<br>H `the_activation_fill_leg_needs_strictly_more_than_0_70_over_20_orders` |
+| D5 | OWN, ACT | H `the_fill_rates_are_equal_weighted_exact_and_only_over_submitted_orders`<br>H `the_activation_fill_leg_needs_strictly_more_than_0_70_over_20_orders`<br>H `the_execution_class_has_its_four_exact_limits`<br>H `a_fill_rate_of_exactly_one_half_is_impaired_and_below_it_halted` |
 | D6 | OWN, INC, GATE | G `each_check_is_its_own_decided_comparison`<br>I `a_missing_or_disputed_history_is_ordinary_and_never_excepted` |
 | D7 | all | section 9; the production tables are empty |
 | P-1 | OWN | table P-1 below |
@@ -321,8 +373,8 @@ refuses.
 | RD-5 | EST | M `without_a_proven_score_no_state_is_established_and_a_breach_alone_establishes_disabled`<br>M `every_interruption_restarts_the_48_hours` |
 | RD-6 | GATE | L `a_disabled_edge_enters_again_only_after_its_recovery_and_a_second_breach_locks_it`<br>G `each_check_is_its_own_decided_comparison` |
 | RD-7 | SRC, EST | S `the_genesis_admission_and_an_advancing_readmission_consume_their_evidence` (both orders of the two uses)<br>M `a_release_spends_its_revalidation_once_and_an_earlier_episode_still_counts` |
-| RD-8 | OWN | H `a_day_that_waits_for_a_settlement_is_unproven_not_insufficient` |
-| RD-9 | OWN | H `a_breach_of_the_drawdown_limit_is_proven_without_any_source`<br>H `a_stale_mark_ends_every_exact_drawdown_for_good_but_not_a_later_proven_breach` |
+| RD-8 | OWN | H `a_day_that_waits_for_a_settlement_is_unproven_not_insufficient`<br>H `a_nav_that_waits_for_its_final_rate_breaches_when_the_rate_is_published_and_not_before` |
+| RD-9 | OWN | H `a_breach_needs_the_nav_of_now_and_an_earlier_one_each_verified`<br>H `the_bound_beside_a_missing_drawdown_is_that_of_the_verified_navs_alone`<br>H `a_peak_that_is_verified_later_raises_the_bound_from_then_on_and_never_before`<br>H `a_pair_of_navs_breaches_at_exactly_5_percent_and_not_one_price_unit_before_it`<br>H `without_a_source_no_nav_is_verified_and_no_fall_of_it_disables_anything`<br>H `a_stale_mark_ends_every_exact_drawdown_for_good_but_not_a_later_proven_breach` |
 | RD-10 | ENG | E `the_path_books_every_change_exactly_and_follows_the_mark_of_an_open_position`<br>E `a_mark_has_a_point_of_its_own_unless_a_settlement_of_its_nanosecond_reads_it`<br>E `a_mark_goes_stale_once_unless_a_newer_one_is_visible_by_then` |
 | RD-11 | ENG, OWN | H `a_fill_at_a_decisions_own_nanosecond_comes_after_that_decision`<br>H `an_attempt_that_a_fill_leaves_behind_is_an_order_after_that_fill_and_after_its_decision` |
 | RD-12 | ENG, OWN | E `an_order_without_a_book_ends_where_its_window_closes`<br>E `the_end_of_the_evaluation_closes_no_window`<br>H `an_order_that_met_no_book_counts_zero_only_where_no_book_can_be_missing` |
@@ -335,10 +387,10 @@ refuses.
 | Id | Tests |
 |---|---|
 | FA-1 | H `every_scheduled_evaluation_is_a_member_whatever_became_of_it` |
-| FA-2 | H `a_gap_closed_later_acts_from_its_knowledge_and_rewrites_nothing`<br>L `the_next_day_refuses_a_rewritten_history_and_a_rewritten_or_backfilled_source` |
+| FA-2 | H `a_gap_closed_later_acts_from_its_knowledge_and_rewrites_nothing`<br>H `two_histories_that_differ_only_in_a_later_publication_have_one_past`<br>H `a_publication_at_the_end_of_a_day_belongs_to_the_next_one`<br>L `the_next_day_refuses_a_rewritten_history_and_a_rewritten_or_backfilled_source` |
 | FA-3 | H `a_fill_at_a_decisions_own_nanosecond_comes_after_that_decision`<br>H `an_attempt_that_a_fill_leaves_behind_is_an_order_after_that_fill_and_after_its_decision` |
 | FA-4 | H `a_recovery_starts_when_the_last_evaluation_beside_a_gap_has_left_the_window`<br>M `every_interruption_restarts_the_48_hours` |
-| FA-5 | M `a_second_episode_counts_only_inside_the_half_open_30_days`<br>R `a_random_lineage_has_the_history_its_ledgers_prove` |
+| FA-5 | M `a_second_episode_counts_only_inside_the_half_open_30_days`<br>H `a_fall_that_nobody_verifies_opens_no_episode_and_locks_nothing`<br>R `a_random_lineage_has_the_history_its_ledgers_prove` |
 | FA-6 | M `neither_a_score_nor_the_lapse_of_14_days_ends_a_quarantine` |
 | FA-7 | G `an_ef8_refusal_stands_before_every_state_of_the_own_history`<br>L `an_ef8_disable_keeps_an_entry_out_or_ends_its_order_and_moves_no_own_state` |
 | FA-8 | E `an_intent_refused_before_its_submission_is_no_order` |
@@ -408,12 +460,12 @@ P-1/3 is the third row under "Signal population (P-1)" there, and so on.
 | P-4/15 | An attempt refused at its fill | L `an_ef8_disable_keeps_an_entry_out_or_ends_its_order_and_moves_no_own_state`<br>I `attempts_and_orders_are_separate_populations` |
 | P-5/1 | One edge | S `a_lineage_comes_from_a_verified_genesis_authority_alone`<br>H `a_foreign_or_changed_input_is_refused` |
 | P-5/2 | A flow that no ledger explains | H `an_observed_fact_the_ledgers_do_not_carry_is_refused` |
-| P-5/3 | A late funding publication | H `a_day_that_waits_for_a_settlement_is_unproven_not_insufficient` |
+| P-5/3 | A late funding publication | H `a_day_that_waits_for_a_settlement_is_unproven_not_insufficient`<br>H `a_nav_that_waits_for_its_final_rate_breaches_when_the_rate_is_published_and_not_before` |
 | P-5/4, P-5/5 | A missing or stale mark; an incomplete peak | H `a_stale_mark_ends_every_exact_drawdown_for_good_but_not_a_later_proven_breach`<br>H `a_mark_gap_matters_only_while_a_position_is_open` |
 | P-5/6 | The peak starts at the genesis NAV | E `the_path_books_every_change_exactly_and_follows_the_mark_of_an_open_position`<br>H `exactly_5_percent_disables_and_one_price_unit_less_does_not` |
 | P-5/7 | No reset of the peak | H `the_peak_is_never_reset_and_a_recovered_nav_recovers_the_score` |
 | P-5/8, P-5/9 | Exactly 0.05, and below | H `exactly_5_percent_disables_and_one_price_unit_less_does_not` |
-| P-5/10, P-5/11 | A lower bound at the limit, and below it | H `a_breach_of_the_drawdown_limit_is_proven_without_any_source` |
+| P-5/10, P-5/11 | A lower bound at the limit, and below it | H `a_pair_of_navs_breaches_at_exactly_5_percent_and_not_one_price_unit_before_it`<br>H `a_breach_needs_the_nav_of_now_and_an_earlier_one_each_verified` |
 | P-6/1, P-6/2 | Partial fills; an open excursion | H `the_partial_fills_of_one_excursion_are_one_trade` |
 | P-6/3 | Zero net | H `a_zero_net_trade_is_a_counted_non_win` |
 | P-6/4 | Fees turn a gain into a loss | H `fees_turn_a_positive_gross_into_a_counted_non_win` |
@@ -459,6 +511,6 @@ Numbered in the same way. A row that an earlier table already covers names that 
 | Quality/7 | Distinct orders at one nanosecond | row P-4/12 |
 | Quality/8 | Another lineage or exchange | S `a_foreign_reordered_or_malformed_context_is_refused`<br>I `evidence_of_another_lineage_horizon_or_seal_is_refused` |
 | Quality/9, 10 | Latest 10 and 20, equal weights | row P-4/14 |
-| Quality/11 | Exactly 0.50, 0.70 and 0.90 | H `the_entry_veto_fails_strictly_below_one_half_of_10_orders`<br>H `the_activation_fill_leg_needs_strictly_more_than_0_70_over_20_orders` |
+| Quality/11 | Exactly 0.50, 0.70 and 0.90 | H `the_entry_veto_fails_strictly_below_one_half_of_10_orders`<br>H `the_activation_fill_leg_needs_strictly_more_than_0_70_over_20_orders`<br>H `a_fill_rate_of_exactly_one_half_is_impaired_and_below_it_halted` |
 | Quality/12 | Fewer than N orders | H `a_refusal_every_completion_shares_is_proven_before_ten_orders_exist`<br>I `each_reading_leaves_the_exception_alone_and_for_good`<br>L `an_entry_needs_every_table_and_every_covered_class` |
 | Quality/13 | Simulated fills as venue health | A `exchange_health_is_unproven_in_production_and_stated_only_by_a_test` |

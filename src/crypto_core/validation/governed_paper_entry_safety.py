@@ -332,9 +332,10 @@ the earlier rule sets name a missing producer:
 * NT-E02 reads the edge state behind the EF-8 check: DISABLED and QUARANTINE FAIL, an established and enabled state PASSes;
 * NT-X02 reads the fill rate of the last 10 orders. SYSTEM-STATE counts its FAIL as the proven condition it is;
 * FB-ACTIVATION composes the volatility, liquidity, spread and modelled-latency columns of the regime evidence, the fill rate
-  of the last 20 orders and the exchange health (X-H1), which production leaves unproven;
+  of the last 20 orders with its exact class (OPTIMAL, DEGRADED, IMPAIRED or HALTED once it is defined) and the exchange
+  health (X-H1), which production leaves unproven;
 * SCALE-1 reads its edge-health term (a score of at least 0.70) and its DE-WEIGHT term (no DECAY_ALERT), and ENVELOPE-FIT the
-  decided allocation of ``governed_paper_sizing_chain``;
+  decided allocation of ``governed_paper_sizing_chain``, whose limit is half the weight unless a DECAY_ALERT is proven absent;
 * the incubation authority measures U1 to U4 on the same evidence (evidence v3). A check that only missing own history of
   covered classes leaves open is ``COLD_START_EXCEPTED`` under an ACTIVE record. A proven FAIL never is.
 
@@ -533,6 +534,7 @@ from crypto_core.validation.governed_paper_sizing_chain import (
     GovernedPaperSizingOwnHistory,
     GovernedPaperSizingReading,
     derive_governed_paper_sizing_evidence,
+    governed_paper_sizing_evidence_to_dict,
     governed_paper_sizing_reading_digest,
 )
 from crypto_core.validation.governed_paper_system_state import (
@@ -1154,6 +1156,8 @@ def _evidence_payload(evidence: GovernedPaperEntrySafetyEvidence) -> dict[str, o
     """
 
     payload = _to_payload(evidence)
+    if evidence.sizing_evidence is not None:  # its own wire payload: a reading before v3 has no exposure limit
+        payload["sizing_evidence"] = governed_paper_sizing_evidence_to_dict(evidence.sizing_evidence)
     if evidence.incubation_evidence is not None:  # its own wire payload: a v1 evidence has no own-history field
         payload["incubation_evidence"] = governed_paper_incubation_evidence_to_dict(evidence.incubation_evidence)
     if evidence.rule_set_id not in (
@@ -1799,7 +1803,8 @@ _LEGACY_ACTIVATION = _regime("FB-ACTIVATION", "family_b_activation_not_produced"
 
 def _activation(observation: _Observation) -> _Outcome:
     """FB-ACTIVATION: the §1.5 row B columns of the decision, with the fill rate of its own last 20 orders and the exchange
-    health under rule set v15 (its price regime is FB-REGIME's); exactly the accepted regime reading otherwise."""
+    health under rule set v15 (its price regime is FB-REGIME's); exactly the accepted regime reading otherwise. What is
+    observed names the class of a defined fill rate beside its leg; the condition as a whole has none while X-H1 is open."""
 
     facts = observation.own_history
     if facts is None:
@@ -1808,7 +1813,11 @@ def _activation(observation: _Observation) -> _Outcome:
         facts.reading.check(GovernedPaperOwnHistoryCheckName.FILL_RATE_20), _excepted_classes(observation)
     )
     found = compose_governed_paper_edge_activation((facts.market_state, fill_rate, facts.exchange_health))
-    observed = ";".join(f"{item.name.value}={item.status.value}" for item in found.legs)
+    observed = ";".join(
+        f"{item.name.value}={item.status.value}"
+        + ("" if item.execution_class is None else f":{item.execution_class.value}")
+        for item in found.legs
+    )
     evidence = (observation.regime.evidence_digest, facts.evidence_digest)  # type: ignore[union-attr]
     return _Outcome(_ACTIVATION_STATUS[found.status], observed, found.reason, evidence)
 
@@ -3070,8 +3079,9 @@ def _own_history_rules(rule_set: dict[str, object]) -> None:
             "sizing_rule_digest": GOVERNED_PAPER_SIZING_OWN_HISTORY_RULE_DIGEST,
             "source": "the_sizing_evidence_derived_as_before_with_the_decided_allocation_of_the_own_history_the_regime_"
             "evidence_and_the_incubation_authority_never_accepted",
-            "ENVELOPE-FIT": "pass_member_usage_le_weight_times_nav_cold_start_excepted_incubation_member_usage_le_0_08_nav_"
-            "under_an_active_record_fail_above_either_non_member_positive_or_any_usage_above_0_40_nav_otherwise_blocked",
+            "ENVELOPE-FIT": "pass_member_usage_le_limit_times_nav_the_weight_halved_unless_decay_alert_is_proven_absent_"
+            "cold_start_excepted_incubation_member_usage_le_0_08_nav_under_an_active_record_fail_above_the_weight_the_limit_"
+            "of_a_proven_decay_alert_or_0_08_non_member_positive_or_any_usage_above_0_40_nav_otherwise_blocked",
             "incubation": "one_incubation_member_within_w_inc_under_an_active_record",
         },
         incubation_rule={
@@ -3104,14 +3114,17 @@ def _own_history_rules(rule_set: dict[str, object]) -> None:
             "under_every_completion_blocked_with_an_unresolved_order_in_the_window",
             "FB-ACTIVATION": "pass_iff_every_column_is_proven_allowed_the_last_20_orders_fill_rate_is_above_0_70_and_the_"
             "exchange_health_is_proven_fail_on_any_proven_refusal",
+            "fill_rate_class": "of_a_defined_last_20_orders_fill_rate_optimal_above_0_90_degraded_above_0_70_to_0_90_"
+            "impaired_from_0_50_to_0_70_halted_below_0_50_none_while_it_is_undefined",
+            "drawdown": "a_missing_exact_drawdown_refuses_only_on_two_navs_the_source_verifies_5_percent_or_more_apart",
             "SCALE-1": "alpha_edge_is_1_iff_the_score_is_at_least_0_70_and_de_weight_is_1_iff_decay_alert_is_proven_absent",
             "SYSTEM-STATE": "counts_a_proven_nt_x02_condition_an_exception_proves_nothing_about_a_condition",
             "cold_start": "a_check_is_excepted_iff_missing_own_history_of_classes_the_active_record_excepts_is_all_that_"
             "leaves_it_open_a_proven_fail_never",
             "lifecycle": "the_receipts_are_one_chain_from_the_genesis_and_refuse_from_the_invalidation_of_the_evaluation",
             "unproven": ["X-H1", "R-1_two_or_more_members", "R-2", "R-3", "E-2"],
-            "production": "the_production_table_admits_no_source_and_no_release_so_no_reading_is_defined_and_only_what_the_"
-            "engine_itself_proves_refuses_a_drawdown_breach_or_a_fill_rate_no_completion_lifts",
+            "production": "the_production_table_admits_no_source_and_no_release_so_no_reading_is_defined_no_nav_is_verified_"
+            "and_only_a_fill_rate_no_completion_lifts_refuses",
             "admission": "every_reading_is_a_fact_of_what_precedes_its_decision_in_the_replay_the_settled_refusals_bounds_"
             "envelopes_and_plan_are_unique",
         },
@@ -3453,6 +3466,7 @@ def _canonical_own_history(observation: GovernedPaperEntrySafetyObservation) -> 
         or type(reading.checks) is not tuple
         or [item.name for item in reading.checks] != list(GovernedPaperOwnHistoryCheckName)
         or any(type(item.status) is not GovernedPaperOwnHistoryCheckStatus for item in reading.checks)
+        or not all(item.execution_class_fits() for item in reading.checks)
     ):
         raise _fail("observation_malformed:own_history_reading")
     for leg, name in (
@@ -3463,6 +3477,7 @@ def _canonical_own_history(observation: GovernedPaperEntrySafetyObservation) -> 
             type(leg) is not GovernedPaperEdgeActivationLeg
             or leg.name is not name
             or type(leg.status) is not GovernedPaperEdgeActivationStatus
+            or leg.execution_class is not None
         ):
             raise _fail("observation_malformed:own_history_activation_leg")
 
@@ -3607,6 +3622,7 @@ def _canonical_sizing(observation: GovernedPaperEntrySafetyObservation) -> None:
         or reading.target_direction != observation.target_direction
         or type(reading.envelope_status) is not GovernedPaperEnvelopeFitStatus
         or type(reading.depth_status) is not GovernedPaperCtrDepthStatus
+        or (reading.exposure_limit is not None and observation.own_history is None)
         or any(type(text) is not str for text in (reading.envelope_observed, reading.depth_observed))
         or any(type(text) is not str or text == "" for text in (reading.envelope_reason, reading.depth_reason))
     ):

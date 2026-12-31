@@ -22,6 +22,7 @@ from crypto_core.validation import governed_paper_entry_safety as gate
 from crypto_core.validation import governed_paper_own_history as history_module
 from crypto_core.validation.governed_admitted_variant_paper_execution import (
     GovernedPaperDayOwnHistoryInputs,
+    GovernedPaperDaySealStatus,
     GovernedPaperExecutionStatus,
     build_governed_paper_day_seal,
     build_governed_paper_execution_evidence,
@@ -182,6 +183,16 @@ def decisions(found: object) -> dict[int, object]:
     """Every entry decision of a replay by its day."""
 
     return {(item.decision_time_ns - E(0)) // DAY: item for item in found.entry_safety.decisions}  # type: ignore[attr-defined]
+
+
+def decays(found: object) -> list[tuple[int, int, str]]:
+    """From when on a replay proves the DECAY_ALERT, its absence, or neither, as ``envelopes`` gives its windows."""
+
+    spans = found.entry_safety.own_history_evidence.decay_spans  # type: ignore[attr-defined]
+    return [
+        ((item.effective_from_ns - E(0)) // DAY, (item.effective_from_ns - E(0)) % DAY, item.status.value)
+        for item in spans
+    ]
 
 
 def envelopes(schedule: object) -> list[tuple[int, int, str]]:
@@ -397,6 +408,8 @@ def test_a_forged_own_history_fact_never_verifies_even_resealed() -> None:
         (),
         (first, *rest[:-1]),  # without the one of this day
         (replace(first, max_exposure_fraction="2/5"), *rest),  # the weight of a member for an incubation member
+        (replace(first, max_exposure_fraction="1/5"), *rest),  # the halved limit of one
+        (replace(first, max_exposure_fraction="1/25"), *rest),  # and W_INC halved, which no alert does
         (
             first,
             HistoricalExecutionExposureEnvelope(E(6), E(7), "2/25"),
@@ -438,6 +451,55 @@ def test_the_next_day_refuses_a_rewritten_history_and_a_rewritten_or_backfilled_
         inputs = GovernedPaperDayOwnHistoryInputs(source)
         with own.tables(), gpe.refused(reason):
             own.sealed_day((*days[:5], *life.after(days[5], **change)), story, own_history=inputs)
+
+
+def test_a_rate_published_hours_after_its_settlement_crosses_no_seal_early() -> None:
+    """The position of day 5 is open at the midnight of day 7. That settlement is booked there, in what day 7 opens with, and
+    its final rate is published six hours into the day. Days 5 to 8 are sealed one on the other: each prefix is the one the
+    day before closed with, and none holds the amount before it was visible."""
+
+    story = Story(
+        days=9,
+        carries=(5,),
+        tips=(Tip(E(5) + 500), Tip(E(8) + HOUR)),
+        delayed=((7, 6 * HOUR),),
+    )
+    days = own.sealed_days(overnight(), 10)[:5]  # the archives of the first five days are the same
+    with own.tables():
+        for _ in range(5, 9):
+            days = (*days, own.sealed_day(days, story))
+    assert [item.seal.status for item in days] == [gpe.SEALED] * 9
+    for before, after in zip(days[4:-1], days[5:], strict=True):
+        for name in ("own_history", "allocation"):
+            closed = getattr(before.seal, f"{name}_prefix_digest_close")
+            assert getattr(after.seal, f"{name}_prefix_digest_open") == closed
+    before_it = history_of(days[6])
+    assert before_it.settlements == ()  # it takes effect with the day that E(7) opens
+    for item in days[7:]:
+        history = history_of(item)
+        (settled,) = history.settlements
+        assert (settled.liability_ns, settled.published_ns) == (E(7), E(7) + 6 * HOUR)
+        opening = history.days[7]
+        assert (opening.opening_nav_visible_from_ns, opening.known_from_ns) == (E(7) + 6 * HOUR,) * 2
+        assert (reading_at(history, E(7)), reading_at(history, E(7) + 6 * HOUR)) == (
+            "MISSING_OR_UNPROVEN_HISTORY",
+            "DEFINED",
+        )
+    found = verified(days[8])
+    assert (found.intact, found.reason_codes) == (True, ())
+    # a rate that is not published by the end of the day after its settlement leaves that day without a seal
+    held = replace(story, delayed=((7, DAY + HOUR),))
+    with own.tables():
+        blocked = own.sealed_day(days[:7], held)
+    assert blocked.seal.status is GovernedPaperDaySealStatus.BLOCKED
+    assert (blocked.seal.own_history_prefix_digest_close, blocked.seal.own_history_evidence_digest) == ("", "")
+
+
+def reading_at(history: GovernedPaperOwnHistoryEvidence, at: int) -> str:
+    """The category of the drawdown at the evaluation of that instant."""
+
+    found = [item for item in (*history.rebalances, *history.readings) if item.time_ns == at]
+    return found[-1].quantity("drawdown").category.value
 
 
 def test_a_lineage_reads_its_own_history_from_day_0_or_never() -> None:
@@ -658,8 +720,27 @@ def test_a_lineage_lives_from_its_first_exceptions_through_graduation_to_its_own
     ]
     assert envelopes(found.schedule) == [
         *((day, 0, "2/25") for day in range(5, 22)),  # an incubation member while both of its readings are open
-        (30, 1, "2/5"),  # one leg alone open left the membership unknown for eight midnights; now it is proven
-        *((day, 0, "2/5") for day in range(31, 94)),
+        (30, 1, "1/5"),  # one leg alone open left the membership unknown for eight midnights; now it is proven
+        *((day, 0, "1/5") for day in range(31, 91)),  # the weight is 2/5, and nothing excludes a DECAY_ALERT yet
+        *((90, 1, "2/5"), (91, 0, "2/5"), (92, 0, "2/5")),  # the 90th day excludes it
+        *((92, 1, "1/5"), (93, 0, "1/5")),  # and the 92nd proves it, between two rebalances
+    ]
+    assert decays(found) == [(0, 0, "INSUFFICIENT"), (90, 1, "PASS"), (92, 1, "FAIL")]
+    timeline = found.entry_safety.sizing_evidence.allocation_timeline
+    members = [item for item in timeline.segments if item.limit in ("1/5", "2/5")]
+    assert {item.weight for item in members} == {"2/5"} and {item.start_ns for item in members} >= {
+        E(90) + 1,
+        E(92) + 1,
+    }
+    results = [item.result for item in timeline.rebalances if item.result.member_count]
+    assert {(item.weights[0].weight, item.residual) for item in results} == {("2/5", "3/5")}  # whatever the alert says
+    sized = {(item.decision_time_ns - E(0)) // DAY: item for item in found.entry_safety.sizing_evidence.readings}
+    assert [(day, sized[day].weight, sized[day].exposure_limit) for day in (21, 25, 31, 91, 93)] == [
+        (21, None, "2/25"),
+        (25, None, None),
+        (31, "2/5", "1/5"),
+        (91, "2/5", "2/5"),
+        (93, "2/5", "1/5"),
     ]
     assert statuses(entries[13]) == (OPEN,) * 7
     assert statuses(entries[21]) == (OPEN, OPEN, OPEN, PASS, OPEN, OPEN, OPEN)
@@ -738,6 +819,110 @@ def test_a_shorter_replay_is_the_exact_prefix_of_the_whole_life() -> None:
     pairs = list(zip(*orders_of))
     assert len(pairs) == 23 and all(left.submission_id == right.submission_id for left, right in pairs)
     assert not any(left.order_id == right.order_id for left, right in pairs)  # the engine's ids name the longer run
+
+
+# --- the limit of a member under an open or a proven alert -----------------------------------------------------------------------------------
+
+
+YOUNG = trips((7, 9, 11, 15, 17, 19), (5, 13, 21), idle=(25, 31), days=33)
+GROWN = (
+    trips(  # the win of day 61 leaves the 30 days with day 91, and what stays of them is a DECAY_ALERT from day 92 on
+        (7, 9, 11, 15, 17, 19, 31, 37, 43, 49, 55, 61, 73, 79),
+        (5, 13, 21, 67, 85, 89),
+        idle=(25, 91),
+        days=93,
+        protected_until=96,
+    )
+)
+
+
+def meeting(base: own.Story, mark: int, at: int, *, price: int = 1_990) -> own.Story:
+    """The entry order of the last decision of ``base`` meets its only book at ``at``, where a unit costs ``price`` and is
+    valued at ``mark``. The day of its decision reserves 2,000 a unit: just inside a fifth of the NAV, which is a little over
+    10,000."""
+
+    marks = tuple(sorted((*base.marks, (at - 400, F(mark)))))
+    return replace(base, marks=marks, tips=(*base.tips, Tip(at, F(price))), reserved=(max(base.carries), F(2_000)))
+
+
+def last_entry(found: object) -> tuple:
+    """What became of the last order a decision submitted."""
+
+    orders = found.entry_safety.own_history_evidence.orders  # type: ignore[attr-defined]
+    order = [item for item in orders if item.order_kind == "DECISION_INTENT"][-1]
+    return order.order_kind, order.fill_fraction, order.reason
+
+
+EXCEEDED = ("DECISION_INTENT", "0", "governed_paper_exposure_envelope_exceeded_at_fill")
+NOT_INCUBATED = ("DECISION_INTENT", "0", "governed_paper_incubation_envelope_exceeded_at_fill")
+FILLED = ("DECISION_INTENT", "1", "filled")
+
+
+def test_an_order_that_meets_the_halved_limit_is_refused_at_its_fill() -> None:
+    """The decision of day 31 is admitted just inside 1/5 of the NAV under a weight of 2/5. When its order meets a book, the
+    mark takes the unit to 20.5 percent: inside the weight and above the limit, because no 90 days exclude a DECAY_ALERT yet.
+    At 19.8 percent the limit lets it pass. The entry rests on an exception for those 90 days, so the bound of the incubation
+    record, 2/25, still refuses it there, and at 7.9 percent it fills."""
+
+    refused, passed, filled = (
+        replay(meeting(YOUNG, mark, E(31) + 500, price=price))
+        for mark, price in ((2_050, 1_990), (1_980, 1_990), (790, 795))
+    )
+    for found, last in ((refused, EXCEEDED), (passed, NOT_INCUBATED), (filled, FILLED)):
+        entry = decisions(found)[31]
+        assert (entry.entry_permitted, statuses(entry)[5]) == (True, PASS)
+        assert [item for item in envelopes(found.schedule) if item[0] == 31] == [(31, 0, "1/5")]
+        assert last_entry(found) == last
+    orders = [found.entry_safety.own_history_evidence.orders for found in (refused, passed)]
+    assert orders[0][-1].submission_id == orders[1][-1].submission_id  # a refused one stays a submitted order
+
+
+def test_the_same_order_fills_once_90_days_exclude_the_alert() -> None:
+    """The order that 1/5 refuses on day 31 meets the same book, at the same mark, on day 91: the limit is the weight."""
+
+    found = replay(meeting(GROWN, 2_050, E(91) + 500))
+    entry = decisions(found)[91]
+    assert (entry.entry_permitted, reasons(entry)["SCALE-1"]) == (True, "a9_prime_every_term_proven")
+    assert decays(found)[1] == (90, 1, "PASS")
+    assert [item for item in envelopes(found.schedule) if item[0] == 91] == [(91, 0, "2/5")]
+    assert last_entry(found) == FILLED
+
+
+def test_an_order_on_its_way_when_an_alert_is_proven_never_fills() -> None:
+    """An order waits five microseconds for a book here. The rate of day 91 is published two before the midnight that proves
+    the alert, the entry it brings is admitted without one, and its book comes one after it. That midnight finds the order
+    unresolved, so it proves no member and no limit, neither the whole weight nor half of it."""
+
+    late, book = E(92) - 2_000, E(92) + 1_000
+    # day 92 has no rate of its own: naming it only samples the cancel-to-trade records around that midnight
+    story = replace(meeting(GROWN, 2_050, book), carries=(*GROWN.carries, 92), delayed=((91, late - E(91)),))
+    story = replace(story, marks=tuple(sorted((*story.marks, (late - SECOND, F(40))))))
+    found = replay(story)
+    assert decisions(found)[91].entry_permitted is True
+    assert decays(found)[-1] == (92, 1, "FAIL")
+    assert last_entry(found) == ("DECISION_INTENT", "0", "governed_paper_exposure_envelope_unproven_at_fill")
+
+
+def test_a_schedule_that_gives_a_member_its_whole_weight_under_an_open_alert_is_not_its_own() -> None:
+    """The envelopes are derived. Were they the weights, the order above the limit would pass them and meet only the bound of
+    the incubation record, and the evaluation of that very schedule would still imply the halved limit: the two can never
+    meet, so no seal can carry it."""
+
+    story = meeting(YOUNG, 2_050, E(31) + 500)
+    derive, genuine = seal_module._derived_envelopes, replay(story)  # noqa: SLF001
+
+    def weights(found: GovernedPaperEntrySafetyEvidence) -> tuple:
+        return tuple(
+            replace(item, max_exposure_fraction="2/5") if item.max_exposure_fraction == "1/5" else item
+            for item in derive(found)
+        )
+
+    with pytest.MonkeyPatch.context() as patch, own.tables():
+        patch.setattr(seal_module, "_derived_envelopes", weights)
+        forged = own.settled(story)
+    assert last_entry(forged) == NOT_INCUBATED and last_entry(genuine) == EXCEEDED
+    assert [item[2] for item in envelopes(forged.schedule) if item[0] == 31] == ["2/5"]
+    assert derive(forged.entry_safety) == genuine.schedule.exposure_envelopes != forged.schedule.exposure_envelopes
 
 
 def test_the_same_inputs_give_the_same_evidence() -> None:
@@ -860,7 +1045,8 @@ def test_a_released_edge_starts_disabled_and_has_to_prove_its_48_hours_again() -
     ]
     assert statuses(entries[45]) == statuses(decisions(released(False))[45])
     assert (statuses(entries[51]), entries[51].entry_permitted) == ((*(PASS,) * 6, OPEN), True)  # type: ignore[attr-defined]
-    assert [item[2] for item in envelopes(found.schedule) if item[0] == 49] == ["0", "2/5", "2/5"]
+    # a member again, with the limit of one whose first 90 days are not over
+    assert [item[2] for item in envelopes(found.schedule) if item[0] == 49] == ["0", "1/5", "1/5"]
 
 
 # --- the one schedule that reproduces itself ----------------------------------------------------------------------------------------------------

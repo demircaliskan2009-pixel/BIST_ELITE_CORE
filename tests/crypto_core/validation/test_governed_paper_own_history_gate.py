@@ -35,6 +35,7 @@ from crypto_core.validation.governed_paper_incubation_authority import (
     governed_paper_incubation_reading_digest,
 )
 from crypto_core.validation.governed_paper_own_history import (
+    GovernedPaperExecutionClass,
     GovernedPaperOwnHistoryCategory,
     GovernedPaperOwnHistoryCheck,
     GovernedPaperOwnHistoryCheckName,
@@ -43,6 +44,7 @@ from crypto_core.validation.governed_paper_own_history import (
     GovernedPaperOwnHistoryReading,
     GovernedPaperOwnHistoryTrigger,
 )
+from crypto_core.validation.governed_paper_sizing_chain import governed_paper_sizing_reading_digest
 
 try:  # the module objects pytest collects (basename import), so their observations are shared
     import test_governed_paper_entry_safety as est
@@ -53,6 +55,7 @@ except ImportError:  # imported outside a pytest session
 
 S, Name = GovernedPaperEntrySafetyStatus, GovernedPaperOwnHistoryCheckName
 Decided, Leg = GovernedPaperOwnHistoryCheckStatus, GovernedPaperEdgeActivationStatus
+Class = GovernedPaperExecutionClass
 OWN = ("U1", "U2", "U3", "U4")
 EVIDENCE = "9" * 64
 MISSING = S.BLOCKED_ON_MISSING_INPUT
@@ -75,13 +78,16 @@ def reading(
     statuses: dict[GovernedPaperOwnHistoryCheckName, GovernedPaperOwnHistoryCheckStatus],
     state: GovernedPaperEdgeState = GovernedPaperEdgeState.ACTIVE,
 ) -> GovernedPaperOwnHistoryReading:
-    """A hand-made reading of decision 7: every comparison passes but the ones ``statuses`` names."""
+    """A hand-made reading of decision 7: every comparison passes but the ones ``statuses`` names. The last-20 fill rate has
+    a class where it is decided."""
 
     checks = []
     for name in Name:
         status = statuses.get(name, Decided.PASS)
         classes = OPEN_CLASSES[name] if status is Decided.INSUFFICIENT else ()
-        checks.append(GovernedPaperOwnHistoryCheck(name, status, classes, f"synthetic_{status.value.lower()}"))
+        rated = {Decided.PASS: Class.DEGRADED, Decided.FAIL: Class.HALTED} if name is Name.FILL_RATE_20 else {}
+        reason = f"synthetic_{status.value.lower()}"
+        checks.append(GovernedPaperOwnHistoryCheck(name, status, classes, reason, rated.get(status)))
     category = GovernedPaperOwnHistoryCategory.DEFINED
     return GovernedPaperOwnHistoryReading(
         trigger=GovernedPaperOwnHistoryTrigger.DECISION,
@@ -240,6 +246,39 @@ def test_the_activation_composes_the_market_state_the_fill_rate_and_the_exchange
     assert found.observed.count("=PASS") == 3 and found.evidence_record_digests[-1] == EVIDENCE  # noqa: PLR2004
 
 
+def test_the_activation_shows_the_class_of_the_fill_rate_and_of_nothing_else() -> None:
+    """The class stands behind the fill leg alone, also where another leg decides: an OPTIMAL fill rate beside an unproven
+    exchange health is no OPTIMAL execution condition."""
+
+    def observed(status: GovernedPaperOwnHistoryCheckStatus, found: object, **changes: Leg) -> tuple:
+        good = v15(FILL_RATE_20=status, **changes)  # type: ignore[arg-type]
+        facts = good.own_history
+        checks = tuple(
+            replace(item, execution_class=found) if item.name is Name.FILL_RATE_20 else item
+            for item in facts.reading.checks
+        )
+        given = replace(good, own_history=replace(facts, reading=replace(facts.reading, checks=checks)))
+        return outcome(given, "FB-ACTIVATION")[:2]
+
+    legs = GovernedPaperEdgeActivationLegName
+    shown = f"{legs.MARKET_STATE.value}={{}};{legs.FILL_RATE.value}={{}};{legs.EXCHANGE_HEALTH.value}={{}}"
+    for status, found, health, expected in (
+        (Decided.PASS, Class.OPTIMAL, Leg.PASS, (S.PASS, shown.format("PASS", "PASS:OPTIMAL", "PASS"))),
+        (Decided.PASS, Class.DEGRADED, Leg.PASS, (S.PASS, shown.format("PASS", "PASS:DEGRADED", "PASS"))),
+        (Decided.PASS, Class.OPTIMAL, Leg.BLOCKED, (MISSING, shown.format("PASS", "PASS:OPTIMAL", "BLOCKED"))),
+        (Decided.FAIL, Class.IMPAIRED, Leg.PASS, (S.FAIL, shown.format("PASS", "FAIL:IMPAIRED", "PASS"))),
+        (Decided.FAIL, Class.HALTED, Leg.PASS, (S.FAIL, shown.format("PASS", "FAIL:HALTED", "PASS"))),
+        (Decided.FAIL, None, Leg.PASS, (S.FAIL, shown.format("PASS", "FAIL", "PASS"))),
+        (
+            Decided.INSUFFICIENT,
+            None,
+            Leg.PASS,
+            (S.COLD_START_EXCEPTED, shown.format("PASS", "COLD_START_EXCEPTED", "PASS")),
+        ),
+    ):
+        assert observed(status, found, health=health) == expected
+
+
 # --- SCALE-1 and the system state ------------------------------------------------------------------------------------------------
 
 
@@ -312,6 +351,20 @@ def test_only_the_exact_facts_of_this_decision_are_evaluated() -> None:
     def read(**changes: object) -> dict[str, object]:
         return {"own_history": replace(facts, reading=replace(facts.reading, **changes))}
 
+    def classed(name: GovernedPaperOwnHistoryCheckName, found: object) -> dict[str, object]:
+        """The same reading with another class stated for one comparison."""
+
+        checks = facts.reading.checks
+        return read(
+            checks=tuple(replace(item, execution_class=found) if item.name is name else item for item in checks)
+        )
+
+    of_market = replace(facts.market_state, execution_class=Class.OPTIMAL)
+    of_health = replace(facts.exchange_health, execution_class=Class.OPTIMAL)
+    seed = replace(good.sizing.reading, exposure_limit="2/5", reading_digest="")
+    limited = replace(good.sizing, reading=replace(seed, reading_digest=governed_paper_sizing_reading_digest(seed)))
+    plain = replace(iat.v12(True), protective_lifecycle=True)
+
     mismatch, malformed = "own_history_facts_and_standings_mismatch", "own_history_reading"
     for changes, reason in (
         ({"own_history": None}, mismatch),
@@ -330,12 +383,23 @@ def test_only_the_exact_facts_of_this_decision_are_evaluated() -> None:
         (read(checks=(replace(facts.reading.checks[0], status="PASS"), *facts.reading.checks[1:])), malformed),
         ({"own_history": replace(facts, market_state=other)}, "own_history_activation_leg"),
         ({"own_history": replace(facts, exchange_health=True)}, "own_history_activation_leg"),
+        ({"own_history": replace(facts, market_state=of_market)}, "own_history_activation_leg"),
+        ({"own_history": replace(facts, exchange_health=of_health)}, "own_history_activation_leg"),
+        (classed(Name.FILL_RATE_20, None), malformed),
+        (classed(Name.FILL_RATE_20, Class.IMPAIRED), malformed),
+        (classed(Name.FILL_RATE_20, "DEGRADED"), malformed),
+        (classed(Name.FILL_RATE_10, Class.OPTIMAL), malformed),
+        (classed(Name.NO_DECAY_ALERT, Class.OPTIMAL), malformed),
         ({"protective_lifecycle": False}, "own_history_without_the_protective_lifecycle"),
     ):
         expected = f"^{est.code(f'observation_malformed:{reason}')}$"
         with pytest.raises(GovernedPaperEntrySafetyError, match=expected):
             evaluate_governed_paper_entry_safety(replace(good, **changes))  # type: ignore[arg-type]
     assert incubation is not None and evaluate_governed_paper_entry_safety(good).entry_permitted is False
+    # no rule set before v15 has an exposure limit beside the weight
+    with pytest.raises(GovernedPaperEntrySafetyError, match=f"^{est.code('observation_malformed:sizing_reading')}$"):
+        evaluate_governed_paper_entry_safety(replace(plain, sizing=limited))
+    assert evaluate_governed_paper_entry_safety(replace(good, sizing=limited)).decision_sequence == 7  # noqa: PLR2004
 
 
 # --- the identity of rule set v15 -----------------------------------------------------------------------------------------------------
@@ -364,6 +428,8 @@ def test_rule_set_v15_is_v14_read_on_the_own_history_and_v14_keeps_its_bytes() -
     # what stays refused is stated, and no earlier statement of an unproducible reading survives
     stated = rules["own_history_rule"]
     assert stated["unproven"] == ["X-H1", "R-1_two_or_more_members", "R-2", "R-3", "E-2"]  # type: ignore[index]
+    assert {"fill_rate_class", "drawdown"} <= set(stated)  # type: ignore[call-overload]
+    assert "halved_unless_decay_alert_is_proven_absent" in rules["sizing_chain_rule"]["ENVELOPE-FIT"]  # type: ignore[index]
     assert "covered_never_excepted" in accepted["incubation_rule"]  # type: ignore[operator]
     assert "covered_never_excepted" not in rules["incubation_rule"]  # type: ignore[operator]
     with pytest.raises(

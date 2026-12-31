@@ -38,10 +38,14 @@ entry's reading. Nothing here approves a value, qualifies a source, creates a ca
 An own-history lineage (``S1_OWN_HISTORY_C1_C7_CONSTRUCTION_V1``, evidence and rule v3) reads the decided timeline instead:
 every rebalance of its own-history evidence, with the edge state, the EHS comparison, the activation (the regime evidence at
 the rebalance, the last-20 fill rate, the X-H1 basis) and what the incubation record excepts there from the attempts the
-schedule under evaluation declares before it. A fill reads the same segments as a decision: 2/5 for the one proven member,
-2/25 for the incubation member, 0 for a proven non-member, no window where nothing is proven. Those envelopes follow from the
-replay the schedule produces, so a schedule under evaluation can still declare others: the seal settles the one schedule that
-declares its own, and until then its evidence shows both.
+schedule under evaluation declares before it. A fill reads the same segments as a decision, by their limit: for the one
+proven member 2/5 while a DECAY_ALERT is proven absent and 1/5 otherwise, 2/25 for the incubation member, 0 for a proven
+non-member, no window where nothing is proven. The engine asks it of an exposure-increasing fill only, so an open position
+above a lower limit stays and every reduction passes. SCALE-1 refuses the entry of a decision under a proven alert as well;
+that is a refusal and no second factor. An order still waiting when a midnight proves the alert leaves the fill rate of that
+midnight open, so it finds no window there. Those envelopes follow from the replay the schedule produces, so a schedule under
+evaluation can still declare others: the seal settles the one schedule that declares its own, and until then its evidence
+shows both.
 """
 
 from __future__ import annotations
@@ -60,9 +64,11 @@ from crypto_core.validation.edge_artifact_core import (
 from crypto_core.validation.governed_paper_allocation_envelope import (
     GOVERNED_PAPER_ALLOCATION_CAP,
     GOVERNED_PAPER_ALLOCATION_CONTRACT_ID,
+    GOVERNED_PAPER_ALLOCATION_DE_WEIGHT,
     GOVERNED_PAPER_ALLOCATION_DECIDED_TIMELINE_SCHEMA,
     GOVERNED_PAPER_ALLOCATION_FLOOR,
     GOVERNED_PAPER_ALLOCATION_TIMELINE_SCHEMA,
+    GovernedPaperAllocationDecayAlert,
     GovernedPaperAllocationDecidedCandidate,
     GovernedPaperAllocationDecision,
     GovernedPaperAllocationEligibility,
@@ -246,9 +252,16 @@ def governed_paper_sizing_own_history_rule() -> dict[str, object]:
         "membership": "activation_and_ehs_ge_0_30_as_exact_comparisons_one_proven_member_weighs_2_5_two_or_more_blocked",
         "incubation_member": "one_candidate_with_the_fill_rate_leg_and_sharpe_30d_open_together_and_both_excepted",
         "incubation_envelope": str(GOVERNED_PAPER_INCUBATION_EXPOSURE_FRACTION),
-        "envelope_fit": "pass_member_usage_le_weight_times_nav_cold_start_excepted_incubation_member_usage_le_0_08_nav_"
-        "fail_above_either_or_non_member_positive_or_above_0_40_nav_otherwise_blocked",
-        "fill_envelopes": "the_same_segments_2_5_for_the_member_2_25_for_the_incubation_member_0_for_a_proven_non_member",
+        "de_weight": str(GOVERNED_PAPER_ALLOCATION_DE_WEIGHT),
+        "exposure_limit": "the_weight_after_the_projection_times_de_weight_unless_decay_alert_is_proven_absent_from_the_"
+        "instant_that_is_decided_never_a_new_weight_a_floor_or_a_share_for_another_edge",
+        "execution_class": "of_a_defined_last_20_fill_rate_optimal_above_0_90_degraded_above_0_70_impaired_from_0_50_halted_"
+        "below_it_never_the_overall_execution_condition",
+        "envelope_fit": "pass_member_usage_le_limit_times_nav_cold_start_excepted_incubation_member_usage_le_0_08_nav_"
+        "fail_above_the_weight_the_de_weighted_limit_or_0_08_or_non_member_positive_or_above_0_40_nav_otherwise_blocked_"
+        "above_the_limit_of_an_unproven_decay_alert_included",
+        "fill_envelopes": "the_same_segments_by_their_limit_2_5_or_1_5_for_the_member_2_25_for_the_incubation_member_0_for_"
+        "a_proven_non_member_asked_of_exposure_increasing_fills_only",
         "incubation": "the_one_incubation_authority_with_the_attempts_the_schedule_declares_before_the_rebalance",
         "admission": "the_envelopes_follow_from_the_replay_the_seal_settles_the_one_schedule_that_declares_its_own",
     }
@@ -284,7 +297,10 @@ class GovernedPaperSizingOwnHistory:
 
 @dataclass(frozen=True)
 class GovernedPaperSizingReading:
-    """The sizing facts and readings of one entry decision; amounts are exact rational texts (``str(Fraction)``)."""
+    """The sizing facts and readings of one entry decision; amounts are exact rational texts (``str(Fraction)``).
+
+    ``weight`` is the projected weight and ``exposure_limit`` what an own-history lineage's segment lets it use at the
+    decision (evidence v3); without one, which every earlier evidence is, the payload has no such key."""
 
     decision_sequence: int
     decision_time_ns: int
@@ -310,6 +326,7 @@ class GovernedPaperSizingReading:
     depth_observed: str
     depth_reason: str
     reading_digest: str
+    exposure_limit: str | None = None
 
 
 @dataclass(frozen=True)
@@ -367,7 +384,10 @@ def _serialize(value: object) -> object:
 
 
 def _to_payload(artifact: object) -> dict[str, object]:
-    return {item.name: _serialize(getattr(artifact, item.name)) for item in fields(artifact)}  # type: ignore[arg-type]
+    payload = {item.name: _serialize(getattr(artifact, item.name)) for item in fields(artifact)}  # type: ignore[arg-type]
+    if type(artifact) is GovernedPaperSizingReading and artifact.exposure_limit is None:
+        del payload["exposure_limit"]
+    return payload
 
 
 def _rational(value: Fraction | None) -> str | None:
@@ -414,6 +434,15 @@ _ACTIVATION_DECISION = {
     GovernedPaperEdgeActivationStatus.COLD_START_EXCEPTED: GovernedPaperAllocationDecision.COLD_START_EXCEPTED,
     GovernedPaperEdgeActivationStatus.BLOCKED: GovernedPaperAllocationDecision.UNKNOWN,
 }
+
+
+def _decay_alert(status: GovernedPaperOwnHistoryCheckStatus) -> GovernedPaperAllocationDecayAlert:
+    """What NO_DECAY_ALERT says of the alert; missing own history proves neither answer, covered or not."""
+
+    return {
+        GovernedPaperOwnHistoryCheckStatus.PASS: GovernedPaperAllocationDecayAlert.INACTIVE,
+        GovernedPaperOwnHistoryCheckStatus.FAIL: GovernedPaperAllocationDecayAlert.ACTIVE,
+    }.get(status, GovernedPaperAllocationDecayAlert.UNKNOWN)
 
 
 def governed_paper_sizing_decided_timeline(
@@ -484,6 +513,7 @@ def governed_paper_sizing_decided_timeline(
             activation=_ACTIVATION_DECISION[activation.status],
             health=_decision(health, excepted),
             reading_reason=f"state:{reading.state.value.lower()};activation:{activation.reason};health:{health.reason}",
+            execution_class=activation.fill_rate_class(),
         )
         rebalances.append((instant, reading.trigger.value, candidate))
     return derive_governed_paper_decided_allocation_timeline(
@@ -497,6 +527,7 @@ def governed_paper_sizing_decided_timeline(
         exchange_health_basis_id=governed_paper_exchange_health_basis().basis_id,
         rebalances=rebalances,
         proven_spans=[(item.effective_from_ns, item.proven) for item in history.state_spans],
+        decay_spans=[(item.effective_from_ns, _decay_alert(item.status)) for item in history.decay_spans],
     )
 
 
@@ -506,24 +537,15 @@ def governed_paper_sizing_decided_timeline(
 def _decided_envelopes(
     timeline: GovernedPaperDecidedAllocationTimeline, *, edge_id: str
 ) -> tuple[HistoricalExecutionExposureEnvelope, ...]:
-    """One window per segment of the own edge with a proven eligibility (module docstring)."""
+    """One window per segment of the own edge with a proven limit (module docstring)."""
 
     if edge_id != timeline.own_edge_id:
         raise _fail("timeline_or_edge_malformed")
-    fractions = {
-        GovernedPaperAllocationEligibility.NON_MEMBER: "0",
-        GovernedPaperAllocationEligibility.INCUBATION_MEMBER: str(GOVERNED_PAPER_INCUBATION_EXPOSURE_FRACTION),
-    }
-    found = []
-    for item in timeline.segments:
-        fraction = (
-            item.weight
-            if item.eligibility is GovernedPaperAllocationEligibility.MEMBER
-            else fractions.get(item.eligibility)
-        )
-        if fraction is not None:
-            found.append(HistoricalExecutionExposureEnvelope(item.start_ns, item.end_ns, fraction))
-    return tuple(found)
+    return tuple(
+        HistoricalExecutionExposureEnvelope(item.start_ns, item.end_ns, item.limit)
+        for item in timeline.segments
+        if item.limit is not None
+    )
 
 
 def governed_paper_sizing_exposure_envelopes(
@@ -674,7 +696,12 @@ def _reading(  # noqa: PLR0913 - the facts of one decision
     allocation = governed_paper_allocation_reading_at(timeline, edge_id=sleeve, time_ns=instant)
     weight = None if allocation.weight is None else Fraction(allocation.weight)
     envelope = evaluate_governed_paper_envelope_fit(
-        eligibility=allocation.eligibility, weight=weight, nav=nav, usage_lower=usage, usage_exact=usage_exact
+        eligibility=allocation.eligibility,
+        weight=weight,
+        nav=nav,
+        usage_lower=usage,
+        usage_exact=usage_exact,
+        decay_alert=allocation.decay_alert,
     )
     ctr = governed_paper_ctr_reading(context.ctr_source, instrument=instrument, time_ns=instant)
     visible = depth.at(instant, side)
@@ -704,6 +731,7 @@ def _reading(  # noqa: PLR0913 - the facts of one decision
         depth_observed=cap.observed,
         depth_reason=cap.reason,
         reading_digest="",
+        exposure_limit=allocation.limit,
     )
     return replace(seed, reading_digest=edge_payload_digest(_to_payload(seed), "reading_digest"))
 

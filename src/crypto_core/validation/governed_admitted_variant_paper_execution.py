@@ -227,10 +227,11 @@ Own-history lineage (``S1_OWN_HISTORY_C1_C7_CONSTRUCTION_V1``, seal v16 and evid
   incubation bounds, the plan and the envelopes together.
 * The seal binds the own-history evidence digest and the prefixes before ``E_k`` and before ``E_{k+1}`` of that evidence and
   of the allocation derived from it (X1: each prefix before ``E_k`` must equal the previous seal's), and requires both to be
-  those of the sealed re-run.
-* The production table admits no source and no release, so in production no reading of such a lineage is defined: only what
-  the engine itself proves can refuse (a drawdown breach, or a fill rate no completion could lift). Without the inputs every
-  protective lifecycle seal and evidence is exactly the accepted v15 artifact, and no v2-v15 payload carries a seal v16 field.
+  those of the sealed re-run. A prefix holds what was visible before its end: a final rate published later, and every NAV and
+  closed trade that carries it, enter with the first seal whose day saw it, and rewrite no earlier one.
+* The production table admits no source and no release, so in production no reading of such a lineage is defined and no NAV is
+  verified: of its own history only a fill rate no completion could lift can refuse. Without the inputs every protective
+  lifecycle seal and evidence is exactly the accepted v15 artifact, and no v2-v15 payload carries a seal v16 field.
 """
 
 from __future__ import annotations
@@ -2433,10 +2434,10 @@ def _lifecycle_fixed_point(
     replaces all of them by those of the evaluation under them. A trigger is proven from what the re-run did before its
     coordinate, and a decision's admission, attempt and system state read the admissions before it and the triggers up to its
     instant. So once a state is right before a coordinate, the next one is right there too, for the plan at once and for the
-    admission one round later, and it never becomes wrong again. The same holds for the own history: a reading, a completion
-    and a rebalance rest on what the re-run did before their coordinate, and an envelope starts at its rebalance and binds
-    later fills alone. A state that returns without having reproduced itself shows that this order was broken, and raises: no
-    order is chosen to settle it.
+    admission one round later, and it never becomes wrong again. The same holds for the own history: a reading, a completion,
+    a rebalance and a decay alert rest on what the re-run did before their coordinate, and an envelope starts where its
+    rebalance, or the alert that sets its limit, can first be read and binds later fills alone. A state that returns without
+    having reproduced itself shows that this order was broken, and raises: no order is chosen to settle it.
     """
 
     state: _LifecycleState = (entries, ((), (), False), plan_of(None))

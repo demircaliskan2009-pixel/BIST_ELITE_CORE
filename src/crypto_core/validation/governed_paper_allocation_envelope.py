@@ -48,14 +48,19 @@ exists (R-1). ``derive_governed_paper_decided_allocation_timeline`` therefore re
 * at every UTC midnight and every edge state transition, whether the state allocates zero, ``A_e``, and EHS at least 0.30;
 * exactly one proven member has the exact weight 2/5 whatever its share or its BOOST. Two or more are BLOCKED: their
   projected weights stay a pending decision, and no rounding stands in for them;
+* a DECAY_ALERT halves what that weight allows and never the weight (§4.3): under a proven alert the exposure limit is 1/5,
+  the projection and its residual stay as they were, and the released share goes to nobody. An alert that is neither proven
+  nor excluded leaves the limit at 1/5 too, the only value both answers allow, and is named as unproven;
 * INCUBATION_MEMBER: exactly one candidate whose fill-rate leg and Sharpe_30d are both cold-start excepted, the only open
   legs. It has no weight; its exposure envelope is the separate ``W_INC = 2/25``;
 * another sleeve of the portfolio is UNKNOWN, because nothing measures it. It blocks a membership, never the own edge's
   proven NON_MEMBER.
 
-The segments of a decided timeline are what a decision and a fill read, both by membership of their instant. Where an unknown
-observation may hide a disable, a membership of the latest rebalance is unproven; a proven NON_MEMBER stands, because no
-hidden disable can end it.
+The segments of a decided timeline are what a decision and a fill read, both by membership of their instant. Each carries the
+weight and, apart from it, the limit: the largest share of the NAV an exposure-increasing order may leave. The limit follows
+the alert from the instant it is decided, not from the next rebalance on. Where an unknown observation may hide a disable, a
+membership of the latest rebalance is unproven; a proven NON_MEMBER stands, because no hidden disable can end it. A limit
+binds what an order adds: nothing here sells a position that a lower limit finds open, and no reduction reads one.
 """
 
 from __future__ import annotations
@@ -76,6 +81,10 @@ from crypto_core.validation.edge_artifact_core import (
     edge_sha256_text,
 )
 from crypto_core.validation.governed_paper_incubation_authority import GOVERNED_PAPER_INCUBATION_EXPOSURE_FRACTION
+from crypto_core.validation.governed_paper_own_history import (
+    GOVERNED_PAPER_EXECUTION_CLASSES_ADMITTED,
+    GovernedPaperExecutionClass,
+)
 from crypto_core.validation.historical_execution_economics_policy import (
     historical_execution_decimal_is_canonical,
     historical_execution_render_amount,
@@ -97,6 +106,7 @@ _MEMBER_EHS = Fraction(3, 10)  # §1.7 E_active: EHS >= 0.30
 _BOOST_FACTOR = Fraction(6, 5)  # §1.7 BOOST: x 1.2
 _BOOST_SHARPE = Fraction(3, 2)  # §1.7 BOOST: Sharpe_30d > 1.5
 _BOOST_EHS = Fraction(4, 5)  # §1.7 BOOST: EHS > 0.80
+GOVERNED_PAPER_ALLOCATION_DE_WEIGHT = Fraction(1, 2)  # §1.7 DE-WEIGHT under a DECAY_ALERT, after the projection (§4.3)
 _UTC_MIDNIGHT = "UTC_MIDNIGHT"
 GOVERNED_PAPER_ALLOCATION_GOVERNED_READING_REASON = (
     "governed_paper_path_produces_no_activation_proof_x_h1_no_ehs_or_sharpe_30d_method_fcd13_and_no_decay_alert"
@@ -175,13 +185,15 @@ class GovernedPaperAllocationCandidate:
 @dataclass(frozen=True)
 class GovernedPaperAllocationDecidedCandidate:
     """One candidate edge at one rebalance as decided comparisons: whether its state allocates zero (DISABLED or QUARANTINE),
-    its activation ``A_e``, and whether its EHS is at least 0.30."""
+    its activation ``A_e``, and whether its EHS is at least 0.30. ``execution_class`` is the class of the fill-rate leg
+    behind ``A_e``, None while that leg has none: a PASS rests on an admitted class and an exception on none."""
 
     edge_id: str
     state_refuses: bool
     activation: GovernedPaperAllocationDecision
     health: GovernedPaperAllocationDecision
     reading_reason: str
+    execution_class: GovernedPaperExecutionClass | None = None
 
 
 @dataclass(frozen=True)
@@ -243,7 +255,11 @@ class GovernedPaperAllocationTimeline:
 @dataclass(frozen=True)
 class GovernedPaperAllocationSegment:
     """``[start_ns, end_ns)``: the own edge's eligibility and weight for every decision and fill inside it, from the rebalance
-    at ``rebalance_ns``."""
+    at ``rebalance_ns``.
+
+    ``limit`` is the exposure limit as a share of the NAV: the weight of a member, halved unless ``decay_alert`` is
+    INACTIVE, W_INC for an incubation member, 0 for a non-member, None where nothing is proven. ``decay_alert`` is None
+    where no weight is."""
 
     start_ns: int
     end_ns: int
@@ -251,6 +267,8 @@ class GovernedPaperAllocationSegment:
     eligibility: GovernedPaperAllocationEligibility
     weight: str | None
     reason: str
+    decay_alert: GovernedPaperAllocationDecayAlert | None
+    limit: str | None
 
 
 @dataclass(frozen=True)
@@ -278,7 +296,8 @@ class GovernedPaperDecidedAllocationTimeline:
 
 @dataclass(frozen=True)
 class GovernedPaperAllocationReading:
-    """One edge's eligibility and weight as read at ``time_ns`` from the latest rebalance at or before it."""
+    """One edge's eligibility and weight as read at ``time_ns`` from the latest rebalance at or before it. Only a decided
+    timeline also gives the alert and the limit of its segment."""
 
     edge_id: str
     time_ns: int
@@ -286,6 +305,8 @@ class GovernedPaperAllocationReading:
     eligibility: GovernedPaperAllocationEligibility
     weight: str | None
     reason: str
+    decay_alert: GovernedPaperAllocationDecayAlert | None = None
+    limit: str | None = None
 
 
 @dataclass(frozen=True)
@@ -647,6 +668,16 @@ def _canonical_decided(candidates: object) -> tuple[GovernedPaperAllocationDecid
             or type(item.health) is not GovernedPaperAllocationDecision
         ):
             raise _fail("candidate_malformed:decision")
+        found = item.execution_class
+        if (
+            (found is not None and type(found) is not GovernedPaperExecutionClass)
+            or (
+                item.activation is GovernedPaperAllocationDecision.PASS
+                and found not in GOVERNED_PAPER_EXECUTION_CLASSES_ADMITTED
+            )
+            or (item.activation is GovernedPaperAllocationDecision.COLD_START_EXCEPTED and found is not None)
+        ):
+            raise _fail("candidate_malformed:execution_class")
     if len({item.edge_id for item in candidates}) != len(candidates):
         raise _fail("candidate_edge_id_duplicated")
     return candidates  # type: ignore[return-value]
@@ -699,7 +730,7 @@ def derive_governed_paper_decided_allocation(
         found.update(dict.fromkeys(members, (unknown, "allocation_unproven_another_candidate_is_unknown")))
         status, reason = GovernedPaperAllocationStatus.BLOCKED, f"eligibility_unknown:{','.join(open_ids)}"
     elif len(members) == 1:
-        (weights[members[0]],) = governed_paper_bounded_projection((Fraction(1),))
+        weights[members[0]] = governed_paper_bounded_projection((Fraction(1),))[0]
         status, reason = GovernedPaperAllocationStatus.ALLOCATED, "allocated"
         count, boost = 1, "IDENTICAL_UNDER_EVERY_VALUE"
     elif members:
@@ -727,35 +758,68 @@ def derive_governed_paper_decided_allocation(
     )
 
 
+def governed_paper_allocation_limit(weight: Fraction, decay_alert: GovernedPaperAllocationDecayAlert) -> Fraction:
+    """The exposure limit of a member's weight: DE-WEIGHT after the projection unless the alert is proven absent, so neither
+    the floor nor another edge takes the reduction back (§4.3)."""
+
+    if type(weight) is not Fraction or type(decay_alert) is not GovernedPaperAllocationDecayAlert:
+        raise _fail("limit_inputs_malformed")
+    if decay_alert is GovernedPaperAllocationDecayAlert.INACTIVE:
+        return weight
+    return weight * GOVERNED_PAPER_ALLOCATION_DE_WEIGHT
+
+
+_Held = tuple[GovernedPaperAllocationEligibility, str | None, str, GovernedPaperAllocationDecayAlert | None, str | None]
+
+
+def _held(
+    entry: GovernedPaperAllocationWeight, *, proven: bool, decay_alert: GovernedPaperAllocationDecayAlert
+) -> _Held:
+    """What one weight entry of a rebalance gives where the states are ``proven`` or not and the alert is ``decay_alert``."""
+
+    eligibility = entry.eligibility
+    if eligibility is GovernedPaperAllocationEligibility.NON_MEMBER:
+        return eligibility, None, entry.reason, None, governed_paper_allocation_rational(Fraction(0))
+    if not proven:
+        reason = GOVERNED_PAPER_ALLOCATION_HIDDEN_DISABLE_REASON
+        return GovernedPaperAllocationEligibility.UNKNOWN, None, reason, None, None
+    if eligibility is GovernedPaperAllocationEligibility.INCUBATION_MEMBER:
+        limit = governed_paper_allocation_rational(GOVERNED_PAPER_INCUBATION_EXPOSURE_FRACTION)
+        return eligibility, None, entry.reason, None, limit
+    if entry.weight is None:
+        return eligibility, None, entry.reason, None, None
+    limit = governed_paper_allocation_rational(governed_paper_allocation_limit(Fraction(entry.weight), decay_alert))
+    return eligibility, entry.weight, entry.reason, decay_alert, limit
+
+
 def _segments(
     rebalances: tuple[GovernedPaperAllocationRebalance, ...],
     *,
     own_edge_id: str,
     horizon_ns: int,
     proven_spans: Sequence[tuple[int, bool]],
+    decay_spans: Sequence[tuple[int, GovernedPaperAllocationDecayAlert]],
 ) -> tuple[GovernedPaperAllocationSegment, ...]:
     """What holds for the own edge between the rebalances (module docstring)."""
 
-    starts = [item[0] for item in proven_spans]
+    proofs, alerts = [item[0] for item in proven_spans], [item[0] for item in decay_spans]
+    starts = sorted({*proofs, *alerts})
     segments: list[GovernedPaperAllocationSegment] = []
     for index, rebalance in enumerate(rebalances):
         entry = next(item for item in rebalance.result.weights if item.edge_id == own_edge_id)
         end = rebalances[index + 1].instant_ns if index + 1 < len(rebalances) else horizon_ns
         cuts = [rebalance.instant_ns, *(item for item in starts if rebalance.instant_ns < item < end), end]
         for low, high in itertools.pairwise(cuts):
-            proven = proven_spans[bisect.bisect_right(starts, low) - 1][1]
-            found = (entry.eligibility, entry.weight, entry.reason)
-            if not proven and entry.eligibility is not GovernedPaperAllocationEligibility.NON_MEMBER:
-                found = (
-                    GovernedPaperAllocationEligibility.UNKNOWN,
-                    None,
-                    GOVERNED_PAPER_ALLOCATION_HIDDEN_DISABLE_REASON,
-                )
+            found = _held(
+                entry,
+                proven=proven_spans[bisect.bisect_right(proofs, low) - 1][1],
+                decay_alert=decay_spans[bisect.bisect_right(alerts, low) - 1][1],
+            )
             last = segments[-1] if segments else None
             if (
                 last is not None
                 and last.rebalance_ns == rebalance.instant_ns
-                and (last.eligibility, last.weight, last.reason) == found
+                and (last.eligibility, last.weight, last.reason, last.decay_alert, last.limit) == found
             ):
                 segments[-1] = replace(last, end_ns=high)
             else:
@@ -775,10 +839,12 @@ def derive_governed_paper_decided_allocation_timeline(  # noqa: PLR0913 - the id
     exchange_health_basis_id: str,
     rebalances: Sequence[tuple[int, str, GovernedPaperAllocationDecidedCandidate]],
     proven_spans: Sequence[tuple[int, bool]],
+    decay_spans: Sequence[tuple[int, GovernedPaperAllocationDecayAlert]],
 ) -> GovernedPaperDecidedAllocationTimeline:
     """The decided allocation timeline over ``[start_ns, horizon_ns)``. ``rebalances`` are ``(instant, trigger, the own edge as
     decided there)`` in time order from ``start_ns`` on; ``proven_spans`` say from which instant on no unknown observation
-    (True) or one (False) may hide a disable. The caller derives both from the evidence it names. Pure."""
+    (True) or one (False) may hide a disable, and ``decay_spans`` from which instant on a DECAY_ALERT is proven, excluded or
+    neither. The caller derives all three from the evidence it names. Pure."""
 
     for value in (genesis_digest, own_history_evidence_digest, regime_evidence_digest):
         if not edge_is_hex64(value):
@@ -792,6 +858,7 @@ def derive_governed_paper_decided_allocation_timeline(  # noqa: PLR0913 - the id
     for name, instants in (
         ("rebalances", [item[0] for item in rebalances]),
         ("proven_spans", [item[0] for item in proven_spans]),
+        ("decay_spans", [item[0] for item in decay_spans]),
     ):
         if (
             not instants
@@ -803,6 +870,8 @@ def derive_governed_paper_decided_allocation_timeline(  # noqa: PLR0913 - the id
             raise _fail(f"{name}_not_ordered_from_the_start")
     if any(type(proven) is not bool for _, proven in proven_spans):
         raise _fail("proven_spans_malformed")
+    if any(type(alert) is not GovernedPaperAllocationDecayAlert for _, alert in decay_spans):
+        raise _fail("decay_spans_malformed")
     found: list[GovernedPaperAllocationRebalance] = []
     for instant, trigger, own in rebalances:
         if type(own) is not GovernedPaperAllocationDecidedCandidate or own.edge_id != own_edge_id:
@@ -834,7 +903,11 @@ def derive_governed_paper_decided_allocation_timeline(  # noqa: PLR0913 - the id
         exchange_health_basis_id=exchange_health_basis_id,
         rebalances=tuple(found),
         segments=_segments(
-            tuple(found), own_edge_id=own_edge_id, horizon_ns=horizon_ns, proven_spans=tuple(proven_spans)
+            tuple(found),
+            own_edge_id=own_edge_id,
+            horizon_ns=horizon_ns,
+            proven_spans=tuple(proven_spans),
+            decay_spans=tuple(decay_spans),
         ),
         timeline_digest="",
     )
@@ -880,7 +953,14 @@ def _decided_reading_at(
         raise _fail("time_ns_outside_the_timeline")
     found = timeline.segments[index]
     return GovernedPaperAllocationReading(
-        edge_id, time_ns, found.rebalance_ns, found.eligibility, found.weight, found.reason
+        edge_id,
+        time_ns,
+        found.rebalance_ns,
+        found.eligibility,
+        found.weight,
+        found.reason,
+        found.decay_alert,
+        found.limit,
     )
 
 
@@ -932,6 +1012,7 @@ def evaluate_governed_paper_envelope_fit(
     nav: Fraction | None,
     usage_lower: Fraction | None,
     usage_exact: bool,
+    decay_alert: GovernedPaperAllocationDecayAlert | None = None,
 ) -> GovernedPaperEnvelopeFit:
     """ENVELOPE_FIT of one exposure-increasing entry at one instant (§4.6 status table). Pure.
 
@@ -940,10 +1021,20 @@ def evaluate_governed_paper_envelope_fit(
     bound: a NON_MEMBER with a positive usage, a usage above 2/5 of ``B`` for any eligibility, or a MEMBER above its
     weight. A PASS needs a MEMBER, a proven weight, a positive ``B`` and the exact usage within ``w x B``. An
     INCUBATION_MEMBER is measured the same way against ``W_INC x B`` and is excepted instead of passing.
+
+    ``decay_alert`` comes with a member's weight from a decided timeline, whose limit it decides: a usage above half the
+    weight and within it is a FAIL under a proven alert, and BLOCKED while the alert is unproven. Without it (the v1
+    timeline) the weight is the limit and the reduction is SCALE-1's alone.
     """
 
     if type(eligibility) is not GovernedPaperAllocationEligibility or type(usage_exact) is not bool:
         raise _fail("envelope_inputs_malformed")
+    if decay_alert is not None and (
+        type(decay_alert) is not GovernedPaperAllocationDecayAlert
+        or eligibility is not GovernedPaperAllocationEligibility.MEMBER
+        or weight is None
+    ):
+        raise _fail("envelope_inputs_malformed:decay_alert")
     for name, value in (("weight", weight), ("nav", nav), ("usage_lower", usage_lower)):
         if value is not None and type(value) is not Fraction:
             raise _fail(f"envelope_inputs_malformed:{name}")
@@ -972,6 +1063,11 @@ def evaluate_governed_paper_envelope_fit(
     if eligibility is GovernedPaperAllocationEligibility.MEMBER and weight is not None:
         if usage_lower is not None and usage_lower > weight * nav:
             return GovernedPaperEnvelopeFit(fail, observed, "member_usage_above_its_weight_times_nav")
+        limit = weight if decay_alert is None else governed_paper_allocation_limit(weight, decay_alert)
+        if usage_lower is not None and usage_lower > limit * nav:
+            if decay_alert is GovernedPaperAllocationDecayAlert.ACTIVE:
+                return GovernedPaperEnvelopeFit(fail, observed, "member_usage_above_its_de_weighted_limit")
+            return GovernedPaperEnvelopeFit(blocked, observed, "member_usage_needs_a_decay_alert_proven_absent")
         if usage_exact:
             return GovernedPaperEnvelopeFit(passed, observed, "member_usage_within_its_weight_times_nav")
         return GovernedPaperEnvelopeFit(blocked, observed, "usage_not_proven_exactly")
@@ -993,6 +1089,7 @@ __all__ = [
     "GOVERNED_PAPER_ALLOCATION_CAP",
     "GOVERNED_PAPER_ALLOCATION_CONTRACT_ID",
     "GOVERNED_PAPER_ALLOCATION_DECIDED_TIMELINE_SCHEMA",
+    "GOVERNED_PAPER_ALLOCATION_DE_WEIGHT",
     "GOVERNED_PAPER_ALLOCATION_EDGE_STATE_REASON",
     "GOVERNED_PAPER_ALLOCATION_FLOOR",
     "GOVERNED_PAPER_ALLOCATION_GOVERNED_READING_REASON",
@@ -1023,6 +1120,7 @@ __all__ = [
     "derive_governed_paper_decided_allocation",
     "derive_governed_paper_decided_allocation_timeline",
     "evaluate_governed_paper_envelope_fit",
+    "governed_paper_allocation_limit",
     "governed_paper_allocation_rational",
     "governed_paper_allocation_reading_at",
     "governed_paper_allocation_timeline_digest",

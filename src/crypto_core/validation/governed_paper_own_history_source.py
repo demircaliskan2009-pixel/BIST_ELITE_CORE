@@ -100,6 +100,14 @@ class GovernedPaperOwnHistorySeries(str, Enum):
     ORDER_BOOK = "ORDER_BOOK"
 
 
+# Every one of them, written out: a capture is checked series by series.
+_SERIES = (
+    GovernedPaperOwnHistorySeries.FUNDING,
+    GovernedPaperOwnHistorySeries.MARK,
+    GovernedPaperOwnHistorySeries.ORDER_BOOK,
+)
+
+
 @dataclass(frozen=True)
 class GovernedPaperOwnHistoryLineage:
     """The one-edge lineage a history belongs to, from a verified genesis authority (never from a caller's fields).
@@ -507,7 +515,7 @@ def build_governed_paper_own_history_capture(
         if _instant(item.known_from_ns, "coverage_known_from_ns") < previous:
             raise _fail("capture_malformed:segments_not_in_knowledge_order")
         previous = item.known_from_ns
-    for series in GovernedPaperOwnHistorySeries:
+    for series in _SERIES:
         spans = sorted((item.start_ns, item.end_ns) for item in segments if item.series is series)
         if any(later[0] < earlier[1] for earlier, later in zip(spans, spans[1:], strict=False)):
             raise _fail("capture_malformed:segments_overlap")
