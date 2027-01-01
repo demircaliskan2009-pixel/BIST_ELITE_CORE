@@ -950,8 +950,9 @@ passes over records that were written by hand. The record closes that gap on pap
 provider:
 
 - new evidence over one EF-6 result rebuilds every segment dataset from its exact capture. It refuses a missing,
-  foreign or contradictory capture, a hole in the funding evaluations of any segment, an incomplete set of registered
-  variants and a position-managed result;
+  foreign or contradictory capture, a hole in the funding evaluations of any segment, a segment that lacks something
+  another capture of the same chain shows it would have read, an incomplete set of registered variants and a
+  position-managed result;
 - EF-7 gets an opt-in v3 that needs this evidence and its captures. v2 keeps its bytes and its meaning, and says nothing
   about a source. Every present reader of EF-7 refuses v3;
 - seven gates stay open and have no way to close here: the real source, its rights, its native continuity, the

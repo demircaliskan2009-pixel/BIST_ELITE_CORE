@@ -48,12 +48,13 @@ quoted nor used, and the meaning below is this document's own statement of what 
 - whether a source is good enough, and real paper, wait for their own decisions. Free real data stays the first choice,
   and nothing here buys or fetches data.
 
-Six points say more than the approval and are this document's own conclusions. Each follows from an accepted rule, and
+Seven points say more than the approval and are this document's own conclusions. Each follows from an accepted rule, and
 each takes the stricter side:
 
 | Point | Follows from |
 |---|---|
 | Two captures may not disagree about one observation (SL-3) | The unique logical record of `historical_pit_dataset.py`, which the pre-paper frame dataset already applies to the union of all segments |
+| A segment may not lack what the chain's captures, taken together, show that it would have read (SL-3) | The pre-paper frame dataset is exactly these records together, and its runs read them. P-2: here the positive evidence exists |
 | A hole in the funding grid refuses the link (SL-4) | P-1 and P-2 of the [own-history residual record]; INV-002 |
 | An order that found no book is named and stays open (SL-5) | P-2: an absence needs positive evidence |
 | A position-managed result is refused (SL-6) | Section 9: three accepted facts leave such a chain without proof |
@@ -90,7 +91,10 @@ No module consumes the ingress evidence as proof. Every reader of a dataset call
 | Two captures that name different source objects give the same dataset digest and different ingress digests | EF-6 cannot tell which capture was used. The evidence has to name it |
 | Without the first settlement inside a segment the run has 7 decisions instead of 8. Without the last one, while flat, it also has 7. The economics still pass | A hole at an edge silently shrinks the population. The engine checks funding coverage only while a position is open |
 | When the captured books stop, later orders end as `no_eligible_book_observation` and the economics still pass | "No fill" can mean "not captured" |
-| Observations added after the end change every digest but no action, fill, cashflow or valuation. The label of an unfilled order can change | An extension is a new identity, not a new result |
+| Settlements that arrive together exactly at the start are read by one evaluation at the start, with the full lookback. The run and the economics pass | What counts is what an evaluation sees at its instant, not what was visible before the start |
+| Two captures agree on every record they share. One also holds an older settlement that was published late, inside the segment. Each passes alone, the second with one evaluation more | Captures can agree while one of them lacks something |
+| Observations received after the end change every digest but no action, fill, cashflow or valuation. The label of an unfilled order can change | Such an extension is a new identity, not a new result |
+| A mark received exactly at the end, with a position open, changes the last valuation and with it the last daily return and the Sharpe ratio. Received one nanosecond later it changes none of them | The end is outside the evaluations but inside the last valuation |
 | A later contradictory observation rejects the whole extended capture | A dispute found later cannot be merged away |
 
 ## 4. Terms
@@ -102,9 +106,23 @@ No module consumes the ingress evidence as proof. Every reader of a dataset call
 | Capture | The exact inputs of one ingress: the declaration and every observation in receipt order |
 | Settlement | A final funding record of the series the run uses. Its liability instant is its event time plus the policy's funding interval. It is visible from the later of its availability and its finality |
 | Funding grid | The instants spaced by that interval on which the settlements lie |
-| Evaluation | One H2 decision, whatever it decides: LONG, SHORT, HOLD, EXIT or NO_ACTION |
+| Evaluation | One H2 decision, whatever it decides: LONG, SHORT, HOLD, EXIT or NO_ACTION. Settlements that become visible at one instant are one evaluation |
 | Order | One intent of the engine to change the position, with its outcome |
 | Evidence | The new artifact of section 6 |
+
+**The bounds of a segment.** The accepted run and engine do not treat all bounds alike. Every rule below uses them as
+they are:
+
+| What | Belongs to the segment | Decided by |
+|---|---|---|
+| Evaluation | From the start, included, to the end, excluded | The instant at which a settlement became visible |
+| Fill | After its evaluation and the policy's latency, before the next evaluation and before the end; never at either | The instant at which the first eligible book became visible. The book's own event is later than the evaluation |
+| Funding cashflow | Due from the start, included, to the end, excluded, with a position open | The liability instant, however late the rate was published |
+| Valuation | At the start, at each UTC day boundary inside, after each fill and cashflow, and at the end | The latest mark visible at that instant, the instant included. An order that opens or increases a position reads the mark at its fill in the same way. While the position stays flat no mark is read |
+
+A mark received exactly at the end therefore still counts for the last valuation, which is also the last daily value the
+metrics read. A settlement or a book that became visible at that instant gives no evaluation and no fill. Where an
+out-of-sample segment starts at the same instant, such a settlement is an evaluation there.
 
 "C-1 to C-7" are the own-history items of the [own-history construction]. They are not the governed-paper constants
 C1–C9 of the [governance framework]. This record changes neither, and it changes none of the 103 requirements of the
@@ -127,9 +145,37 @@ values from the re-proven objects and adds no second comparison that could never
 the capture, source, source-object and native-epoch identities. The evidence names the first three, and the ingress
 digest in it commits to all four.
 
-**SL-3 — One observation, one record.** Over all datasets of the chain, one logical record (series, instrument, sequence
-id) has one content, receipt time included. Captures that disagree refuse the link. None is preferred and nothing is
-merged. Two recordings of one market are two knowledge histories, so overlapping segments need one of them.
+**SL-3 — One observation, one record, one history.** Over all datasets of the chain, one logical record (series,
+instrument, sequence id) has one content, receipt time included. Captures that disagree refuse the link. None is
+preferred and none is merged with another. Two recordings of one market are two knowledge histories, so segments that
+overlap or meet need one of them.
+
+Agreement on shared records does not show that a segment had everything. One capture may hold a record that another
+lacks, and both may satisfy every other rule. So each segment is also compared with what the chain knows as a whole. The
+records of all its datasets, each once, form one dataset under the accepted builder. Over it, the accepted run and
+engine compute the segment again, on its own bounds and with its own parameters, policy and approvals. Four parts must
+have the same content as in the segment:
+
+| Part | Content |
+|---|---|
+| `evaluation` | The instants, the settlements that became visible at each, the rates read and the decision |
+| `order` | The order, the book it met or the fact that it met none, and its outcome: what was filled and at which price, or that it was refused |
+| `cashflow` | The settlement, the position, the mark and the amount |
+| `valuation` | The instant, the mark and the equity, the end included |
+
+Identifiers that only name the run, and the label of an order that met no book, are not compared. Settlements are
+compared by identity, not counted: one that became visible at the same instant as another adds no evaluation and is
+still found. If the segment is not computed over all records, all four parts differ.
+
+A part that differs means that the chain itself holds something the segment would have read, and the link is refused. A
+record that the segment lacks and would not have read changes no part and is allowed. Examples are a settlement older
+than the lookback that became visible before the start, anything that became visible after the end, and a mark that a
+newer one replaced before the next reading. A segment whose dataset already holds every record of the chain needs no
+second computation. If the accepted builder rejects the records taken together, the captures do not describe one
+history, and the link is refused as well.
+
+This comparison replaces no result of a segment and makes no new capture. It finds only what some capture of the chain
+holds. What all of them lack stays open in OG-5.
 
 **SL-4 — Every evaluation is there.** Each segment of each variant holds its complete H2 population. Four conditions,
 all on the accepted funding grid:
@@ -137,25 +183,34 @@ all on the accepted funding grid:
 | Condition | Rule | Otherwise |
 |---|---|---|
 | Interior | The settlements are contiguous. Accepted ingress and dataset rule | The ingress rejects the capture |
-| Head | At least one settlement was visible before the segment starts | `head` |
+| Head | The settlement due last before the segment starts is in the dataset, whenever it was received | `head` |
 | History | No evaluation of the segment has the profile reason `invalidation_insufficient_final_history` | `history` |
-| Tail | Every grid instant before the segment ends has its settlement in the dataset | `tail` |
+| Tail | The settlement due last before the segment ends is in the dataset, whenever it was received | `tail` |
 
-Bounds are half-open, as in the accepted run. A settlement that became visible exactly at the start is an evaluation of
-the segment and does not satisfy the head rule. One that became visible exactly at the end is not an evaluation of it,
-and a grid instant exactly at the end is not required.
+A settlement is due at its liability instant. Together the conditions cover the grid from the last instant before the
+start to the last instant before the end. A settlement due exactly at the start is therefore required, and one due
+exactly at the end is not.
+
+Whether a settlement is an evaluation of the segment depends on when it became visible, not on when it was due. Exactly
+at the start it is one. Exactly at the end or later it is not. The head settlement is required because only its receipt
+tells whether it was such an evaluation. Nothing has to be visible before the start.
 
 The required warmup is exactly the accepted one: the variant's registered `final_funding_lookback_count` final rates
-must be visible at its first evaluation. No other warmup exists for the offline run. A settlement that became visible
-only at or after the end is in the dataset but is not an evaluation of that segment: it is known to be late, not
-missing. A settlement that is absent is missing. Whether a source skipped it cannot be decided here, so the link is
-refused.
+must be visible at its first evaluation, those that became visible at that very instant included. No other warmup exists
+for the offline run.
+
+A settlement that is in the dataset but became visible only at or after the end is known to be late, not missing. A
+segment can therefore have few evaluations or none and still be complete, but only because its grid is. A settlement
+that is absent is missing. Whether a source skipped it cannot be decided here, so the link is refused. A settlement
+older than the dataset may also have been published late, inside the segment. SL-3 finds it when another capture of the
+chain holds it. Otherwise it belongs to OG-5.
 
 **SL-5 — An absent book decides nothing.** An order with outcome `UNFILLED` found no eligible book in its window
 (`no_eligible_book_observation`, `execution_delay_expired` or `execution_window_closed`). Its evaluation stays in the
-population and its result stays as the engine booked it. The evidence names the order and keeps the coverage question
-open for it. It never says that the market had no book. A HOLD, an EXIT, a NO_ACTION and an order refused on an observed
-book are complete evaluations and need nothing more.
+population and its result stays as the engine booked it. If another capture of the chain holds an eligible book, SL-3
+refuses the link. Otherwise the evidence names the order and keeps the coverage question open for it. It never says that
+the market had no book. A HOLD, an EXIT, a NO_ACTION and an order refused on an observed book are complete evaluations
+and need nothing more.
 
 **SL-6 — The one accepted engine.** Every segment is a computed result of schema `historical-execution-economics.v1`.
 The causal order is the accepted one: a decision reads only what was visible at its instant, and an order fills only on
@@ -188,8 +243,12 @@ cannot have existed earlier. This is a lower bound only. When it was really know
 **SL-11 — Later observations act forward only.** Added observations make a new capture, dataset, EF-6 result and
 evidence. The old evidence stays true of its own capture and is not intact against the longer one.
 
-- For a segment that already satisfies SL-4, observations received at or after its end change no action, fill, cashflow
-  or valuation. Only the label of an unfilled order may change.
+- For a segment that already satisfies SL-4, observations received after its end change no action, fill, cashflow or
+  valuation. Only the label of an unfilled order may change.
+- A mark received exactly at its end can change the last valuation, and with it the last daily return and the EF-6
+  figures. It changes no evaluation, fill, cashflow or earlier valuation. The changed figures belong to the new dataset;
+  the old ones stay what the old capture gives.
+- An observation received before its end may change any part of it.
 - If the longer capture contains a contradiction it is rejected and supports no evidence. Cutting the contradiction out
   and calling the rest complete is not allowed. The method cannot see that a capture was cut; that is part of the gates
   OG-1 and OG-5.
@@ -203,7 +262,9 @@ also binds the evidence. The evidence must be intact, READY and over the same EF
 otherwise the decision is rejected. Its verdict is never better than that of the evidence. Its rule set is new, and its
 governance approval also commits to the digest of the evidence. Its verifier needs the captures as context, and without
 them a v3 decision is not intact. The pre-paper evidence v1 stays as it is: its frame dataset holds exactly the records
-of the segment datasets, so each of its records is one that SL-1 rebuilt.
+of the segment datasets, so each of its records is one that SL-1 rebuilt, and SL-3 has compared every segment with the
+same records. Its frame runs start at an instant of their own and carry a position across segments. Their figures may
+differ from those of a segment, and that is no refusal.
 
 **SL-13 — Old evidence keeps its meaning.** Every accepted artifact, digest and fixture stays byte-identical, and every
 accepted verifier gives the same result on it. It proves what it proved before. An EF-7 v2 decision, or anything built
@@ -232,9 +293,11 @@ names are fixed here so that refusals can be tested. A construction may add cons
 
 The order in which a caller supplies the pairs changes nothing.
 
-**Assembly.** EF-6 authority → frame (SL-7) → engine version (SL-6) → captures (SL-1) → records (SL-3) → populations
-(SL-4) → orders (SL-5) → verdict (SL-8). Every refusal that can still be decided is reported. Any refusal
-gives `REJECTED` with `NOT_EVALUATED`.
+**Assembly.** EF-6 authority → frame (SL-7) → engine version (SL-6) → captures (SL-1) → agreement of the records (SL-3)
+→ populations (SL-4) → segments against all records (SL-3) → orders (SL-5) → verdict (SL-8). Every refusal that can
+still be decided is reported. The comparison with all records needs every capture proven, no conflict and a computed
+segment of the linked engine version; where one of these fails, its own refusal stands. Any refusal gives `REJECTED`
+with `NOT_EVALUATED`.
 
 | Refusal | When |
 |---|---|
@@ -245,6 +308,8 @@ gives `REJECTED` with `NOT_EVALUATED`.
 | `capture_missing_for_dataset:<dataset>`, `capture_ambiguous_for_dataset:<dataset>`, `capture_of_no_segment:<ingress>` | SL-1 |
 | `capture_not_authentic:<ingress>`, `capture_rejected:<ingress>` | The ingress evidence fails its public verifier, or the capture itself was rejected |
 | `observation_conflict_between_captures:<series>:<sequence>` | SL-3 |
+| `captures_not_one_history:<accepted code>` | SL-3: the accepted dataset builder rejects the records of all captures taken together |
+| `segment_misses_known_observation:<segment>:<evaluation, order, cashflow or valuation>` | SL-3: that part of the segment differs over the records of all captures; one reason for each part |
 | `segment_population_unproven:<segment>:<head, history or tail>` | SL-4 |
 
 | Verdict reason | Class |
@@ -267,7 +332,7 @@ The gates are independent. Each has its own reason, and closing one closes no ot
 | OG-2 Rights | `source_rights_unverified` | That the declared rights are true | M1 |
 | OG-3 Native continuity | `native_continuity_profile_unqualified` | That a provider really numbers its updates as the declared profile says | M1, X-M1-A |
 | OG-4 Instrument | `instrument_metadata_unverified` | Contract type, multiplier, tick, funding interval and the S1 instrument itself | D1, X-D1, S1 instrument identity |
-| OG-5 Coverage | `historical_coverage_unknown` | That the capture missed nothing: no book, no mark, and no older settlement that was published late | M1, E-1 |
+| OG-5 Coverage | `historical_coverage_unknown` | That the captures missed nothing: no book, no mark, and no older settlement that was published late. SL-3 finds only what another capture of the chain holds | M1, E-1 |
 | OG-6 Funding finality | `funding_finality_source_unproven` | That a rate called final was final | M1, D1 |
 | OG-7 Qualification | `source_qualification_absent` | A human-approved record that qualifies one exact source | [Companion] §12.3 |
 
@@ -354,19 +419,19 @@ Each row is one test family. The control differs from the case only in the named
 | CX-04 | A field of the ingress evidence, the EF-6 result or the new evidence is changed and its digest resealed | Not intact; the evidence is refused | The untouched object | SL-9 |
 | CX-05 | Receipts out of order in the capture | `capture_rejected` | The same observations in receipt order | SL-1 |
 | CX-06 | One native id with two contents inside one capture | `capture_rejected` | An identical redelivery: counted as a replay, same dataset | SL-1 |
-| CX-07 | Two captures that overlap and disagree, in value or only in receipt time | `observation_conflict_between_captures` | An overlap with identical records: READY | SL-3 |
+| CX-07 | Two captures that overlap and disagree, in value or only in receipt time | `observation_conflict_between_captures` | An overlap with identical records, or two captures that only meet and share the one settlement both need: READY | SL-3 |
 | CX-08 | A capture that lacks a stream or a span the dataset holds | As CX-02: it rebuilds another digest, or none | The complete capture | SL-1 |
-| CX-09 | The dataset begins after the first settlement of a segment, or with a settlement that became visible exactly at its start; the economics pass | `segment_population_unproven`, `head` | One settlement visible before the start: READY | SL-4 |
-| CX-10 | The last settlement before the end is missing while the position is flat; the economics pass | `segment_population_unproven`, `tail` | The same settlement received at or after the end: READY, and not an evaluation of this segment | SL-4 |
-| CX-11 | The first evaluation sees one rate fewer than the lookback | `segment_population_unproven`, `history` | Exactly the lookback is visible | SL-4 |
+| CX-09 | The settlement due last before the start is not in the dataset, alone or with the first ones inside; the economics pass | `segment_population_unproven`, `head`; also `history` where the first evaluation then sees too few rates | It is in the dataset and the lookback is complete: READY, whether it was received one nanosecond before the start, exactly at it or one nanosecond after. In the last two cases it is an evaluation of the segment | SL-4 |
+| CX-10 | The settlement due last before the end is missing while the position is flat; the economics pass | `segment_population_unproven`, `tail` | It was received one nanosecond before the end: READY, and an evaluation. Exactly at the end or later: READY, and not an evaluation of this segment | SL-4 |
+| CX-11 | The first evaluation sees one rate fewer than the lookback, although the head condition holds | `segment_population_unproven`, `history` | The missing rate becomes visible at the same instant, the start included: one evaluation reads the full lookback, READY | SL-4 |
 | CX-12 | A settlement is missing in the middle | No chain exists: the ingress rejects the capture and the dataset builder rejects the records | The contiguous grid | SL-4 |
-| CX-13 | No book arrives in the window of an order | READY; the order is named and `execution_outcome_without_book` is added | A book arrives: the reason is absent. HOLD, EXIT and NO_ACTION are counted in both | SL-5 |
+| CX-13 | No book arrives in the window of an order, and no capture of the chain holds one | READY; the order is named and `execution_outcome_without_book` is added | A book arrives: the reason is absent. HOLD, EXIT and NO_ACTION are counted in both | SL-5 |
 | CX-14 | A rate is published after an evaluation | It is no input of that evaluation and appears from its receipt on | The rate published before: it is an input | SL-11 |
-| CX-15 | Observations are added after the end | New digests, the same actions, fills, cashflows and valuations; the old evidence stays intact with its own capture, not with the longer one; `not_known_before_ns` rises | A repeated build of the same inputs is byte-identical | SL-10, SL-11 |
+| CX-15 | Observations received after the end of every segment are added | New digests, the same actions, fills, cashflows and valuations; the old evidence stays intact with its own capture, not with the longer one; `not_known_before_ns` rises | A repeated build of the same inputs is byte-identical | SL-10, SL-11 |
 | CX-16 | The added observations contradict an earlier one | The longer capture is rejected and no evidence exists over it; the old evidence does not change | The added observation repeats the earlier one | SL-11 |
 | CX-17 | One segment uses another executable binding, an unregistered variant, other parameters or changed profile semantics | EF-6 rejects, so `walk_forward_rejected` | The registered ones | SL-7 |
 | CX-18 | A valid segment stands in another window, or in-sample and out-of-sample are exchanged | `registered_frame_incomplete` with the accepted geometry code | The right place | SL-7 |
-| CX-19 | A segment keeps its bounds but runs on the dataset of another window | `segment_population_unproven` for the part that dataset does not cover; `segment_not_computed` where its marks are missing too | Its own dataset, or a longer one that covers the segment: READY | SL-4, SL-6 |
+| CX-19 | A segment keeps its bounds but runs on the dataset of another window | `segment_population_unproven` for the part that dataset does not cover; `segment_not_computed` where its marks are missing too; `segment_misses_known_observation` where the segment is computed and another dataset holds that part | Its own dataset, or a longer one that covers the segment: READY | SL-3, SL-4, SL-6 |
 | CX-20 | A registered variant is left out | `registered_frame_incomplete:registered_variant_not_evaluated` | All variants, a losing one included: READY | SL-7 |
 | CX-21 | One segment is computed under another fee or cost policy | `registered_frame_incomplete` with the accepted policy code | One policy | SL-7 |
 | CX-22 | One segment, or all, is position-managed | `position_managed_source_unlinked` | The same chain unmanaged | SL-6 |
@@ -375,9 +440,17 @@ Each row is one test family. The control differs from the case only in the named
 | CX-25 | A payload that carries a qualification, a revocation or a "real" flag | Refused as malformed; the non-claims stay False | The payload without it | SL-8, SL-14 |
 | CX-26 | A complete synthetic chain | READY with exactly the seven gate reasons. EF-7 v3 is READY, `NEEDS_EXTERNAL_FACTS`, and admits none | The same inputs in EF-7 v2: PASS, as before | SL-8, SL-12 |
 | CX-27 | EF-6 is READY but failed, or rests on test-only facts or approvals | READY with `walk_forward_not_advanced` in the class of that verdict | CX-26 | SL-8 |
+| CX-28 | A mark received exactly at the end of a segment with an open position is added | A new last valuation, last daily return and EF-6 figures; the same evaluations, orders, fills, cashflows and earlier valuations. The old evidence stays intact with its own capture only | The mark is received one nanosecond after the end, or the position is flat: every figure is the same. A book, or a settlement due at the end, received exactly at the end: no fill and no evaluation | SL-11 |
+| CX-29 | Two captures agree on all shared records. One alone holds an older settlement that became visible inside the segment computed on the other, or exactly at its start | `segment_misses_known_observation`, `evaluation`; also `order` where the added evaluation closes the window of an order or moves it | It became visible before the start, exactly at the end or later, or the segment holds it too: READY | SL-3 |
+| CX-30 | As CX-29, but the settlement became visible at the same instant as one the segment holds | `segment_misses_known_observation`, `evaluation`, although the number of evaluations is the same | The segment holds both: one evaluation names both, READY | SL-3 |
+| CX-31 | An order met no book, or a later one, in its own capture, while another capture of the chain holds an eligible book | `segment_misses_known_observation`, `order`; the order is not left open under SL-5 | The other book came after the allowed delay, or at or after the next evaluation or the end: READY, and the order is named as in CX-13 | SL-3, SL-5 |
+| CX-32 | Another capture alone holds the mark that a fill, a cashflow, a day boundary or the last valuation would have read, one received exactly at the end included | `segment_misses_known_observation`, `valuation`; also `cashflow` for a cashflow | Nothing would have read the mark, because it arrived after the end or a newer one replaced it before the next reading: READY | SL-3 |
+| CX-33 | Captures agree on every shared record, but their records together are no valid dataset, as when a later capture numbers the native book from a lower id again | `captures_not_one_history` | One numbering throughout: READY | SL-3 |
 
-CX-02 has one test for each of its five foreign identities, and CX-17 one for each of its four. No further products of
-cases are needed: the families act on different inputs, and each refusal is reported on its own.
+CX-02 has one test for each of its five foreign identities, and CX-17 one for each of its four. CX-09 to CX-11 and CX-28
+to CX-32 have one test for each instant and each reading they name, control included. CX-29 to CX-32 name the part in
+which the missing observation acts first. Every later part that changes with it is reported as well. No further products
+of cases are needed: the families act on different inputs, and each refusal is reported on its own.
 
 ## 11. Requirement, witness and consumer
 
@@ -385,15 +458,15 @@ cases are needed: the families act on different inputs, and each refusal is repo
 |---|---|---|---|
 | SL-1 | CX-01 to CX-03, CX-05, CX-06, CX-08 | Evidence module | EF-7 v3 |
 | SL-2 | CX-02, CX-03 | Accepted verifiers; the evidence names the rest | EF-7 v3 |
-| SL-3 | CX-07 | Evidence module | EF-7 v3; the pre-paper frame dataset already needs it |
+| SL-3 | CX-07, CX-19, CX-29 to CX-33 | Evidence module, through the accepted dataset, run and economics builders | EF-7 v3; the pre-paper frame dataset already needs it |
 | SL-4 | CX-09 to CX-12, CX-19 | Evidence module; interior by the ingress | EF-7 v3 |
-| SL-5 | CX-13 | Evidence module | The verdict of the evidence and of EF-7 v3 |
+| SL-5 | CX-13, CX-31 | Evidence module | The verdict of the evidence and of EF-7 v3 |
 | SL-6 | CX-19, CX-22 | Evidence module | EF-7 v3 |
 | SL-7 | CX-17, CX-18, CX-20, CX-21 | EF-6 and metrics; the evidence refuses on their codes | EF-7 v3 |
 | SL-8 | CX-25 to CX-27 | Evidence module | EF-7 v3 |
 | SL-9 | CX-04, CX-23 | Evidence verifier | EF-7 v3 verifier |
 | SL-10 | CX-15 | Evidence module | Stated only. A later EF-8 or release version may not accept an earlier instant |
-| SL-11 | CX-14 to CX-16 | Accepted engine and ingress; the evidence binds the capture | EF-7 v3 |
+| SL-11 | CX-14 to CX-16, CX-28 | Accepted engine and ingress; the evidence binds the capture | EF-7 v3 |
 | SL-12 | CX-23, CX-24, CX-26 | EF-7 module | The five readers of section 8, each of which refuses |
 | SL-13 | CX-23, CX-24 | Pinned digests of the accepted artifacts | Every accepted reader |
 | SL-14 | CX-25 | No field exists | None |
@@ -405,7 +478,7 @@ exact-head CI and human merge authorization.
 
 | Id | Work | Done when |
 |---|---|---|
-| IC-1 | The evidence module: builder, serializer, strict parser, digest, total verifier, one assembly path | CX-01 to CX-22, CX-25 and CX-27 pass against the public functions |
+| IC-1 | The evidence module: builder, serializer, strict parser, digest, total verifier, one assembly path. It computes the comparison of SL-3 with the accepted public builders and copies no rule of the run or the engine | CX-01 to CX-22, CX-25 and CX-27 to CX-33 pass against the public functions |
 | IC-2 | EF-7 v3 as an opt-in version in its module; v2 and the refusal of v1 untouched | CX-23 and CX-26 pass |
 | IC-3 | The boundary of the five readers, without changing them | CX-24 passes for each |
 | IC-4 | Regression pins for the ingress, dataset, run, economics, metrics, EF-6, pre-paper and EF-7 v2 artifacts | Digests equal those of the base |
