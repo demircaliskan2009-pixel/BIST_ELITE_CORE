@@ -93,6 +93,7 @@ No module consumes the ingress evidence as proof. Every reader of a dataset call
 | When the captured books stop, later orders end as `no_eligible_book_observation` and the economics still pass | "No fill" can mean "not captured" |
 | Settlements that arrive together exactly at the start are read by one evaluation at the start, with the full lookback. The run and the economics pass | What counts is what an evaluation sees at its instant, not what was visible before the start |
 | Two captures agree on every record they share. One also holds an older settlement that was published late, inside the segment. Each passes alone, the second with one evaluation more | Captures can agree while one of them lacks something |
+| The risk check refuses an order. The mark it read stands nowhere in the result. Over two datasets that give it different marks the order is refused both times, and every recorded figure is the same. EF-6 passes over such a segment | Equal results do not show equal inputs |
 | Observations received after the end change every digest but no action, fill, cashflow or valuation. The label of an unfilled order can change | Such an extension is a new identity, not a new result |
 | A mark received exactly at the end, with a position open, changes the last valuation and with it the last daily return and the Sharpe ratio. Received one nanosecond later it changes none of them | The end is outside the evaluations but inside the last valuation |
 | A later contradictory observation rejects the whole extended capture | A dispute found later cannot be merged away |
@@ -116,9 +117,10 @@ they are:
 | What | Belongs to the segment | Decided by |
 |---|---|---|
 | Evaluation | From the start, included, to the end, excluded | The instant at which a settlement became visible |
-| Fill | After its evaluation and the policy's latency, before the next evaluation and before the end; never at either | The instant at which the first eligible book became visible. The book's own event is later than the evaluation |
+| Fill | From the end of the policy's latency to the end of its allowed delay, both included, before the next evaluation and before the end; never at either | The instant at which the first eligible book became visible. The book's own event is later than the evaluation |
+| Risk check | At the fill instant of an order that would open or increase a position and was not already refused on its book | The latest mark visible at that instant, the instant included |
 | Funding cashflow | Due from the start, included, to the end, excluded, with a position open | The liability instant, however late the rate was published |
-| Valuation | At the start, at each UTC day boundary inside, after each fill and cashflow, and at the end | The latest mark visible at that instant, the instant included. An order that opens or increases a position reads the mark at its fill in the same way. While the position stays flat no mark is read |
+| Valuation | At the start, at each UTC day boundary inside, after each fill and cashflow, and at the end | The latest mark visible at that instant, the instant included. While the position is flat no valuation reads a mark |
 
 A mark received exactly at the end therefore still counts for the last valuation, which is also the last daily value the
 metrics read. A settlement or a book that became visible at that instant gives no evaluation and no fill. Where an
@@ -153,26 +155,36 @@ overlap or meet need one of them.
 Agreement on shared records does not show that a segment had everything. One capture may hold a record that another
 lacks, and both may satisfy every other rule. So each segment is also compared with what the chain knows as a whole. The
 records of all its datasets, each once, form one dataset under the accepted builder. Over it, the accepted run and
-engine compute the segment again, on its own bounds and with its own parameters, policy and approvals. Four parts must
-have the same content as in the segment:
+engine compute the segment again, on its own bounds and with its own parameters, policy and approvals. At every reading,
+the segment and this computation must have read the same records, and the same must have come of it. Four parts are
+compared:
 
-| Part | Content |
-|---|---|
-| `evaluation` | The instants, the settlements that became visible at each, the rates read and the decision |
-| `order` | The order, the book it met or the fact that it met none, and its outcome: what was filled and at which price, or that it was refused |
-| `cashflow` | The settlement, the position, the mark and the amount |
-| `valuation` | The instant, the mark and the equity, the end included |
+| Part | Records read | What came of them |
+|---|---|---|
+| `evaluation` | The settlements that became visible at the instant, and those whose rates were read | The instant and the decision |
+| `order` | The book the order met, or that it met none. If its risk check refused it, also the mark which that check read | The order, and what was filled at which price, or that it was refused |
+| `cashflow` | The settlement and the mark | The position and the amount |
+| `valuation` | The mark, or that none was read | The instant and the equity, the end included |
 
-Identifiers that only name the run, and the label of an order that met no book, are not compared. Settlements are
-compared by identity, not counted: one that became visible at the same instant as another adds no evaluation and is
-still found. If the segment is not computed over all records, all four parts differ.
+Records are compared by identity, never by value, count or effect. Two marks with one price are two observations. A
+settlement that became visible at the same instant as another adds no evaluation and is still found. An order that is
+refused over both datasets may have been refused on two different marks: an equal result never excuses a different
+input. Identifiers that only name the run, and the label of an order that met no book, are not compared. If the segment
+is not computed over all records, all four parts differ.
+
+The record that was selected at a reading stands in the run or the economics result of the segment, with one exception:
+the mark on which the risk check refused an order (`risk_limit_exceeded`). The accepted public reader
+`historical_execution_latest_visible_mark` gives it for each of the two datasets, at the execution instant that the
+refused order records. No other order needs this. Where the risk check let an order fill, the valuation after the fill
+reads the same mark at the same instant. An order that met no book, was refused on its book, or only reduces or closes
+the position had no risk check, and for it no mark is compared.
 
 A part that differs means that the chain itself holds something the segment would have read, and the link is refused. A
 record that the segment lacks and would not have read changes no part and is allowed. Examples are a settlement older
-than the lookback that became visible before the start, anything that became visible after the end, and a mark that a
-newer one replaced before the next reading. A segment whose dataset already holds every record of the chain needs no
-second computation. If the accepted builder rejects the records taken together, the captures do not describe one
-history, and the link is refused as well.
+than the lookback that became visible before the start, anything that became visible after the end, a mark that a newer
+one replaced before the next reading, and a book that came after the one an order met. A segment whose dataset already
+holds every record of the chain needs no second computation. If the accepted builder rejects the records taken together,
+the captures do not describe one history, and the link is refused as well.
 
 This comparison replaces no result of a segment and makes no new capture. It finds only what some capture of the chain
 holds. What all of them lack stays open in OG-5.
@@ -209,8 +221,12 @@ chain holds it. Otherwise it belongs to OG-5.
 (`no_eligible_book_observation`, `execution_delay_expired` or `execution_window_closed`). Its evaluation stays in the
 population and its result stays as the engine booked it. If another capture of the chain holds an eligible book, SL-3
 refuses the link. Otherwise the evidence names the order and keeps the coverage question open for it. It never says that
-the market had no book. A HOLD, an EXIT, a NO_ACTION and an order refused on an observed book are complete evaluations
-and need nothing more.
+the market had no book.
+
+Only such an order is named. An order that met a book, whether it was filled or refused, is a complete evaluation, and
+so are a HOLD, an EXIT and a NO_ACTION. For an order that met a book, a book of another capture matters only if the
+order would have met it first. Then SL-3 refuses the link, also where the outcome would be equal. Any other additional
+book leaves the order, its costs and the position as they are and does not make it an order without a book.
 
 **SL-6 — The one accepted engine.** Every segment is a computed result of schema `historical-execution-economics.v1`.
 The causal order is the accepted one: a decision reads only what was visible at its instant, and an order fills only on
@@ -263,8 +279,9 @@ otherwise the decision is rejected. Its verdict is never better than that of the
 governance approval also commits to the digest of the evidence. Its verifier needs the captures as context, and without
 them a v3 decision is not intact. The pre-paper evidence v1 stays as it is: its frame dataset holds exactly the records
 of the segment datasets, so each of its records is one that SL-1 rebuilt, and SL-3 has compared every segment with the
-same records. Its frame runs start at an instant of their own and carry a position across segments. Their figures may
-differ from those of a segment, and that is no refusal.
+same records. Its frame runs read all records of the chain themselves, so nothing that the chain holds is missing in
+them. They start at an instant of their own and carry a position across segments. Their figures may differ from those of
+a segment, and that is no refusal.
 
 **SL-13 — Old evidence keeps its meaning.** Every accepted artifact, digest and fixture stays byte-identical, and every
 accepted verifier gives the same result on it. It proves what it proved before. An EF-7 v2 decision, or anything built
@@ -309,7 +326,7 @@ with `NOT_EVALUATED`.
 | `capture_not_authentic:<ingress>`, `capture_rejected:<ingress>` | The ingress evidence fails its public verifier, or the capture itself was rejected |
 | `observation_conflict_between_captures:<series>:<sequence>` | SL-3 |
 | `captures_not_one_history:<accepted code>` | SL-3: the accepted dataset builder rejects the records of all captures taken together |
-| `segment_misses_known_observation:<segment>:<evaluation, order, cashflow or valuation>` | SL-3: that part of the segment differs over the records of all captures; one reason for each part |
+| `segment_misses_known_observation:<segment>:<evaluation, order, cashflow or valuation>` | SL-3: over the records of all captures, that part of the segment read other records or came out differently; one reason for each part |
 | `segment_population_unproven:<segment>:<head, history or tail>` | SL-4 |
 
 | Verdict reason | Class |
@@ -443,14 +460,19 @@ Each row is one test family. The control differs from the case only in the named
 | CX-28 | A mark received exactly at the end of a segment with an open position is added | A new last valuation, last daily return and EF-6 figures; the same evaluations, orders, fills, cashflows and earlier valuations. The old evidence stays intact with its own capture only | The mark is received one nanosecond after the end, or the position is flat: every figure is the same. A book, or a settlement due at the end, received exactly at the end: no fill and no evaluation | SL-11 |
 | CX-29 | Two captures agree on all shared records. One alone holds an older settlement that became visible inside the segment computed on the other, or exactly at its start | `segment_misses_known_observation`, `evaluation`; also `order` where the added evaluation closes the window of an order or moves it | It became visible before the start, exactly at the end or later, or the segment holds it too: READY | SL-3 |
 | CX-30 | As CX-29, but the settlement became visible at the same instant as one the segment holds | `segment_misses_known_observation`, `evaluation`, although the number of evaluations is the same | The segment holds both: one evaluation names both, READY | SL-3 |
-| CX-31 | An order met no book, or a later one, in its own capture, while another capture of the chain holds an eligible book | `segment_misses_known_observation`, `order`; the order is not left open under SL-5 | The other book came after the allowed delay, or at or after the next evaluation or the end: READY, and the order is named as in CX-13 | SL-3, SL-5 |
-| CX-32 | Another capture alone holds the mark that a fill, a cashflow, a day boundary or the last valuation would have read, one received exactly at the end included | `segment_misses_known_observation`, `valuation`; also `cashflow` for a cashflow | Nothing would have read the mark, because it arrived after the end or a newer one replaced it before the next reading: READY | SL-3 |
+| CX-31 | An order met no book in its own capture, while another capture of the chain holds an eligible one | `segment_misses_known_observation`, `order`; the order is not left open under SL-5 | The other book is not eligible: it came before the end of the latency, its own event is not later than the evaluation, or it came after the allowed delay, or at or after the next evaluation or the end. READY; the order still met no book, only its label may change, and it is named as in CX-13 | SL-3, SL-5 |
+| CX-32 | Another capture alone holds the mark that the valuation after a fill, a cashflow, a day boundary or the last valuation would have read, one received exactly at the end included | `segment_misses_known_observation`, `valuation`; also `cashflow` for a cashflow, and `order` where the risk check would have refused the filled order | Nothing would have read the mark, because it arrived after the end or a newer one replaced it before the next reading: READY | SL-3 |
 | CX-33 | Captures agree on every shared record, but their records together are no valid dataset, as when a later capture numbers the native book from a lower id again | `captures_not_one_history` | One numbering throughout: READY | SL-3 |
+| CX-34 | An order was filled on a book of its own capture, while another capture of the chain holds an eligible book that the order would have met first | `segment_misses_known_observation`, `order`, also where price and quantity would be the same | The other book is not eligible, for each reason of CX-31, or it is eligible but comes after the order's own book. READY; fill, fees, position and every later figure are the same, and the order is not named: it adds no `execution_outcome_without_book` | SL-3, SL-5 |
+| CX-35 | As CX-34, but the order was refused when it met its book, on that book or by the risk check | `segment_misses_known_observation`, `order`, also where the other book would refuse it for the same reason | As in CX-34: READY, the same refusal, and the order is not named | SL-3, SL-5 |
+| CX-36 | The risk check refuses an order, and another capture alone holds the mark that this check would have read, one received exactly at the fill instant included | `segment_misses_known_observation`, `order`: where the order would then fill, and equally where it is refused again and every recorded figure, or even the price of the mark, is the same | No reading selects the mark: it was received after the fill instant, a newer one had replaced it by then, or the order met no book or was refused on its book, before any risk check. READY | SL-3 |
 
-CX-02 has one test for each of its five foreign identities, and CX-17 one for each of its four. CX-09 to CX-11 and CX-28
-to CX-32 have one test for each instant and each reading they name, control included. CX-29 to CX-32 name the part in
-which the missing observation acts first. Every later part that changes with it is reported as well. No further products
-of cases are needed: the families act on different inputs, and each refusal is reported on its own.
+CX-02 has one test for each of its five foreign identities, and CX-17 one for each of its four. CX-09 to CX-11, CX-28 to
+CX-32 and CX-34 to CX-36 have one test for each instant, each reading and each reason they name, control included.
+CX-31, CX-34 and CX-35 share their extra books and not their expected result: what an ineligible book leaves behind is
+an order without a book in the first, a fill in the second and a refusal in the third. CX-29 to CX-32 and CX-34 to CX-36
+name the part in which the missing observation acts first. Every later part that changes with it is reported as well. No
+further products of cases are needed: the families act on different inputs, and each refusal is reported on its own.
 
 ## 11. Requirement, witness and consumer
 
@@ -458,9 +480,9 @@ of cases are needed: the families act on different inputs, and each refusal is r
 |---|---|---|---|
 | SL-1 | CX-01 to CX-03, CX-05, CX-06, CX-08 | Evidence module | EF-7 v3 |
 | SL-2 | CX-02, CX-03 | Accepted verifiers; the evidence names the rest | EF-7 v3 |
-| SL-3 | CX-07, CX-19, CX-29 to CX-33 | Evidence module, through the accepted dataset, run and economics builders | EF-7 v3; the pre-paper frame dataset already needs it |
+| SL-3 | CX-07, CX-19, CX-29 to CX-36 | Evidence module, through the accepted dataset, run and economics builders and the accepted mark reader | EF-7 v3; the pre-paper frame dataset already needs it |
 | SL-4 | CX-09 to CX-12, CX-19 | Evidence module; interior by the ingress | EF-7 v3 |
-| SL-5 | CX-13, CX-31 | Evidence module | The verdict of the evidence and of EF-7 v3 |
+| SL-5 | CX-13, CX-31, CX-34, CX-35 | Evidence module | The verdict of the evidence and of EF-7 v3 |
 | SL-6 | CX-19, CX-22 | Evidence module | EF-7 v3 |
 | SL-7 | CX-17, CX-18, CX-20, CX-21 | EF-6 and metrics; the evidence refuses on their codes | EF-7 v3 |
 | SL-8 | CX-25 to CX-27 | Evidence module | EF-7 v3 |
@@ -478,7 +500,7 @@ exact-head CI and human merge authorization.
 
 | Id | Work | Done when |
 |---|---|---|
-| IC-1 | The evidence module: builder, serializer, strict parser, digest, total verifier, one assembly path. It computes the comparison of SL-3 with the accepted public builders and copies no rule of the run or the engine | CX-01 to CX-22, CX-25 and CX-27 to CX-33 pass against the public functions |
+| IC-1 | The evidence module: builder, serializer, strict parser, digest, total verifier, one assembly path. It computes the comparison of SL-3 with the accepted public builders and the accepted public mark reader and copies no rule of the run or the engine | CX-01 to CX-22, CX-25 and CX-27 to CX-36 pass against the public functions |
 | IC-2 | EF-7 v3 as an opt-in version in its module; v2 and the refusal of v1 untouched | CX-23 and CX-26 pass |
 | IC-3 | The boundary of the five readers, without changing them | CX-24 passes for each |
 | IC-4 | Regression pins for the ingress, dataset, run, economics, metrics, EF-6, pre-paper and EF-7 v2 artifacts | Digests equal those of the base |
@@ -538,7 +560,7 @@ Outside this method, each for its own reason:
 | Scope | The change adds this record and section 30 of the phase map. The base phase map is an exact byte prefix of the new one. No other byte changes |
 | Decision | The reply is quoted, the question is identified by id, length and digest, and every point that goes beyond them is listed in section 2 |
 | Facts | Each statement about accepted behavior holds for the blobs below |
-| Completeness | Each SL rule has a witness in section 10 and a row in section 11. Each CX row names an SL rule and is assigned in section 12 |
+| Completeness | Each SL rule has a witness in section 10 and a row in section 11. Each CX row names an SL rule and is assigned in section 12. Each reading of the accepted run and v1 engine belongs to a part of SL-3 |
 | Format | `git diff --check` is clean and every relative link resolves |
 
 Files read for this record, at the base:
