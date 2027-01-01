@@ -48,10 +48,16 @@ and its admitted variant) the authority derives:
    sequence at its own reading's instant: a replayed, duplicated, reordered or unmatched identity is refused before any
    attempt is counted, never deduplicated into a valid ledger.
 4. Graduation: per selected reading, irreversible. U5 coverage ends at the knowledge instant of the first known closed
-   win and the first known closed loss (r1 F-3 under RECORD A); the record graduates at the later of that instant, its
-   start ``S`` and its knowledge ``P_A``, never before it was established. No producer of the U1-U4 readings exists,
-   so their own history is never proven complete: a record selecting any of them never graduates (it reaches
-   ``EXPIRED_HOLD``), and no check owes ``COLD_START_EXCEPTED`` to them.
+   win and the first known closed loss (r1 F-3 under RECORD A). U1 to U4 coverage ends at the first instant whose decision
+   finds that class's own history complete, read from the lineage's own-history evidence (``governed_paper_own_history``,
+   evidence v3); without that evidence it is never proven complete, so a record selecting one of them never graduates (it
+   reaches ``EXPIRED_HOLD``). The record graduates at the latest of the ends of every selected reading, its start ``S`` and
+   its knowledge ``P_A``, never before it was established.
+5. Standing (evidence v3): under an ACTIVE record a selected U1 to U4 reading is ``COLD_START_EXCEPTED`` only while the
+   own-history reading of the same decision proves its history insufficient, the only category the exception covers. A
+   missing, disputed or mathematically undefined history is ``ORDINARY`` and blocks; a complete one is ``COVERAGE_ENDED`` for
+   good, also when its window is undefined later. One order is one own observation and one admitted entry is one attempt:
+   the two counts never stand for each other.
 
 ``ACTIVE`` at a decision instant ``t`` holds exactly when ``t`` is in a base segment and fewer than ``A_max`` attempts
 were admitted before the decision. A fill at ``t_f`` of an incubation-basis intent is permitted exactly when ``t_f`` is in
@@ -69,7 +75,7 @@ stays ``HOLD`` (O1 ``UNKNOWN_CURRENTNESS``) unless an independent final event en
 The evidence binds the context digests, the derived authority, every entry decision's reading and the attempt ledger.
 ``governed_paper_incubation_prefix_digest`` is its knowledge-stable content before an instant, so a later seal proves it
 never rewrote an authority fact, reading or attempt known before. Its ``run_independent`` form
-(``S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1``, seal v15) also leaves out the digest of each decision's Kelly reading: that
+(``S1_UNIFIED_PROTECTIVE_CONSTRUCTION_V1``, seal v15 on) also leaves out the digest of each decision's Kelly reading: that
 digest names the known trades by ids their own re-run derives, so the next day's re-run of the same facts names them anew,
 and a seal v13 lineage ends, fail-closed, on the day after the first entry it decides with a known closed trade.
 
@@ -124,6 +130,12 @@ from crypto_core.validation.governed_paper_kelly_reading import (
     GovernedPaperKellyStatus,
     governed_paper_kelly_reading_digest,
 )
+from crypto_core.validation.governed_paper_own_history import (
+    GovernedPaperOwnHistoryCategory,
+    GovernedPaperOwnHistoryEvidence,
+    GovernedPaperOwnHistoryReading,
+    governed_paper_own_history_evidence_digest,
+)
 
 GOVERNED_PAPER_INCUBATION_CONTRACT_ID = "S1_TEMPORAL_AUTHORITY_UNIFIED_CONSTRUCTION_V1"
 GOVERNED_PAPER_INCUBATION_DECISION_IDS: tuple[str, ...] = (
@@ -135,6 +147,8 @@ GOVERNED_PAPER_INCUBATION_POLICY_SCHEMA = "governed-paper-incubation-policy.v1"
 GOVERNED_PAPER_INCUBATION_ROW_SCHEMA = "governed-paper-incubation-registry-row.v1"
 GOVERNED_PAPER_INCUBATION_BASIS_SCHEMA = "governed-paper-incubation-basis.v1"
 GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA = "governed-paper-incubation-evidence.v1"
+# The same authority with the U1 to U4 coverage of the lineage's own-history evidence.
+GOVERNED_PAPER_INCUBATION_OWN_HISTORY_EVIDENCE_SCHEMA = "governed-paper-incubation-evidence.v3"
 GOVERNED_PAPER_INCUBATION_ADMISSION_SCOPE = "LIMITED_S1_PAPER_V1"
 # Decision packet r1, items 1.4-1.6: approved values, each still needing its digest-bound policy artifact and approval.
 GOVERNED_PAPER_INCUBATION_ATTEMPT_BOUND = 21
@@ -146,6 +160,13 @@ GOVERNED_PAPER_INCUBATION_TEST_CHANNEL = "TEST_ONLY_SYNTHETIC"
 _DAY_NS = 86_400 * 10**9
 _PREFIX = "governed_paper_incubation_authority"
 _RATIO_UNDEFINED = "KELLY_RATIO_UNDEFINED"
+# The own-history classes and the measured quantity each one covers (companion §3.3); U5 stays with the Kelly reading.
+_OWN_HISTORY_QUANTITIES = (
+    ("U1", "sharpe_30d"),
+    ("U2", "sharpe_90d"),
+    ("U3", "fill_rate_10"),
+    ("U4", "fill_rate_20"),
+)
 
 
 class GovernedPaperIncubationError(EdgeArtifactError):
@@ -181,14 +202,14 @@ class GovernedPaperIncubationState(str, Enum):
 
 
 class GovernedPaperIncubationCoverage(str, Enum):
-    """How one decision's U5 (Kelly) reading stands under the record (KD-13)."""
+    """How one decision's reading of a covered class stands under the record (KD-13 for U5)."""
 
     COLD_START_EXCEPTED = "COLD_START_EXCEPTED"
     ORDINARY = (
         "ORDINARY"  # the reading keeps its ordinary status: defined, proven FAIL, or undefined for another reason
     )
-    COVERAGE_ENDED = "COVERAGE_ENDED"  # the first known win and loss are known: ordinary for good
-    NOT_COVERED = "NOT_COVERED"  # no ACTIVE record, or U5 not selected
+    COVERAGE_ENDED = "COVERAGE_ENDED"  # its own history is complete and known: ordinary for good
+    NOT_COVERED = "NOT_COVERED"  # no ACTIVE record, or the class is not selected
 
 
 _FINAL_STATES = (
@@ -376,6 +397,23 @@ class GovernedPaperIncubationLineage:
 
 
 @dataclass(frozen=True)
+class GovernedPaperIncubationCompletion:
+    """The first instant whose decision finds the own history of one class complete (None: not by the horizon)."""
+
+    covered_class: str
+    completion_ns: int | None
+
+
+@dataclass(frozen=True)
+class GovernedPaperIncubationStanding:
+    """How one own-history class stands at one decision."""
+
+    covered_class: str
+    coverage: GovernedPaperIncubationCoverage
+    reason: str
+
+
+@dataclass(frozen=True)
 class GovernedPaperIncubationAuthority:
     """The one derived authority of a lineage-edge key over ``[G, horizon)``; ``authority_digest`` covers the rest.
 
@@ -384,7 +422,8 @@ class GovernedPaperIncubationAuthority:
     ``final_state`` and ``final_ns`` are the earliest final event (None when none), ``final_effective_ns`` its effective
     instant. ``base_segments`` are where positive authority holds before attempt exhaustion, ``fill_segments`` those cut
     at ``exhaustion_ns`` (the decision instant of the ``A_max``-th attempt). ``attempt_instants`` are the incubation-basis
-    admissions in decision order (empty before the evaluation pass completes).
+    admissions in decision order (empty before the evaluation pass completes). Evidence v3 only: the own-history evidence it
+    read, and for each of U1 to U4 the first instant whose decision finds that history complete (None: not by the horizon).
     """
 
     schema: str
@@ -415,6 +454,8 @@ class GovernedPaperIncubationAuthority:
     base_segments: tuple[GovernedPaperIncubationInterval, ...]
     fill_segments: tuple[GovernedPaperIncubationInterval, ...]
     authority_digest: str
+    own_history_evidence_digest: str = ""
+    own_history_completions: tuple[GovernedPaperIncubationCompletion, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -422,7 +463,8 @@ class GovernedPaperIncubationReading:
     """The incubation reading of one entry decision at its own instant; ``reading_digest`` covers every other field.
 
     ``state`` reads only knowledge at ``decision_time_ns`` and the ``attempts_before`` admitted before the decision.
-    ``u5`` is the KD-13 standing of the decision's Kelly reading (named by ``kelly_reading_digest``).
+    ``u5`` is the KD-13 standing of the decision's Kelly reading (named by ``kelly_reading_digest``), ``own_history`` the
+    standing of U1 to U4 (evidence v3 only).
     """
 
     decision_sequence: int
@@ -437,6 +479,7 @@ class GovernedPaperIncubationReading:
     u5_reason: str
     kelly_reading_digest: str
     reading_digest: str
+    own_history: tuple[GovernedPaperIncubationStanding, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -476,9 +519,17 @@ def _fail(code: str) -> GovernedPaperIncubationError:
     return GovernedPaperIncubationError(f"{_PREFIX}:{code}")
 
 
+# Evidence v3 only: never empty there, and never a key of a v1 payload.
+_OWN_HISTORY_FIELDS = ("own_history_evidence_digest", "own_history_completions", "own_history")
+
+
 def _serialize(value: object) -> object:
     if is_dataclass(value) and not isinstance(value, type):
-        return {item.name: _serialize(getattr(value, item.name)) for item in fields(value)}
+        return {
+            item.name: _serialize(getattr(value, item.name))
+            for item in fields(value)
+            if item.name not in _OWN_HISTORY_FIELDS or getattr(value, item.name)
+        }
     if isinstance(value, Enum):
         return value.value
     if isinstance(value, (tuple, list)):
@@ -911,6 +962,34 @@ def _u5_completion(trades: Sequence[tuple[int, str]]) -> int | None:
     return max(min(wins), min(losses))
 
 
+def _own_completions(
+    own_history: GovernedPaperOwnHistoryEvidence | None,
+    *,
+    lineage: GovernedPaperIncubationLineage,
+    horizon_ns: int,
+) -> tuple[GovernedPaperIncubationCompletion, ...]:
+    """The U1 to U4 completions of the lineage's own-history evidence over this very horizon. The evidence must be sound in
+    itself and of this lineage; that it is the authenticated replay's is its producer's proof, which the caller runs."""
+
+    if own_history is None:
+        return ()
+    if (
+        type(own_history) is not GovernedPaperOwnHistoryEvidence
+        or governed_paper_own_history_evidence_digest(own_history) != own_history.evidence_digest
+    ):
+        raise _fail("own_history_evidence_not_authentic")
+    if (own_history.genesis_digest, own_history.edge_id, own_history.start_ns, own_history.horizon_ns) != (
+        lineage.genesis_digest,
+        lineage.edge_id,
+        lineage.genesis_start_ns,
+        horizon_ns,
+    ):
+        raise _fail("own_history_evidence_not_of_the_lineage")
+    return tuple(
+        GovernedPaperIncubationCompletion(name, own_history.completed_from(name)) for name, _ in _OWN_HISTORY_QUANTITIES
+    )
+
+
 def derive_governed_paper_incubation_authority(  # noqa: C901, PLR0912, PLR0915 - one linear derivation
     context: GovernedPaperIncubationContext,
     *,
@@ -918,12 +997,14 @@ def derive_governed_paper_incubation_authority(  # noqa: C901, PLR0912, PLR0915 
     horizon_ns: int,
     known_trades: Sequence[tuple[int, str]] = (),
     attempt_instants: Sequence[int] = (),
+    own_history: GovernedPaperOwnHistoryEvidence | None = None,
 ) -> GovernedPaperIncubationAuthority:
     """The one incubation authority of the lineage-edge key over ``[G, horizon_ns)`` (see the module docstring).
 
     ``known_trades`` are the lineage's closed trades as ``(knowledge instant, class)`` with class WIN, LOSS or ZERO;
     ``attempt_instants`` are the decision instants of the admitted incubation-basis entries in decision order (empty for
-    the static authority a decision pass reads). Only artifacts published before ``horizon_ns`` may appear. Pure.
+    the static authority a decision pass reads). ``own_history`` is the lineage's own-history evidence over the same horizon
+    (evidence v3); without it the output is evidence v1's. Only artifacts published before ``horizon_ns`` may appear. Pure.
     """
 
     context = canonical_governed_paper_incubation_context(context)
@@ -942,6 +1023,7 @@ def derive_governed_paper_incubation_authority(  # noqa: C901, PLR0912, PLR0915 
     for item in trades:
         if type(item) is not tuple or len(item) != 2 or not _is_int(item[0]) or item[1] not in ("WIN", "LOSS", "ZERO"):  # noqa: PLR2004
             raise _fail("known_trades_malformed")
+    completions = _own_completions(own_history, lineage=lineage, horizon_ns=horizon_ns)
     policy = context.policy
     key_rows = [
         row for row in context.rows if row.genesis_digest == lineage.genesis_digest and row.edge_id == lineage.edge_id
@@ -1017,8 +1099,10 @@ def derive_governed_paper_incubation_authority(  # noqa: C901, PLR0912, PLR0915 
     # (r1: "before the bound"); a completion known earlier is the class history the record starts from, not a past event
     established = end is not None and not refusal
     graduation = None
-    if established and covered == ("U5",) and completion is not None:
-        graduation = max(completion, start, knowledge)  # type: ignore[type-var]
+    ends_of = {"U5": completion, **{item.covered_class: item.completion_ns for item in completions}}
+    ended = [ends_of.get(name) for name in covered]
+    if established and None not in ended:
+        graduation = max(*ended, start, knowledge)  # type: ignore[type-var]
         if graduation >= end:  # type: ignore[operator]
             graduation = None
     if graduation is not None:
@@ -1052,7 +1136,9 @@ def derive_governed_paper_incubation_authority(  # noqa: C901, PLR0912, PLR0915 
         base = _before(base, min(cut) if cut else None)
     fill = _before(base, exhaustion)
     seed = GovernedPaperIncubationAuthority(
-        schema=GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA,
+        schema=GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA
+        if own_history is None
+        else GOVERNED_PAPER_INCUBATION_OWN_HISTORY_EVIDENCE_SCHEMA,
         genesis_digest=lineage.genesis_digest,
         edge_id=lineage.edge_id,
         horizon_ns=horizon_ns,
@@ -1080,6 +1166,8 @@ def derive_governed_paper_incubation_authority(  # noqa: C901, PLR0912, PLR0915 
         base_segments=_typed(base),
         fill_segments=_typed(fill),
         authority_digest="",
+        own_history_evidence_digest="" if own_history is None else own_history.evidence_digest,
+        own_history_completions=completions,
     )
     return replace(seed, authority_digest=edge_payload_digest(_payload(seed), "authority_digest"))
 
@@ -1194,6 +1282,65 @@ def _u5(
     return GovernedPaperIncubationCoverage.ORDINARY, f"u5_ordinary:{kelly.reason.lower()}"
 
 
+def governed_paper_incubation_own_history_standings(
+    authority: GovernedPaperIncubationAuthority,
+    state: GovernedPaperIncubationState,
+    reading: GovernedPaperOwnHistoryReading,
+) -> tuple[GovernedPaperIncubationStanding, ...]:
+    """How U1 to U4 stand under the record in ``state`` at the instant of one own-history reading of the evidence the
+    authority read (the module docstring's item 5). Pure."""
+
+    if (
+        type(authority) is not GovernedPaperIncubationAuthority
+        or type(state) is not GovernedPaperIncubationState
+        or type(reading) is not GovernedPaperOwnHistoryReading
+        or not authority.own_history_completions
+    ):
+        raise _fail("own_history_standing_query_malformed")
+    instant = reading.effective_from_ns
+    ends = {item.covered_class: item.completion_ns for item in authority.own_history_completions}
+
+    def standing(name: str, quantity: str) -> tuple[GovernedPaperIncubationCoverage, str]:
+        label, end, found = name.lower(), ends[name], reading.quantity(quantity)
+        if state is not GovernedPaperIncubationState.ACTIVE:
+            return GovernedPaperIncubationCoverage.NOT_COVERED, f"incubation_{state.value.lower()}"
+        if name not in authority.covered:
+            return GovernedPaperIncubationCoverage.NOT_COVERED, f"{label}_not_selected_by_the_record"
+        if end is not None and end <= instant:
+            return GovernedPaperIncubationCoverage.COVERAGE_ENDED, f"{label}_own_history_complete"
+        if found.category is GovernedPaperOwnHistoryCategory.INSUFFICIENT:
+            return GovernedPaperIncubationCoverage.COLD_START_EXCEPTED, f"{label}_{found.reason}"
+        return GovernedPaperIncubationCoverage.ORDINARY, f"{label}_ordinary:{found.category.value.lower()}"
+
+    return tuple(
+        GovernedPaperIncubationStanding(name, *standing(name, quantity)) for name, quantity in _OWN_HISTORY_QUANTITIES
+    )
+
+
+def _own_standings(
+    authority: GovernedPaperIncubationAuthority,
+    state: GovernedPaperIncubationState,
+    own_history: GovernedPaperOwnHistoryEvidence | None,
+    sequence: int,
+    instant: int,
+) -> tuple[GovernedPaperIncubationStanding, ...]:
+    """The standings of one decision, from its own reading in the very evidence the authority read (none for v1)."""
+
+    if (authority.own_history_evidence_digest != "") is not (own_history is not None):
+        raise _fail("own_history_evidence_not_the_authoritys")
+    if own_history is None:
+        return ()
+    if (
+        type(own_history) is not GovernedPaperOwnHistoryEvidence
+        or own_history.evidence_digest != authority.own_history_evidence_digest
+    ):
+        raise _fail("own_history_evidence_not_the_authoritys")
+    reading = own_history.reading_of(sequence)
+    if reading.time_ns != instant:
+        raise _fail("own_history_reading_not_of_the_decision")
+    return governed_paper_incubation_own_history_standings(authority, state, reading)
+
+
 def _record_known(authority: GovernedPaperIncubationAuthority, instant: int) -> bool:
     return authority.approval_published_ns is not None and authority.approval_published_ns <= instant
 
@@ -1204,8 +1351,10 @@ def build_governed_paper_incubation_reading(
     kelly: GovernedPaperKellyReading,
     attempts_before: Sequence[int],
     context: GovernedPaperIncubationContext | None = None,
+    own_history: GovernedPaperOwnHistoryEvidence | None = None,
 ) -> GovernedPaperIncubationReading:
-    """The reading of one entry decision (the Kelly reading's decision) at its own instant. Pure."""
+    """The reading of one entry decision (the Kelly reading's decision) at its own instant. ``own_history`` is the evidence
+    the authority was derived with (evidence v3), or None. Pure."""
 
     if (
         type(kelly) is not GovernedPaperKellyReading
@@ -1232,6 +1381,7 @@ def build_governed_paper_incubation_reading(
         u5_reason=u5_reason,
         kelly_reading_digest=kelly.reading_digest,
         reading_digest="",
+        own_history=_own_standings(authority, state, own_history, kelly.decision_sequence, instant),
     )
     return replace(seed, reading_digest=edge_payload_digest(_payload(seed), "reading_digest"))
 
@@ -1251,6 +1401,7 @@ def build_governed_paper_incubation_evidence(
     known_trades: Sequence[tuple[int, str]],
     readings: Sequence[GovernedPaperIncubationReading],
     attempts: Sequence[tuple[int, int]],
+    own_history: GovernedPaperOwnHistoryEvidence | None = None,
 ) -> GovernedPaperIncubationEvidence:
     """The evidence of one completed evaluation pass: the authority re-derived with the attempt ledger ``attempts``
     (``(decision sequence, decision instant)`` of every admitted incubation-basis entry, in decision order) and the
@@ -1287,6 +1438,7 @@ def build_governed_paper_incubation_evidence(
         horizon_ns=horizon_ns,
         known_trades=known_trades,
         attempt_instants=tuple(item[1] for item in ledger),
+        own_history=own_history,
     )
     for reading in found:
         before = tuple(instant for sequence, instant in ledger if sequence < reading.decision_sequence)
@@ -1295,6 +1447,8 @@ def build_governed_paper_incubation_evidence(
             governed_paper_incubation_reading_digest(reading) != reading.reading_digest
             or state is not reading.state
             or len(before) != reading.attempts_before
+            or reading.own_history
+            != _own_standings(authority, state, own_history, reading.decision_sequence, reading.decision_time_ns)
             or reading.record_digest
             != (authority.record_digest if _record_known(authority, reading.decision_time_ns) else "")
         ):
@@ -1303,7 +1457,7 @@ def build_governed_paper_incubation_evidence(
         if decisions[sequence].state is not GovernedPaperIncubationState.ACTIVE:
             raise _fail("attempt_not_an_active_decision")
     seed = GovernedPaperIncubationEvidence(
-        schema_version=GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA,
+        schema_version=authority.schema,
         contract_id=GOVERNED_PAPER_INCUBATION_CONTRACT_ID,
         decision_ids=GOVERNED_PAPER_INCUBATION_DECISION_IDS,
         authority=authority,
@@ -1348,8 +1502,8 @@ def governed_paper_incubation_prefix_digest(
         return [list(item) for item in _before([(x.start_ns, x.end_ns) for x in intervals], before_ns)]
 
     known = authority.approval_published_ns is not None and authority.approval_published_ns < before_ns
-    payload = {
-        "schema": GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA,
+    payload: dict[str, object] = {
+        "schema": authority.schema,
         "genesis_digest": authority.genesis_digest,
         "edge_id": authority.edge_id,
         "record_digest": authority.record_digest if known else "",
@@ -1370,6 +1524,12 @@ def governed_paper_incubation_prefix_digest(
     }
     if run_independent:
         payload["content"] = "run_independent"
+    if authority.own_history_completions:
+        payload["own_history_completions"] = [
+            [item.covered_class, item.completion_ns]
+            for item in authority.own_history_completions
+            if item.completion_ns is not None and item.completion_ns < before_ns
+        ]
     return _digest_of(payload)
 
 
@@ -1407,6 +1567,7 @@ __all__ = [
     "GOVERNED_PAPER_INCUBATION_EVIDENCE_SCHEMA",
     "GOVERNED_PAPER_INCUBATION_EXPOSURE_FRACTION",
     "GOVERNED_PAPER_INCUBATION_HUMAN_CHANNEL",
+    "GOVERNED_PAPER_INCUBATION_OWN_HISTORY_EVIDENCE_SCHEMA",
     "GOVERNED_PAPER_INCUBATION_POLICY_SCHEMA",
     "GOVERNED_PAPER_INCUBATION_PRODUCTION_TABLE",
     "GOVERNED_PAPER_INCUBATION_READINGS",
@@ -1417,6 +1578,7 @@ __all__ = [
     "GovernedPaperIncubationAuthority",
     "GovernedPaperIncubationBasis",
     "GovernedPaperIncubationBasisKind",
+    "GovernedPaperIncubationCompletion",
     "GovernedPaperIncubationContext",
     "GovernedPaperIncubationCoverage",
     "GovernedPaperIncubationEndKind",
@@ -1429,6 +1591,7 @@ __all__ = [
     "GovernedPaperIncubationRecord",
     "GovernedPaperIncubationRow",
     "GovernedPaperIncubationRowKind",
+    "GovernedPaperIncubationStanding",
     "GovernedPaperIncubationState",
     "GovernedPaperIncubationTable",
     "build_governed_paper_incubation_evidence",
@@ -1443,6 +1606,7 @@ __all__ = [
     "governed_paper_incubation_evidence_to_dict",
     "governed_paper_incubation_fill_permitted",
     "governed_paper_incubation_lineage",
+    "governed_paper_incubation_own_history_standings",
     "governed_paper_incubation_policy_digest",
     "governed_paper_incubation_prefix_digest",
     "governed_paper_incubation_reading_digest",

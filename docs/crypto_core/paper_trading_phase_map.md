@@ -915,3 +915,28 @@ authorization:
   policy v3 await human approval, no compliant splitting construction exists, and cancelling orders and disabling engines
   at a halt are recorded as not represented. REAL_PAPER_EXECUTION and Stage-4 remain blocked. Every record, proof and
   approval in the tests is synthetic.
+
+## 29. S1 own history — construction candidate (2026-12-31)
+
+`S1_OWN_HISTORY_C1_C7_CONSTRUCTION_V1` builds the items C-1 to C-7 that the two own-history doctrines leave to a
+construction, on the one paper engine. The [construction record](s1_own_history_construction_v1.md) holds the module
+chain, the coordinate and knowledge of every fact, the one causal fixed point, the open gates, and the coverage of every
+decision, reading and acceptance row. It was repaired once after its first independent audit. Pending the re-audit,
+exact-head CI and human merge authorization:
+
+- the engine's schedule v12 runs exactly as v11 and also reports every submitted order and every change of the exact
+  equity. `governed_paper_own_history.py` derives from them the NAV path, both Sharpe ratios, signal stability, hit rate,
+  drawdown, edge health score, fill rates and the instants at which U1 to U4 are complete, with a public verifier that
+  rebuilds every field from the re-run; `governed_paper_edge_state.py` runs the PRDV4 §1.6 states over them;
+- `governed_paper_own_history_source.py` holds what a replay cannot prove by itself: the qualified source, its coverage,
+  its revocation and the release of a quarantine;
+- a drawdown breach needs two NAVs that an admitted source verifies, the fill rate of 20 orders names its class OPTIMAL,
+  DEGRADED, IMPAIRED or HALTED, and a sealed prefix holds no amount whose final rate was published after it;
+- incubation evidence v3 measures U1 to U4 and ends each exception for good once its history is complete. Rule set v15
+  reads the own history in NT-E01, NT-E02, NT-E04, NT-X02, FB-ACTIVATION, ENVELOPE-FIT and two terms of SCALE-1. The
+  allocation gives one proven member the exact weight 0.40, and an exposure limit that is half of it unless a DECAY_ALERT
+  is proven absent. Day seal v16 and lineage evidence v16 bind the source, the evidence and its prefixes. Every earlier
+  schedule, outcome, evidence, rule set and seal keeps its bytes;
+- admission effect: none. No source, release or statement of exchange health is approved in production, the weights of
+  two or more members stay blocked (R-1), and R-2, R-3, E-1 to E-3 and G-1 stay open. REAL_PAPER_EXECUTION and Stage-4
+  remain blocked. Every source, approval, release and statement of exchange health in the tests is synthetic.
