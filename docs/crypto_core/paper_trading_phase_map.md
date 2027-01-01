@@ -940,3 +940,26 @@ exact-head CI and human merge authorization:
 - admission effect: none. No source, release or statement of exchange health is approved in production, the weights of
   two or more members stay blocked (R-1), and R-2, R-3, E-1 to E-3 and G-1 stay open. REAL_PAPER_EXECUTION and Stage-4
   remain blocked. Every source, approval, release and statement of exchange health in the tests is synthetic.
+
+## 30. S1 source-to-EF-6 provenance — doctrine adoption candidate (decision of 2027-01-01)
+
+The [S1 source-to-EF-6 provenance adoption record](s1_source_to_ef6_provenance_doctrine_adoption_v1.md) adopts a
+human-approved method, `S1_AUTHENTICATED_SOURCE_TO_EF6_PROVENANCE_DOCTRINE_V1`, as methodology. Accepted main can
+rebuild a dataset from a capture, and it can carry a dataset into EF-6 and EF-7, but nothing connects the two: EF-6
+passes over records that were written by hand. The record closes that gap on paper, offline and without naming a
+provider:
+
+- new evidence over one EF-6 result rebuilds every segment dataset from its exact capture. It refuses a missing,
+  foreign or contradictory capture, a hole in the funding evaluations of any segment, an incomplete set of registered
+  variants and a position-managed result;
+- EF-7 gets an opt-in v3 that needs this evidence and its captures. v2 keeps its bytes and its meaning, and says nothing
+  about a source. Every present reader of EF-7 refuses v3;
+- seven gates stay open and have no way to close here: the real source, its rights, its native continuity, the
+  instrument, the coverage, funding finality, and a human qualification. So the evidence and EF-7 v3 never pass. A
+  complete synthetic chain proves the link and nothing about a market.
+
+Its adoption conditions govern when it takes effect. Nothing is built; the one later construction has its own audit.
+How OHLC bars are proven, and a stress method for position-managed results, remain pending human decisions. Source
+acquisition and qualification, M1, D1, R-3, E-1, E-2, FCD-12 and every production approval stay open. The own-history
+items C-1 to C-7 and the 103 protective requirements are unchanged. No entry is admitted by this record.
+REAL_PAPER_EXECUTION and Stage-4 remain blocked.
