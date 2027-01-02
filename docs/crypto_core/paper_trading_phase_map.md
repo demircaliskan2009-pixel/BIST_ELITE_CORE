@@ -940,3 +940,26 @@ exact-head CI and human merge authorization:
 - admission effect: none. No source, release or statement of exchange health is approved in production, the weights of
   two or more members stay blocked (R-1), and R-2, R-3, E-1 to E-3 and G-1 stay open. REAL_PAPER_EXECUTION and Stage-4
   remain blocked. Every source, approval, release and statement of exchange health in the tests is synthetic.
+
+## 30. S1 source to EF-6, segment-global conformance — doctrine adoption candidate (recorded 2027-01-02)
+
+`S1_AUTHENTICATED_SOURCE_TO_EF6_PROVENANCE_SEGMENT_GLOBAL_V1` decides how a later construction proves that an EF-6
+out-of-sample result came from authenticated captures and that no capture of its chain would have changed it. The
+[doctrine record](s1_source_ef6_global_conformance_doctrine_adoption_v1.md) holds the list of everything a segment
+reads, requirements SG-1 to SG-14, the acceptance cases and the limits. It replaces no accepted text. Pending the
+protected independent audit, exact-head CI and human merge authorization:
+
+- today EF-6 binds the dataset digest of each segment, but not its ingress or capture, and never asks whether another
+  capture of the same chain holds a record the segment should have read;
+- each segment is run again over everything the chain's captures know, with the same builders, bounds, parameters and
+  policy. All selected records and booked results of the whole segment must be identical, the mark read by an order that
+  the risk check refused included;
+- evaluations, books and marks wait for the receipt of a record. A funding settlement is booked when it falls due, as
+  the accepted engine does, also when it is received later or after the end;
+- the verdict is `CONFORMANT`, `NOT_CONFORMANT` or `UNPROVEN`, and only for the whole segment. Neither a note about one
+  order nor its time limits decide it, because a later order can read what an earlier one could not. The chain is linked
+  only if every segment of every window and registered variant is `CONFORMANT`;
+- ingress to EF-7 v2 keep their versions, bytes and meaning. The chain evidence is a separate artifact, an EF-7 v3 that
+  carries it is opt-in, and the five readers of EF-7 v2 refuse v3. Position-managed runs are not supported;
+- admission effect: none. The seven source gates stay open, a linked chain still waits for external facts, and every
+  observation behind the record is synthetic. REAL_PAPER_EXECUTION and Stage-4 remain blocked. Nothing is built.
