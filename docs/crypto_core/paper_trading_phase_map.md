@@ -954,8 +954,11 @@ protected independent audit, exact-head CI and human merge authorization:
 - each segment is run again over everything the chain's captures know, with the same builders, bounds, parameters and
   policy. All selected records and booked results of the whole segment must be identical, the mark read by an order that
   the risk check refused included;
-- the verdict is `CONFORMANT`, `NOT_CONFORMANT` or `UNPROVEN`, and only for the whole segment. A note about one order
-  never decides it. The chain is linked only if every segment of every window and registered variant is `CONFORMANT`;
+- evaluations, books and marks wait for the receipt of a record. A funding settlement is booked when it falls due, as
+  the accepted engine does, also when it is received later or after the end;
+- the verdict is `CONFORMANT`, `NOT_CONFORMANT` or `UNPROVEN`, and only for the whole segment. Neither a note about one
+  order nor its time limits decide it, because a later order can read what an earlier one could not. The chain is linked
+  only if every segment of every window and registered variant is `CONFORMANT`;
 - ingress to EF-7 v2 keep their versions, bytes and meaning. The chain evidence is a separate artifact, an EF-7 v3 that
   carries it is opt-in, and the five readers of EF-7 v2 refuse v3. Position-managed runs are not supported;
 - admission effect: none. The seven source gates stay open, a linked chain still waits for external facts, and every

@@ -65,6 +65,9 @@ paper separate. It approves no new quantitative method, and this record uses non
 | Combined knowledge | Every record of every segment dataset of the chain, built once as a dataset by the accepted public builder |
 | Combined run | The own run repeated with the combined knowledge and nothing else changed |
 | Selection | The identity of a record that a run reads at one instant for one purpose |
+| Receipt | The instant from which a record is both available and final, the later of its two times |
+| Due instant | The close of a funding settlement's own cycle: its observation time plus the funding interval |
+| Unread | Selected in neither run, at no instant of the whole segment and for no purpose. Only the two completed runs show it |
 | Local note | A description of one order or event in both runs. It carries no verdict |
 
 ## 5. What a segment reads
@@ -76,17 +79,31 @@ This is the complete list of reads of a v1 economics segment at the base. The co
 | Evaluation instant | A funding settlement first known in `[start, end)` | `trigger_record_digests` of the decision |
 | Signal history | The latest N settlements visible at that instant, also when there are fewer than N | `input_record_digests` of the decision |
 | Order, book | The first book that was observed after the decision and is received no earlier than the latency and no later than the allowed delay, before the next evaluation and before the end | `book_record_digest` and `execution_time_ns` of the fill |
-| Order, risk check | The latest mark visible at the execution instant. It is read only after the book was accepted, and only if the order enlarges the position | For a fill, the valuation of the same instant. For a refusal, **nowhere** |
-| Funding cashflow | The settlement that falls due, and the latest mark visible then | `funding_record_digest` and `mark_record_digest` |
+| Order, risk check | The latest mark visible at the execution instant. It is read only after the book was accepted, and only if the order enlarges the position. The check compares with the equity booked so far, which holds every settlement already due, received or not | For a fill, the valuation of the same instant. For a refusal, **nowhere** |
+| Funding cashflow | Every settlement that falls due in `[start, end)` while a position is open, also one received later or after the end, and the latest mark visible at the due instant | `funding_record_digest` and `mark_record_digest` |
 | Valuation | While a position is open, the latest mark visible at each cashflow, each fill, each UTC day boundary and the end, the end instant **included** | `mark_record_digest` of the valuation |
 | Trades, terminal state | No further record: they follow from the rows above | The trade ledger and the terminal state |
 | Metrics | No further record: valuations at the start, at day boundaries and at the end, and the closed trades | The metrics result |
 | EF-6 | No further record: the metrics, and the closed in-sample trades of the trade ledger | The EF-6 evidence |
 
-Two boundaries matter. Decisions and fills happen in `[start, end)`, while the last valuation also knows what arrives
-exactly at the end. And one selection is missing from v1: when the risk check refuses an order
-(`risk_limit_exceeded`), the mark it read is recorded nowhere. It is the only such gap, because every other refusal of a
-v1 result happens before a mark is read.
+Two clocks apply, and the accepted engine fixes both:
+
+| Clock | Uses |
+|---|---|
+| Receipt | Evaluations, books and marks. None of them uses a record before its receipt |
+| Due instant | The booking of a funding settlement. It is booked when it falls due, from its final rate, also when that rate is received later. The accepted source calls this ex-post settlement accounting |
+
+The position that pays or receives is the one before any fill of the due instant. From then on the amount is in the
+trade, in the terminal state and in every equity, so risk checks and day boundaries include it. A settlement can
+therefore change booked results, and even whether an order passes the risk check, before any evaluation may read it. No
+evaluation reads it before its receipt. A rate that was final before its due instant fails the run.
+
+Three boundaries matter. Decisions and fills happen in `[start, end)`. The last valuation also knows what arrives
+exactly at the end. And a settlement that falls due before the end, with a position open, is booked even if it is
+received at or after the end, while one that falls due exactly at the end is not booked.
+
+One selection is missing from v1: when the risk check refuses an order (`risk_limit_exceeded`), the mark it read is
+recorded nowhere. It is the only such gap, because every other refusal of a v1 result happens before a mark is read.
 
 ## 6. Requirements
 
@@ -106,9 +123,11 @@ builds the joined dataset under the chain's own manifest and registry. A conflic
 segment of the chain `NOT_CONFORMANT`. No record is preferred, corrected or dropped.
 
 **SG-4 — Combined run.** The accepted public builders run again over the combined knowledge, with the segment's own
-bounds, parameters, policy and approvals. Every record stays invisible until its own receipt time, so the combined run
-sees nothing early. The combined run only checks. It never replaces, corrects or enters the own result, the metrics or
-EF-6. If either run does not reach `READY` and `PASS`, the segment is `NOT_CONFORMANT`.
+bounds, parameters, policy and approvals. Both runs use each record on the clock that section 5 gives to that use: no
+evaluation, book or mark is read before its receipt, and no settlement is moved from its due instant to its receipt. The
+combined run only checks. It never replaces, corrects or enters the own result, the metrics or EF-6. If either run does
+not reach `READY` and `PASS`, the segment is `NOT_CONFORMANT`. That includes an own run that lacks a settlement falling
+due while its position is open, whether or not another capture holds it.
 
 **SG-5 — One comparison of the whole segment.** The own run and the combined run must be equal, in order and in number,
 in all of:
@@ -119,21 +138,27 @@ in all of:
 - the mark read by every order that the risk check refused, recovered from each run's own dataset by the accepted public
   reader `historical_execution_visible_observations` at the recorded execution instant.
 
-Identities count, not only values: another record with an equal price is a difference. Only two things are left out,
-because they describe the run and not the market:
+Identities count, not only values: another record with an equal price is a difference. A difference also counts when
+every decision and order is the same, for example when a record changes only a cashflow and the valuations after it.
+Only two things are left out, because they describe the run and not the market:
 
 - identifiers derived from the run digest. They are the fields the engine itself removes when it compares two replays,
   plus the two such digests of the terminal state. A trade keeps the count of each of its digest lists;
 - the wording of an order that met no book. `no_eligible_book_observation`, `execution_window_closed` and
-  `execution_delay_expired` count as one outcome. In all three no book was read and nothing was booked. Which one is
+  `execution_delay_expired` count as one outcome. In all three that order read no book and booked nothing. Which one is
   written can depend on a book outside the order's window, even one after the end, and neither the metrics, EF-6 nor
-  pre-paper reads it. The change of wording is a local note.
+  pre-paper reads it. The change of wording is a local note. It does not show that no other order read that book.
+
+This comparison is the only proof that an extra record is unread. The window, delay or outcome of one order says what
+that order did. It says nothing about the next order, a mark reading or a cashflow.
 
 **SG-6 — Known funding.** Funding settles on a fixed grid, so a missing settlement can be seen. On the combined
 knowledge: a settlement falls due strictly before the start, the last one held leaves none missing before the end, and
-no evaluation of the combined run has fewer than N settlements. If one of these fails, no capture of the chain can show
-what was missing, and the segment is `UNPROVEN`. If another capture does hold the settlement, SG-5 decides whether it
-mattered. Receipt exactly at the start is allowed.
+no evaluation of the combined run has fewer than N settlements. A settlement counts as held whenever it was received. If
+one of these fails, no capture of the chain can show what was missing, and the segment is `UNPROVEN`, unless SG-3 to
+SG-5 already make it `NOT_CONFORMANT`. They do when the missing settlement falls due while a position is open, because
+the run then fails. If another capture does hold the settlement, SG-4 and SG-5 decide whether it mattered, by its due
+instant as well as by its receipt. Receipt exactly at the start is allowed.
 
 **SG-7 — Segment verdict.** Exactly one, and only for the whole segment:
 
@@ -145,12 +170,13 @@ mattered. Receipt exactly at the start is allowed.
 
 **SG-8 — Local notes.** A later construction may describe each order in both runs: outcome, reason, book, risk mark, and
 whether they agree. An order that met no book is described as "no book is held", never as proof that none existed. A note
-has no verdict field, and no verdict may be computed from notes. An agreeing note beside a `NOT_CONFORMANT` segment is
-normal and excuses nothing.
+has no verdict field, and no verdict may be computed from notes or from the time limits of one order. An agreeing note
+beside a `NOT_CONFORMANT` segment is normal and excuses nothing.
 
 **SG-9 — Chain verdict.** The chain is linked only if SG-1 and SG-2 hold and every segment of every window and every
-registered variant is `CONFORMANT`. One other segment blocks it, and no window, variant or side can be left out to avoid
-that. The chain evidence repeats EF-6's own status and verdict. It never improves them.
+registered variant is `CONFORMANT`. A single segment that is `NOT_CONFORMANT` or `UNPROVEN` blocks it, and no window,
+variant or side can be left out to avoid that. The chain evidence repeats EF-6's own status and verdict. It never
+improves them.
 
 **SG-10 — A statement about these captures.** The evidence names its captures and claims nothing about others. A new
 capture or window makes new evidence. Earlier evidence keeps its bytes and stays true of its own captures.
@@ -175,17 +201,17 @@ selection rule of the engine. If a selection cannot be recovered that way, the c
 
 | Consumer | What it reads | Effect of this record |
 |---|---|---|
-| Metrics, EF-6 | The own runs | None. Conformance is judged beside them |
+| Metrics, EF-6 | The own runs, whose valuations hold each settlement from its due instant on | None. Conformance is judged beside them |
 | Pre-paper | Its frame dataset must hold exactly the union of the segment datasets, which is the combined knowledge of SG-3. Its frame runs, stress and closed-trade returns use that union | None. A linked chain shows that the segments and the frame do not differ because of their data. Their bounds still differ, as accepted |
 | EF-7 v2 | EF-6 and pre-paper, by digest and re-proof | None |
 | EF-7 v3, later | The same, plus the chain evidence | Refuses a chain that is absent, not linked, for another EF-6, or not reproduced from its inputs |
 | `edge_kill_quarantine_decision`, `governed_paper_execution_authority`, `governed_paper_incubation_authority`, `governed_paper_own_history_source`, `paper_portfolio_allocation_decision` | EF-7 v2 only | They refuse v3, as they refuse every unknown version. Each needs its own later, separately authorized change before it may read v3 |
 
-## 8. The six earlier findings
+## 8. Earlier findings
 
-Each finding was made against the rejected candidate and stays recorded there. The table says which requirement now
-covers it and which original counterexample the later construction must reproduce. Nothing here declares a finding closed.
-That is for the independent audit.
+Six findings were made against the rejected candidate and stay recorded there. The table says which requirement now
+covers each one and which original counterexample the later construction must reproduce. Nothing here declares a finding
+closed. That is for the independent audit.
 
 | Finding | What went wrong | Requirement | Decisive original counterexample |
 |---|---|---|---|
@@ -199,6 +225,14 @@ That is for the independent audit.
 The shared cause was that a verdict on a case was taken for a verdict on the segment. SG-7 has no verdict below the
 segment, and SG-8 forbids building one.
 
+The first audit of this record (PR #479, head `88c2726bbb2070e590b89f3ac1e98e4ad349404a`) found two more. In both, a
+rule for one use or one order was written as a rule for the whole segment:
+
+| Finding | What the text said | Requirement now | Decisive counterexample |
+|---|---|---|---|
+| PR #479 E2, SG-4 | Every record stays invisible until its receipt. The accepted engine books funding at the due instant | Section 5, SG-4, SG-6 | A settlement due at 40,000 ns and received at 40,010 ns is booked at 40,000 ns with +0.01, and the evaluations wait for the receipt: case W-36 |
+| PR #479 E2, W-4 | Nothing reads a book that comes one nanosecond past the first order's delay. The next order can fill on it | SG-5, SG-8 | Case W-30, beside W-31 and W-32, where the extra book is unread |
+
 ## 9. Acceptance cases
 
 The later construction must reproduce every row. The verdicts are for the whole segment. Rows marked E were observed
@@ -206,33 +240,37 @@ at the base with a scratch form of SG-3 to SG-7 on synthetic captures. For each,
 records the accepted engine itself selected, and the verdict agreed with it: the selections differed exactly when the
 segment was `NOT_CONFORMANT`. Where SG-3 or SG-4 refuses there is no second run to observe.
 
+"Read by" names what the complete runs of the segment selected or booked. A time alone settles a case only where it is
+out of reach of every order, mark reading and cashflow. Times in nanoseconds count from the start of the test's clock.
+
 **Three windows, six captures, 635 days, through the accepted EF-6 builder and verifier (E).** In every row EF-6 is
 `READY`, `PASS` and intact, and the order of day 368 is refused by the risk check on the same book and mark.
 
 | Case | What the first out-of-sample capture lacks | Order of day 370: own run, combined run | Segments | Chain |
 |---|---|---|---|---|
 | W-1 | A book of day 370 that two other captures hold | Unfilled; filled at day 370 + 501 ns | That segment `NOT_CONFORMANT`, five `CONFORMANT` | Not linked. Final equity is 121.365374207920792083 against 121.155374207920792083, and five of the six compared metrics of the window differ |
-| W-2 | The same book, which the two others received only after the allowed delay | Unfilled; unfilled | Six `CONFORMANT` | Segment conditions hold |
+| W-2 | The same book, which the two others received only after the allowed delay and long before the next order | Unfilled; unfilled | Six `CONFORMANT` | Segment conditions hold |
 | W-3 | Nothing | Filled; filled | Six `CONFORMANT`, with 29 to 122 orders each | Segment conditions hold |
 
 **Several orders in one segment (E).** W-4 to W-8 were run with a first order that meets no book, one that fills, one
-that its book refuses and one that the risk check refuses, and hold for all four unless they say otherwise. From W-9 on,
-each row names its own orders.
+that its book refuses and one that the risk check refuses, and hold for all four unless they say otherwise. In those
+runs one nanosecond past the first order's delay fell before the next evaluation. W-30 to W-35 use a longer delay, where
+that instant lies in the window of the next order. From W-9 on, each row names its own orders.
 
 | Case | The extra record of another capture | Read by | Segment |
 |---|---|---|---|
-| W-4 | A book before the first order's latency, one nanosecond past its delay, or at or after the end | Nothing | `CONFORMANT` |
-| W-5 | A book exactly at the first order's latency | The first order | `NOT_CONFORMANT` |
-| W-6 | A book after the first order's own book and inside its delay | The first order if it had met none; otherwise nothing | `NOT_CONFORMANT`; otherwise `CONFORMANT` |
-| W-7 | A book exactly at the next evaluation | Nothing; only the wording of an unfilled order changes | `CONFORMANT` |
-| W-8 | A book inside the window of the next evaluation, from the latency to the last allowed instant. The first order is the same in both runs | The order of that evaluation; nothing if it places none, as after a first order that fills | `NOT_CONFORMANT`; `CONFORMANT` |
-| W-9 | The same after a first order that its book refuses, with an equal book of another identity | The later order | `NOT_CONFORMANT` |
-| W-10 | A mark at a refused order's execution instant, with another or an equal price | That risk check | `NOT_CONFORMANT` |
+| W-4 | A book before the first order's latency, or at or after the end; one nanosecond past the first order's delay | Nothing, because no order of the segment can reach it; nothing if it comes before the next evaluation, otherwise W-7, W-8 and W-30 decide | `CONFORMANT`; `CONFORMANT`, otherwise as those rows say |
+| W-5 | A book received exactly at the first order's latency: the first one that order may take; one observed no later than the decision, or behind an own book of the same receipt | The first order; nothing | `NOT_CONFORMANT`; `CONFORMANT` |
+| W-6 | A book inside the first order's delay and before the next evaluation, and after that order's own book if it has one. From the next evaluation on, W-7, W-8 and W-34 apply | The first order if it had met none; otherwise nothing | `NOT_CONFORMANT`; otherwise `CONFORMANT` |
+| W-7 | A book exactly at the next evaluation | Nothing: it is too late for every earlier order and too early for every later one. Only the wording of an unfilled order changes | `CONFORMANT` |
+| W-8 | A book inside the window of the next evaluation, from the latency to the last allowed instant. The first order is the same in both runs | The order of that evaluation, filled or not, if it has no earlier book of its own; nothing if it has one (W-31), or if the evaluation places no order, as after a first order that fills in full (W-33) | `NOT_CONFORMANT`; `CONFORMANT` |
+| W-9 | The same after a first order that its book refuses, with a book equal to the later order's own but of another identity: received before the own one; behind it | The later order; nothing | `NOT_CONFORMANT`; `CONFORMANT` |
+| W-10 | A mark that is the latest at the execution instant of an order the risk check refuses, with another or an equal price; one that was observed before the mark already held | That risk check; nothing | `NOT_CONFORMANT`; `CONFORMANT` |
 | W-11 | A mark received one nanosecond after that instant and replaced before the next reading | Nothing | `CONFORMANT` |
 | W-12 | A mark visible when an order is refused by its book, and replaced before any reading | Nothing | `CONFORMANT` |
 | W-13 | The mark of W-12, with a later order that fills before it is replaced. The first order is the same in both runs | The later order's risk check and valuation | `NOT_CONFORMANT` |
 | W-14 | A mark, also one of equal price, that only a cashflow and the valuations after it read, one of them at a day boundary | That cashflow and those valuations | `NOT_CONFORMANT` |
-| W-15 | A mark received exactly at the end: with an open position; one nanosecond later | The last valuation; nothing | `NOT_CONFORMANT`; `CONFORMANT` |
+| W-15 | With an open position, a mark received exactly at the end and observed after the one already held; observed before it, or received one nanosecond later | The last valuation; nothing | `NOT_CONFORMANT`; `CONFORMANT` |
 
 With a closed position at the end, the mark of W-15 is read by nothing, and the segment is `CONFORMANT`.
 
@@ -241,13 +279,42 @@ With a closed position at the end, the mark of W-15 is read by nothing, and the 
 | Case | Situation | Segment |
 |---|---|---|
 | W-16 | Another capture holds an older settlement first known inside `[start, end)`, also at the instant of an own evaluation, at the start or one nanosecond before the end | `NOT_CONFORMANT` |
-| W-17 | The same settlement first known one nanosecond before the start and older than the N read, or exactly at the end | `CONFORMANT` |
-| W-18 | No capture holds the settlement before the start, the last one before the end, or the N-th of an evaluation | `UNPROVEN` |
-| W-19 | Another capture holds it: an evaluation reads it; none does | `NOT_CONFORMANT`; `CONFORMANT` |
+| W-17 | The same settlement, due before the start, first known one nanosecond before the start and older than the N read, or exactly at the end. One first known at the end that falls due inside the segment is W-37 | `CONFORMANT` |
+| W-18 | No capture holds the settlement before the start, the last one before the end, or the N-th of an evaluation, and no position is open when a missing one falls due. With an open position it is W-38 | `UNPROVEN` |
+| W-19 | Another capture holds it: an evaluation reads it, or it falls due while a position is open; neither | `NOT_CONFORMANT`; `CONFORMANT` |
 | W-20 | The full warmup is received exactly at the start | `CONFORMANT` |
 | W-21 | One record with two values or two receipt times, native numbers that run against time, or a gap the builder refuses | `NOT_CONFORMANT` |
 | W-22 | The own run is not computed, for example because a fill has no mark | `NOT_CONFORMANT` |
-| W-23 | The same records captured again, or an agreeing overlap that reaches past the end | `CONFORMANT` |
+| W-23 | The same records captured again, or an agreeing overlap that reaches past the end and adds nothing the segment reads or books | `CONFORMANT` |
+
+**A delay that reaches into the next order's window (E).** Evaluations at 20,010, 30,010, 40,010, 50,010 and 60,010, end
+at 64,000, delay 15,000. Unless a row says otherwise, the own capture holds no book for the first two orders, and both
+stay unfilled.
+
+| Case | The extra book of another capture | Read by | Segment |
+|---|---|---|---|
+| W-30 | Received at 35,011, one nanosecond past the first order's delay | The second order, which now fills at 35,011. The first stays unfilled in both runs. The final equity is 118.942212399036616565 against 118.891285122877358491 | `NOT_CONFORMANT` |
+| W-31 | The book of W-30, where the second order has an own book at 30,501. That order fills on it, is refused by it or is refused by the risk check | Nothing | `CONFORMANT` |
+| W-32 | Received one nanosecond after the end | Nothing. Every evaluation, order, cashflow and valuation is the same | `CONFORMANT` |
+| W-33 | The book of W-30 after a first order that fills in full; in part | Nothing, because the second evaluation places no order; the second order, which asks for the rest | `CONFORMANT`; `NOT_CONFORMANT` |
+| W-34 | Inside the delay of a first order that its book refuses: at 25,010; at 33,000 | Nothing; the second order | `CONFORMANT`; `NOT_CONFORMANT` |
+| W-35 | After orders that are the same in both runs: at 40,501; for a last order that had met none, one nanosecond before the end; exactly at the end | The third order; the last order; nothing | `NOT_CONFORMANT`; `NOT_CONFORMANT`; `CONFORMANT` |
+
+**Receipt and due instant of funding (E).** The settlement falls due at 40,000. W-43 was observed on the record fixture
+of the accepted tests, without captures.
+
+| Case | Situation | Read or booked by | Segment |
+|---|---|---|---|
+| W-36 | A position is open and every capture holds the settlement, received at 40,000, at 40,010, at 42,000 after an evaluation at 41,000, or at or just after an end at 45,000 | The cashflow, at 40,000 in every run. An evaluation reads it only from its receipt on, and none does if that is the end or later | `CONFORMANT` |
+| W-37 | Only another capture holds it, received at the end or one nanosecond later: a position is open; none is | The cashflow, which the own run cannot book, so that run fails; nothing | `NOT_CONFORMANT`; `CONFORMANT` |
+| W-38 | No capture holds it: a position is open; none is | The own run fails, which prevails over SG-6; nothing | `NOT_CONFORMANT`; `UNPROVEN` |
+| W-39 | It is received after the end, and another capture holds a mark, also one of equal price, that only its cashflow and the valuation of that instant read | That cashflow and that valuation. Every decision and order is the same | `NOT_CONFORMANT` |
+| W-40 | An extra book moves a fill from the due instant to one nanosecond before it | The order. A fill at the due instant comes after the settlement, so only the combined run books it | `NOT_CONFORMANT` |
+| W-41 | It is received at 45,000, after a risk check at 40,005: the captures agree; another capture holds a mark that only its cashflow reads | The check counts its amount in both runs; the smaller amount makes the check refuse the order that the own run fills, although every decision is the same | `CONFORMANT`; `NOT_CONFORMANT` |
+| W-42 | A position is open and only another capture holds it: it falls due exactly at the end; one nanosecond before the end | Nothing; the cashflow, which the own run cannot book | `CONFORMANT`; `NOT_CONFORMANT` |
+| W-43 | Its rate was final one nanosecond before it fell due | The run fails | `NOT_CONFORMANT` |
+
+Under SG-9 each `NOT_CONFORMANT` or `UNPROVEN` segment of these tables keeps its whole chain unlinked.
 
 **To be shown by the construction.** These need code that does not exist.
 
@@ -260,9 +327,10 @@ With a closed position at the end, the mark of W-15 is read by nothing, and the 
 | W-28 | An EF-7 v3 given to each of the five v2 readers | Refused by each |
 | W-29 | Every earlier artifact and digest, before and after | Byte-identical |
 
-Coverage: SG-1 by W-24; SG-2 by W-25; SG-3 by W-21 and W-23; SG-4 by W-2 and W-22; SG-5 by W-1 and W-3 to W-17; SG-6 by
-W-18 to W-20; SG-7 by every row; SG-8 by W-7, W-8 and W-13; SG-9 by W-1 and W-25; SG-10 by W-29; SG-11 by W-27; SG-12 by
-W-28 and W-29; SG-13 by W-26; SG-14 by OB-2 and OB-3.
+Coverage: SG-1 by W-24; SG-2 by W-25; SG-3 by W-21 and W-23; SG-4 by W-2, W-22, W-36 to W-38, W-41 and W-43; SG-5 by
+W-1, W-3 to W-17, W-30 to W-35 and W-37 to W-42; SG-6 by W-18 to W-20, W-37 and W-38; SG-7 by every row; SG-8 by W-7,
+W-8, W-13 and W-30; SG-9 by W-1 and W-25; SG-10 by W-29; SG-11 by W-27; SG-12 by W-28 and W-29; SG-13 by W-26; SG-14 by
+OB-2 and OB-3.
 
 ## 10. What the construction owes
 
@@ -270,7 +338,7 @@ W-28 and W-29; SG-13 by W-26; SG-14 by OB-2 and OB-3.
 |---|---|
 | OB-1 | One module for the chain evidence, with a public builder, parser and a verifier that rebuilds every field from the capture inputs |
 | OB-2 | One public projection of a segment for SG-5. It uses the engine's own list of run-derived fields, which is private today. Making it public may change no output. The projection fails on a v1 field that it does not classify |
-| OB-3 | The cases of section 9, with an observer of the engine's real selections that is independent of the comparison |
+| OB-3 | The cases of section 9, with delays both shorter and longer than the time between two evaluations, and with an observer of the engine's real selections that is independent of the comparison |
 | OB-4 | The opt-in EF-7 v3, with the five v2 readers unchanged |
 | OB-5 | A full test run under the accepted validation ladder, a protected audit and its own human merge authorization |
 
@@ -280,6 +348,9 @@ W-28 and W-29; SG-13 by W-26; SG-14 by OB-2 and OB-3.
   union already does. A rule that reconciles receipt times would be a new method and is not given here.
 - `CONFORMANT` says that the chain's captures agree about a segment. It does not say that a source is real, complete or
   permitted, or that a result is good.
+- A v1 risk check counts a settlement from its due instant, which can be before its receipt. That is accepted behavior.
+  This record reports it, adds no rule for it and does not change it. Governed runs under an information-time schedule
+  have their own accepted rule, which stays as it is.
 - The numbers in section 9 are synthetic and measure no performance.
 - Open and untouched: the seven source gates of SG-11, and the items the controller's assignment lists as pending:
   `G-BAR`, `G-STRESS`, `FCD-12` and `OG-7`. Accepted main defines only `FCD-12`, the re-validation of a gated strategy.
@@ -301,7 +372,7 @@ Git blob ids at the base. Paths are under `src/crypto_core/validation/` unless t
 | `strategy_executable_binding.py` | `b88293000658385bdd12b5fea9c241039479e609` | SG-2 |
 | `strategy_executable_profiles.py` | `40f50bc8bf9737f76cbb7c571bf0fecbf12c91c9` | Section 5, signal history |
 | `historical_decision_run.py` | `a75a9ea48ec8a8a2a9bb454d5edb1883083d13f2` | Section 5, decisions |
-| `historical_execution_economics.py` | `08ade98e518b46a5f26e3e8883f724a9176414bd` | Section 5, SG-4, SG-5, SG-13 |
+| `historical_execution_economics.py` | `08ade98e518b46a5f26e3e8883f724a9176414bd` | Section 5, SG-4 to SG-6, SG-13 |
 | `historical_execution_economics_policy.py` | `fc0cf81be685401d84fe2d1a094777cc48069121` | SG-2 |
 | `historical_walk_forward_metrics.py` | `25e938b78949ca632cdcf1cfb9aa6568d473eaff` | Section 5, metrics |
 | `edge_walk_forward_oos_evidence.py` | `54f4d50b8adb4a1fac908153c6dda69351f80b48` | SG-2, SG-9 |
